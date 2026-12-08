@@ -1,15 +1,16 @@
 # Source documents for the Kazakh financial reasoning benchmark.
-# Built from SOURCES_RESEARCH.md (2026-12-07). Every URL below was requested on 2026-12-08
-# and returned the expected file (HTTP 200/206 with the right content type), unless the entry
-# has needs_manual_check: true. download.py skips needs_manual_check entries by default.
+# Built from SOURCES_RESEARCH.md (2026-12-07). Languages: kk (benchmark text) and en (reference only).
+# Every URL below was requested on 2026-12-09 and returned the expected file directly
+# (HTTP 200, no redirect), unless the entry has needs_manual_check: true.
+# download.py skips needs_manual_check entries by default.
 #
-# Fields: see README.md. files maps a language (kk, en, ru) to either a URL or
-# {url, ext} when the URL has no file extension.
+# Fields: see README.md. files maps a language (kk, en) to either a URL or
+# {url, ext, license}: ext when the URL has no file extension, license when one
+# file's license differs from the entry's.
 
 sources:
   # ---------------------------------------------------------------- banking
   - id: halyk_ar_2023
-    title: Halyk Bank annual report 2023
     publisher: Halyk Bank (via KASE issuer disclosures)
     topic: banking
     license: quote_with_citation
@@ -17,21 +18,17 @@ sources:
     files:
       kk: https://kase.kz/files/emitters/HSBK/hsbkp_2023_kaz.pdf
       en: https://kase.kz/files/emitters/HSBK/hsbkp_2023_eng.pdf
-    note: Includes consolidated IFRS statements. hsbkp_2024/2025 (_kaz and _eng) return 404 on KASE.
 
   - id: kdif_ar_2023
-    title: Kazakhstan Deposit Insurance Fund annual report 2023
     publisher: Kazakhstan Deposit Insurance Fund (KDIF)
     topic: banking
     license: quote_with_citation
     year: 2023
     files:
-      kk: https://www.kdif.kz/upload/iblock/1a1/KDIF_Годовой_отчет_2023_каз.pdf
-      en: https://iadi.org/uploads/KDIF_Annual_Report_2023.pdf
-    note: The English edition is hosted by IADI, not KDIF. kdif.kz redirects www to the bare domain.
+      kk: https://kdif.kz/upload/iblock/1a1/KDIF_Годовой_отчет_2023_каз.pdf
+      en: https://www.iadi.org/uploads/KDIF_Annual_Report_2023.pdf
 
   - id: egov_deposit_guarantee
-    title: Deposit guarantee system (egov.kz article)
     publisher: eGov (Government of Kazakhstan)
     topic: banking
     license: official_public
@@ -46,7 +43,6 @@ sources:
 
   # -------------------------------------------------------- capital markets
   - id: kase_ar_2025
-    title: KASE Group annual report 2025
     publisher: Kazakhstan Stock Exchange (KASE)
     topic: capital_markets
     license: quote_with_citation
@@ -56,7 +52,6 @@ sources:
       en: https://kase.kz/files/reports/Annual_report_2025_EN.pdf
 
   - id: kase_results_q2_2026
-    title: KASE market results, Q2 2026 (presentation)
     publisher: Kazakhstan Stock Exchange (KASE)
     topic: capital_markets
     license: quote_with_citation
@@ -66,7 +61,6 @@ sources:
 
   # -------------------------------------------------------- monetary policy
   - id: nbk_mpr_2026_08
-    title: National Bank of Kazakhstan Monetary Policy Report, August 2026
     publisher: National Bank of Kazakhstan (NBK)
     topic: monetary_policy
     license: official_public
@@ -74,21 +68,9 @@ sources:
     files:
       kk: {url: "https://nationalbank.kz/file/download/135242", ext: pdf}
       en: {url: "https://nationalbank.kz/file/download/135245", ext: pdf}
-    note: Links taken from nationalbank.kz/{kz,en}/news/obzor-inflyacii/rubrics/2611 (2026 tab). Each language has its own file id.
-
-  - id: nbk_mpr_2026_08_data
-    title: Statistical annex to the Monetary Policy Report, August 2026
-    publisher: National Bank of Kazakhstan (NBK)
-    topic: monetary_policy
-    license: official_public
-    year: 2026
-    files:
-      kk: {url: "https://nationalbank.kz/file/download/135251", ext: xlsx}
-      en: {url: "https://nationalbank.kz/file/download/135254", ext: xlsx}
-    note: Covered by the NBK data-usage terms for official statistics (free reuse with a source reference).
+    note: Monetary Policy Report, August 2026. Links from nationalbank.kz/{kz,en}/news/obzor-inflyacii/rubrics/2611.
 
   - id: nbk_mpr_2025_11
-    title: National Bank of Kazakhstan Monetary Policy Report, November 2025
     publisher: National Bank of Kazakhstan (NBK)
     topic: monetary_policy
     license: official_public
@@ -96,26 +78,26 @@ sources:
     files:
       kk: {url: "https://nationalbank.kz/file/download/114377", ext: pdf}
       en: {url: "https://nationalbank.kz/file/download/121750", ext: pdf}
-    note: Links taken from nationalbank.kz/{kz,en}/news/obzor-inflyacii/rubrics/2332 (2025 tab).
+    note: Monetary Policy Report, November 2025. Links from nationalbank.kz/{kz,en}/news/obzor-inflyacii/rubrics/2332.
 
   # -------------------------------------------------------------------- tax
   - id: tax_code_2026
-    title: Tax Code of the Republic of Kazakhstan No. 214-VIII (18 July 2025, in force 1 Jan 2026)
     publisher: Republic of Kazakhstan (published by the State Revenue Committee on gov.kz)
     topic: tax
     license: official_public
-    year: 2025
+    year: 2026
     files:
       kk: https://www.gov.kz/uploads/2026/6/15/78dd57d162156df1667a8f6a030d33d2_original.6387591.pdf
-      ru: https://www.gov.kz/uploads/2026/6/15/8ec094fb07c909eda80931a562901431_original.5413202.pdf
-      en: https://www.gov.kz/uploads/2026/6/12/42df4ff67ae217f0a53acd50703abc70_original.731031.docx
+      en:
+        url: https://www.gov.kz/uploads/2026/6/12/42df4ff67ae217f0a53acd50703abc70_original.731031.docx
+        license: quote_with_citation
     note: >-
-      Attachments of gov.kz/memleket/entities/kgd-sko/documents/details/1026303. kk and ru are official texts
+      Tax Code No. 214-VIII (adopted 18 July 2025, in force from 1 January 2026), edition published on
+      gov.kz/memleket/entities/kgd-sko/documents/details/1026303 in June 2026. The kk text is official
       (not copyrighted, Copyright Law Art. 8). The en DOCX is an unofficial translation: use it only for
-      checking and do not republish it. adilet.zan.kz is now JavaScript-only, so it is not used.
+      checking and do not republish it.
 
   - id: egov_tax_code_top50
-    title: Top 50 questions on the Tax Code (egov.kz)
     publisher: eGov (Government of Kazakhstan)
     topic: tax
     license: official_public
@@ -123,15 +105,13 @@ sources:
     needs_manual_check: true
     files:
       kk: https://egov.kz/cms/kk/information/help/tax_code
-      ru: https://egov.kz/cms/ru/information/help/tax_code
       en: https://egov.kz/cms/en/information/help/tax_code
     note: >-
-      On 2026-12-08 all three URLs answered 302 to the egov.kz home page, so the /cms/ paths look retired.
+      On 2026-12-08 both URLs answered 302 to the egov.kz home page, so the /cms/ paths look retired.
       Find the page's current address in a browser.
 
   # --------------------------------------------------------------- pensions
   - id: enpf_ar_2025
-    title: Unified Accumulative Pension Fund (ENPF) annual report 2025
     publisher: Unified Accumulative Pension Fund (ENPF)
     topic: pensions
     license: quote_with_citation
@@ -139,31 +119,28 @@ sources:
     files:
       kk: https://www.enpf.kz/upload/iblock/06c/ar59pe26sp70wbqmt2reg8f8idk8azgt.pdf
       en: https://www.enpf.kz/upload/iblock/91b/07f610i55zccl5k2ys665p5ttlays5sc.pdf
-    note: Links taken from enpf.kz/{kz,en}/indicators/report (tiles labelled "Жылдық есеп 2025" and "Annual report 2025").
+    note: Links from enpf.kz/{kz,en}/indicators/report (tiles "Жылдық есеп 2025" and "Annual report 2025").
 
   # -------------------------------------------------------------- insurance
   - id: ardfm_insurance_market_reform_2026
-    title: Draft concept for the insurance market law and amendments (public consultation, 2026)
     publisher: Agency for Regulation and Development of the Financial Market (ARDFM)
     topic: insurance
     license: official_public
     year: 2026
     files:
       kk: https://www.gov.kz/uploads/2026/4/30/ec3982cdaca02df844e706104cad0e36_original.619365.pdf
-    note: Attachment of gov.kz/memleket/entities/ardfm/documents/details/1005673?lang=kk.
+    note: Draft concept of the insurance market law (public consultation). Attachment of gov.kz/memleket/entities/ardfm/documents/details/1005673?lang=kk.
 
   - id: ardfm_insurance_guarantee_explainer_2022
-    title: What to know about the insurance payment guarantee system (ARDFM explainer)
     publisher: Agency for Regulation and Development of the Financial Market (ARDFM)
     topic: insurance
     license: quote_with_citation
     year: 2022
     files:
-      kk: {url: "https://www.gov.kz/memleket/entities/ardfm/press/news/details/389689?lang=kk", ext: html}
+      kk: {url: "https://www.gov.kz/org/ardfm/press/news/details/389689?lang=kk", ext: html}
     note: HTML page. The article text is in the server-rendered HTML, together with site navigation.
 
   - id: law_insurance_guarantee_fund
-    title: Law "On the Insurance Payments Guarantee Fund" (Z030000423_)
     publisher: Republic of Kazakhstan (adilet.zan.kz)
     topic: insurance
     license: official_public
@@ -172,12 +149,11 @@ sources:
     files:
       kk: https://adilet.zan.kz/kaz/docs/Z030000423_
     note: >-
-      adilet.zan.kz is now a JavaScript app. The page URL returns an empty shell, and /download/docx
-      redirects back to it. Get a downloadable file in a browser.
+      Law "On the Insurance Payments Guarantee Fund". adilet.zan.kz is now a JavaScript app: the page URL
+      returns an empty shell, and /download/docx redirects back to it. Get a downloadable file in a browser.
 
   # -------------------------------------------------------------- mortgages
   - id: otbasy_ar_2025
-    title: Otbasy Bank annual report 2025
     publisher: Otbasy Bank (Housing Construction Savings Bank)
     topic: mortgages
     license: quote_with_citation
@@ -187,53 +163,25 @@ sources:
       en: https://hcsbk.kz/about-the-bank/reporting/go-2025/storage/pdf/full/ENG_OTBASY.pdf
     note: The kk PDF is linked from the report's /go-2025/kz/ pages.
 
-  - id: govkz_buying_apartment
-    title: Life situation "Buying an apartment" (gov.kz)
-    publisher: Government of Kazakhstan (gov.kz)
-    topic: mortgages
-    license: official_public
-    year: 2026
-    needs_manual_check: true
-    files:
-      kk: {url: "https://www.gov.kz/situations/10/52?lang=kk", ext: html}
-    note: >-
-      The URL resolves, but the step-by-step text is rendered by JavaScript and is not in the HTML.
-      Save the rendered text by hand, or find a static source. The year is the date checked, not a publication date.
-
   # ------------------------------------------------------------- accounting
   - id: kdif_fs_2023
-    title: KDIF IFRS financial statements FY2023 (Kazakh)
     publisher: Kazakhstan Deposit Insurance Fund (KDIF)
     topic: accounting
     license: quote_with_citation
     year: 2023
     files:
-      kk: https://www.kdif.kz/upload/iblock/4d6/KDIF_FS_FY2023_Kaz.pdf
+      kk: https://kdif.kz/upload/iblock/4d6/KDIF_FS_FY2023_Kaz.pdf
 
   - id: kegoc_fs_2024
-    title: KEGOC IFRS financial statements for 12 months 2024 (Kazakh)
     publisher: KEGOC (via KASE issuer disclosures)
     topic: accounting
     license: quote_with_citation
     year: 2024
     files:
       kk: https://kase.kz/files/emitters/KEGC/9703-pril-1-12m-24-fs-kaz.pdf
-    note: The research notes cite old.kase.kz, which no longer resolves. The same path works on kase.kz.
-
-  - id: kegoc_ar_2021
-    title: KEGOC annual report 2021 (labelled Kazakh on KASE)
-    publisher: KEGOC (via KASE issuer disclosures)
-    topic: accounting
-    license: quote_with_citation
-    year: 2021
-    files:
-      kk: https://kase.kz/files/emitters/KEGC/kegcp_2021_kaz.pdf
-    note: >-
-      Known mislabel kept on purpose: the file is named _kaz but the research notes found English text inside.
-      download.py should flag it. Do not use it as a Kazakh source.
+    note: IFRS financial statements for 12 months 2024.
 
   - id: kaztransoil_ar_2023
-    title: KazTransOil annual report 2023
     publisher: KazTransOil (via KASE issuer disclosures)
     topic: accounting
     license: quote_with_citation
@@ -241,9 +189,9 @@ sources:
     files:
       kk: https://kase.kz/files/emitters/KZTO/kztop_2023_kaz.pdf
       en: https://kase.kz/files/emitters/KZTO/kztop_2023_eng.pdf
+    note: Corporate annual report, listed under accounting for its IFRS statements.
 
   - id: kmg_ar_2024
-    title: KazMunayGas annual report 2024
     publisher: KazMunayGas (KMG)
     topic: accounting
     license: quote_with_citation
@@ -251,10 +199,9 @@ sources:
     files:
       kk: https://ar2024.kmg.kz/download/full-reports/ar_kz_annual-report_pages_kmg_2024.pdf
       en: https://ar2024.kmg.kz/download/full-reports/ar_en_annual-report_pages_kmg_2024.pdf
-    note: Full-report links taken from ar2024.kmg.kz/{kz,en}/disclaimer.
+    note: Corporate annual report, listed under accounting for its IFRS statements. Links from ar2024.kmg.kz/{kz,en}/disclaimer.
 
   - id: samruk_kazyna_ar_2024
-    title: Samruk-Kazyna annual report 2024
     publisher: Samruk-Kazyna (sovereign wealth fund)
     topic: accounting
     license: quote_with_citation
@@ -264,5 +211,5 @@ sources:
       kk: https://sk.kz/ar2024/kk/download/annex-6-glossary.pdf
       en: https://sk.kz/ar2024/en/download/annex-6-glossary.pdf
     note: >-
-      On 2026-12-08 both glossary URLs from the research notes returned 404, and so did the sk.kz/ar2024 section pages.
-      The report seems to have moved. Find the current per-section PDFs in a browser.
+      Annual report glossary. On 2026-12-08 both URLs from the research notes returned 404, and so did the
+      sk.kz/ar2024 section pages. The report seems to have moved. Find the current per-section PDFs in a browser.

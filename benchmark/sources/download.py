@@ -39,11 +39,11 @@ USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
-ACCEPT_LANGUAGE = {"kk": "kk,ru;q=0.8,en;q=0.5", "ru": "ru,kk;q=0.8,en;q=0.5", "en": "en,ru;q=0.8"}
+ACCEPT_LANGUAGE = {"kk": "kk,ru;q=0.8,en;q=0.5", "en": "en,ru;q=0.8"}
 
 TOPICS = {"banking", "capital_markets", "monetary_policy", "tax", "pensions", "insurance", "mortgages", "accounting"}
 LICENSES = {"official_public", "quote_with_citation"}
-LANGS = {"kk", "en", "ru"}
+LANGS = {"kk", "en"}  # the detector can still report "ru" to catch mislabelled files
 KNOWN_EXTS = {"pdf", "html", "htm", "xlsx", "xls", "docx", "doc", "csv", "json", "txt"}
 CONTENT_TYPE_EXT = {
     "application/pdf": "pdf",
@@ -171,6 +171,7 @@ class FileSpec:
     lang: str
     url: str
     ext: str | None  # None = decide from the response's content type
+    license: str
 
 
 @dataclass
@@ -212,11 +213,16 @@ def load_sources(path: Path) -> list[Source]:
             if lang not in LANGS:
                 errors.append(f"{where}: language {lang!r} not in {sorted(LANGS)}")
                 continue
-            url, ext = (spec, None) if isinstance(spec, str) else (spec.get("url"), spec.get("ext"))
+            if isinstance(spec, str):
+                spec = {"url": spec}
+            url, ext = spec.get("url"), spec.get("ext")
+            lic = spec.get("license", e.get("license"))
             if not url or not url.startswith(("http://", "https://")):
                 errors.append(f"{where}: bad url for {lang}: {url!r}")
                 continue
-            src.files.append(FileSpec(sid, lang, url, ext or _ext_from_url(url)))
+            if lic not in LICENSES:
+                errors.append(f"{where}: {lang} license {lic!r} not in {sorted(LICENSES)}")
+            src.files.append(FileSpec(sid, lang, url, ext or _ext_from_url(url), lic))
         out.append(src)
     if errors:
         raise SystemExit("sources.yaml is invalid:\n  " + "\n  ".join(errors))
@@ -300,13 +306,14 @@ def _fetch_once(client: httpx.Client, spec: FileSpec) -> dict:
             return {
                 "url": spec.url,
                 "final_url": final_url,
-                "redirected": final_url != spec.url,
+                "redirected": unquote(final_url) != unquote(spec.url),  # ignore percent-encoding
                 "path": str(dest.relative_to(HERE)),
                 "downloaded_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
                 "http_status": r.status_code,
                 "size_bytes": size,
                 "sha256": sha.hexdigest(),
                 "content_type": content_type,
+                "license": spec.license,
             }
     except httpx.HTTPError as e:
         raise DownloadError(f"{type(e).__name__}: {e}") from e
@@ -389,6 +396,7 @@ def main(argv: list[str] | None = None) -> int:
                             sha256=_sha256_file(existing),
                         )
                     rec.pop("error", None)
+                    rec["license"] = spec.license
                     rec.update(check_language(existing, spec.lang))
                     files_rec.setdefault(spec.source_id, {})[spec.lang] = rec
                     skipped.append(key)

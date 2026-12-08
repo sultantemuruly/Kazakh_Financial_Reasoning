@@ -26,19 +26,20 @@ Other options: `--timeout` (seconds per request, default 60), `--retries` (defau
 
 At the end the script prints what was downloaded, skipped and failed, which entries need a manual check, and which files' languages do not match their labels. The exit code is 1 if any file failed.
 
-To add a source, add an entry to `sources.yaml`. Use a direct file URL that you have opened yourself. If you can't confirm one, set `needs_manual_check: true` and explain why in `note`.
+To add a source, add an entry to `sources.yaml`. Use the final, direct file URL (no redirects) that you have opened yourself. If you can't confirm one, set `needs_manual_check: true` and explain why in `note`.
+
+Tests for the language check: `uv run pytest sources`.
 
 ## `sources.yaml` fields
 
 | Field | Meaning |
 |---|---|
 | `id` | Unique key, `[a-z0-9_]+`. Also the folder name under `raw/`. |
-| `title` | Human-readable document title. |
 | `publisher` | Organisation that publishes the document. |
 | `topic` | One of `banking`, `capital_markets`, `monetary_policy`, `tax`, `pensions`, `insurance`, `mortgages`, `accounting`. |
 | `license` | `official_public`: official state text or statistics. Official texts are not copyrighted under Copyright Law Art. 8, and NBK statistics carry their own data-usage terms. `quote_with_citation`: corporate or press text. Quote short passages with a citation and never redistribute the full file. |
 | `year` | Year the document covers or was issued. |
-| `files` | Maps a language (`kk`, `en`, `ru`) to a URL, or to `{url, ext}` when the URL has no file extension (e.g. NBK `/file/download/<id>`). |
+| `files` | Maps a language to a URL. Only `kk` (benchmark text) and `en` (reference for checking meaning) are allowed. Use `{url, ext, license}` when the URL has no file extension (e.g. NBK `/file/download/<id>`) or when one file's license differs from the entry's (e.g. an unofficial English translation of an official text). |
 | `needs_manual_check` | `true` if the URL could not be confirmed. Skipped unless `--include-unverified` is passed. |
 | `note` | Provenance, caveats and the reason for a manual check. |
 
@@ -57,6 +58,7 @@ To add a source, add an entry to `sources.yaml`. Use a direct file URL that you 
 | `size_bytes` | File size in bytes. |
 | `sha256` | SHA-256 of the file. Compare it after a rerun to see whether the publisher changed the file. |
 | `content_type` | `Content-Type` header returned by the server. |
+| `license` | License of this file (the per-file override if there is one, otherwise the entry's). |
 | `declared_lang` | Language from `sources.yaml`. |
 | `detected_lang` | `kk`, `ru`, `en` or `unknown` (too little extractable text, e.g. a scanned PDF). |
 | `cyrillic_letters`, `latin_letters`, `kk_specific_letters` | Letter counts in the sampled text. |
@@ -73,4 +75,4 @@ Text comes from HTML (scripts and styles removed), XLSX and DOCX (the XML parts)
 2. If Latin letters outnumber Cyrillic ones, the result is `en`.
 3. Otherwise the result is `kk` if `kk_ratio` is at least 0.015, and `ru` if not.
 
-On the current files, Kazakh texts score about 0.14–0.16 and Russian and English texts score 0. KASE file names are not reliable: `kegoc_ar_2021` is named `_kaz` but contains English. It is kept in the list on purpose and is flagged on every run.
+On real files, Kazakh texts score about 0.14–0.16 and Russian and English texts score 0. The detector still reports `ru`, so a "Kazakh" file that is really Russian gets flagged. KASE file names are not reliable: `kegcp_2021_kaz.pdf` (KEGOC) is named Kazakh but contains English. `test_download.py` covers this case.
