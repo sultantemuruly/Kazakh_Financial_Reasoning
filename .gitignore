@@ -34,3 +34,8 @@ wandb/
 *.safetensors
 *.bin
 *.pt
+# Extracted text: full text of copyrighted reports, rebuildable from sources.yaml + extract.py
+benchmark/extract/out/*
+!benchmark/extract/out/report.md
+benchmark/extract/passages.jsonl
+benchmark/extract/tables.jsonl
