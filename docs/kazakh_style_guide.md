@@ -245,6 +245,8 @@ Rounding sentence, appended when the answer is not an integer by construction:
 
 These are the standard school-mathematics phrasings. Use exactly these four sentences so the rounding instruction is identical across items.
 
+**State the answer unit** whenever it isn't already fixed by the question («қанша теңгені құрайды?», «қанша пайызды құрайды?»). Fold it into the rounding sentence: «Жауапты млн теңгемен беріп, жүздік үлеске дейін дөңгелектеңіз.», «Жауапты теңгемен беріп, бүтін санға дейін дөңгелектеңіз.» An imperative like «… есептеңіз» on its own leaves the unit open.
+
 ---
 
 ## 4. Track B template rules
@@ -292,7 +294,8 @@ Each item must have exactly one correct answer. State everything the formula ass
   - Compute in floats (or `Decimal` for money-heavy steps), then round once with **round-half-up**: `Decimal(str(x)).quantize(Decimal(10) ** -round, rounding=ROUND_HALF_UP)`. Python's built-in `round()` rounds half to even (`round(2.5) == 2`) and must not be used for answers.
   - `round` in the template = the digits in the rounding sentence (§3.6).
   - `tolerance` = half a unit of the last stated digit: 0.5 for `round: 0`, 0.05 for `round: 1`, 0.005 for `round: 2`. Grading accepts `|parsed − answer| ≤ tolerance + 1e-9`. This accepts a correctly rounded answer and an unrounded one close to the truth, and rejects an answer off by one unit after rounding. Don't widen it per template.
-  - The stored answer is in the `unit` the question asks for, at the scale the question uses: percentages as percent numbers (15, not 0.15), money in млн or млрд if the question uses them. The parser strips `%`, «теңге», «млн», «млрд» and spaces, and reads a decimal comma.
+  - The stored answer is in the `unit` the question asks for, at the scale the question uses: percentages as percent numbers (15, not 0.15), money in млн or млрд if the question uses them.
+  - The parser **normalises units, it does not strip them.** It reads the number (decimal comma, space separators), then converts by the scale word the model wrote: «мың» ×10³, «млн» ×10⁶, «млрд» ×10⁹, «трлн» ×10¹². Expected and parsed values are compared in base units (теңге), with the tolerance scaled the same way. So for an expected 50 млн теңге: «50 млн теңге» and «50 000 000 теңге» are correct; «50 млрд теңге» and «50 теңге» are wrong. A bare number with no scale word is read in the unit the question asked for. A `%` answer must stay a percent; a «пайыздық тармақ» answer is compared as a number of points.
 
 ### 5.6 Taxes
 - Name the tax and give its rate in the item, even if it is the statutory rate. The model is tested on reasoning, not on recalling the rate.
@@ -351,7 +354,7 @@ id: annuity_payment
 topic: loans
 difficulty: medium
 wordings:
-  - "Банк {principal} теңге көлемінде несиені {months} ай мерзімге жылдық {rate}% номиналды пайыздық мөлшерлемемен берді. Несие аннуитеттік әдіспен өтеледі, төлемдер әр айдың соңында жасалады, комиссиялар есепке алынбайды. Ай сайынғы төлем сомасын есептеңіз. Жауапты бүтін санға дейін дөңгелектеңіз."
+  - "Банк {principal} теңге көлемінде несиені {months} ай мерзімге жылдық {rate}% номиналды пайыздық мөлшерлемемен берді. Несие аннуитеттік әдіспен өтеледі, төлемдер әр айдың соңында жасалады, комиссиялар есепке алынбайды. Ай сайынғы төлем сомасын есептеңіз. Жауапты теңгемен беріп, бүтін санға дейін дөңгелектеңіз."
   - "Қарыз алушы банктен {principal} теңге көлемінде несие алды. Несие мерзімі – {months} ай, жылдық номиналды пайыздық мөлшерлемесі – {rate}%. Несие аннуитеттік әдіспен өтеледі, төлем әр айдың соңында жасалады, комиссиялар жоқ. Ай сайынғы төлем қанша теңгені құрайды? Жауапты бүтін санға дейін дөңгелектеңіз."
 variables:
   principal: [500000, 20000000]   # step 100000
@@ -380,8 +383,8 @@ wordings:
     1-жыл – {cf1} млн теңге
     2-жыл – {cf2} млн теңге
     3-жыл – {cf3} млн теңге
-    Жылдық дисконттау мөлшерлемесі {rate}% болса, жобаның таза келтірілген құнын (NPV) есептеңіз. Жауапты жүздік үлеске дейін дөңгелектеңіз.
-  - "Инвестициялық жобаның бастапқы құны {investment} млн теңгені құрайды. Жыл соңында түсетін таза ақша ағындары бірінші жылы {cf1} млн теңге, екінші жылы {cf2} млн теңге және үшінші жылы {cf3} млн теңге болады деп күтілуде. Жылдық дисконттау мөлшерлемесі – {rate}%. Жобаның таза келтірілген құнын (NPV) анықтаңыз. Жауапты жүздік үлеске дейін дөңгелектеңіз."
+    Жылдық дисконттау мөлшерлемесі {rate}% болса, жобаның таза келтірілген құнын (NPV) есептеңіз. Жауапты млн теңгемен беріп, жүздік үлеске дейін дөңгелектеңіз.
+  - "Инвестициялық жобаның бастапқы құны {investment} млн теңгені құрайды. Жыл соңында түсетін таза ақша ағындары бірінші жылы {cf1} млн теңге, екінші жылы {cf2} млн теңге және үшінші жылы {cf3} млн теңге болады деп күтілуде. Жылдық дисконттау мөлшерлемесі – {rate}%. Жобаның таза келтірілген құнын (NPV) анықтаңыз. Жауапты млн теңгемен беріп, жүздік үлеске дейін дөңгелектеңіз."
 variables:
   investment: [50, 500]
   cf1: [10, 200]
@@ -419,7 +422,7 @@ wordings:
     Компания жаңа жабдық сатып алу жобасын қарастырып отыр. Жабдық бірінші жылдың басында {investment} млн теңгеге сатып алынады, жобада басқа инвестиция (қосымша күрделі шығын немесе айналым капиталына салым) жоқ.
     Жоба үш жыл бойы жыл сайын {revenue} млн теңге түсім әкеледі, жылдық операциялық шығыстар (амортизациясыз) – {opex} млн теңге. Түсім мен шығыстар әр жылдың соңында түседі және төленеді.
     Жабдық үш жыл ішінде желілік әдіспен толық амортизацияланады, жою құны нөлге тең. Корпоративтік табыс салығы салық салынғанға дейінгі пайдаға 20% мөлшерлемемен есептеледі. Жыл сайынғы таза ақша ағыны салық салынғаннан кейінгі пайда мен амортизацияның қосындысына тең.
-    Жылдық дисконттау мөлшерлемесі {rate}% болса, жобаның таза келтірілген құнын (NPV) есептеңіз. Жауапты жүздік үлеске дейін дөңгелектеңіз.
+    Жылдық дисконттау мөлшерлемесі {rate}% болса, жобаның таза келтірілген құнын (NPV) есептеңіз. Жауапты млн теңгемен беріп, жүздік үлеске дейін дөңгелектеңіз.
 variables:
   investment: [60, 600]
   revenue: [50, 500]
@@ -462,6 +465,7 @@ Errors:
 - [ ] Answer within realistic bounds for the topic; answer not stated in the question; constraints hold.
 - [ ] Every wording of a template gives the same answer for the same seed.
 - [ ] Rounding sentence present and matching `round`; `tolerance` = half a unit of the last digit (§5.5).
+- [ ] The answer unit is stated or fixed by the question (§3.6).
 - [ ] A term from the *Avoid* list (§3.4, §3.5), or «ЖТСМ» used for a computed compounding rate (§5.1).
 
 Warnings:
