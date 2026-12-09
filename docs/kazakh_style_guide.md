@@ -19,16 +19,27 @@ Target register: Kazakh as a Kazakh-speaking finance lecturer would write it in 
 | **NBK-2018** | NBK Board Resolution No. 197 of 27.08.2018, «Қарыз шарты бойынша жылдық тиімді сыйақы мөлшерлемесін есептеу қағидалары» ([zakon.uchet.kz mirror](https://zakon.uchet.kz/kaz/docs/V1800017464)) | Legal names: жылдық тиімді сыйақы мөлшерлемесі, негізгі борыш, қарыз сомасы, төлемдер кестесі |
 | **KASPI** | Kaspi Guide, deposit interest page, kk ([link](https://guide.kaspi.kz/client/kz/deposit/reward/q578)) | Consumer wording: номинал мөлшерлеме, тиімді мөлшерлеме, капиталдандыру, 30/360 day count |
 | **ALATAU** | Alatau City Bank article «Аннуитетті және сараланған төлемдердің айырмашылығы» ([link](https://alataucitybank.kz/business/osim/kk/articles/annuitetti-zhane-saralangan-tolemderdin-ayyrmashylygy)) | Loan repayment wording: аннуитетті төлем, сараланған төлем, негізгі қарыз |
+| **ADILET-59** | Order of the acting Minister of National Economy No. 59 of 28.06.2025 on planning and evaluating state investment projects, kk ([adilet.zan.kz/kaz/docs/G25NT000059](https://adilet.zan.kz/kaz/docs/G25NT000059)) | Official names for ROE, ROA, current ratio, NPV, IRR, payback, discount rate. Uses several variants itself (see §2.4). |
+| **OMBUDSMAN** | Banking Ombudsman, «Күрделі пайыз дегеніміз не?…», kk ([bank-ombudsman.kz](https://bank-ombudsman.kz/kk/chto-takoe-slozhnyj-proczent-i-kak-on-pomogaet-nakaplivat-bystree/)) | Consumer wording: күрделі пайыз, жай пайыз, капиталдандыру, номиналды мөлшерлеме, СЖТМ |
 | **STUD** | Student reference texts on investment appraisal ([4184](https://stud.kz/referat/show/4184), [98424](https://stud.kz/referat/show/98424)) | Shows the spread of NPV / IRR / payback translations. Weak authority: use only to show variation |
-| **REVIEW** | The external review of the first three Track B drafts (Dec 2026), which cited ARDFM, adilet.zan.kz, Bereke Bank, an 11th-grade entrepreneurship textbook, EKTU, WKATU and Toraighyrov University materials | Starting point. Claims I could not re-check are marked ⚠ unverified |
+| **REVIEW** | The external review of the first three Track B drafts (Dec 2026), which cited ARDFM, adilet.zan.kz, Bereke Bank, an 11th-grade entrepreneurship textbook, EKTU, WKATU and Toraighyrov University materials (no exact URLs were given) | Starting point. Claims I could not re-check are marked ⚠ unverified |
 
 Not reachable from the build machine: ektu.kz and textbook PDFs (blocked by the network proxy). The reviewer should spot-check the EKTU and Toraighyrov textbooks for NPV, IRR and payback.
+
+**How to read the evidence.** Corpus counts show how often a form appears in a few bank and company reports. They support a choice; they do not prove one form is the only correct Kazakh. A frequent form can be bureaucratic or a calque from Russian, and a rare form can be the most natural one for a student. Where frequency and naturalness pull apart, prefer the concise, natural form and note the evidence.
 
 ---
 
 ## 2. Terminology dictionary [prompt]
 
-**Rule: one concept, one Kazakh term, across the whole benchmark.** Use the *Preferred* column. An *Acceptable* variant may appear only in a Track A item whose source passage uses it, and the item must then use that variant consistently. Add the international abbreviation in parentheses on first mention where one exists: `меншікті капиталдың рентабельділігі (ROE)`.
+**Rule: the *Preferred* term is the default; reviewed alternatives are allowed.**
+
+- Use the *Preferred* column unless there is a reason not to.
+- **Track B** may also use a term from the *Acceptable* column, or a conceptual paraphrase («таза пайданың меншікті капиталға қатынасы» for ROE), when it adds linguistic variety. Some wordings should describe the quantity instead of naming it, so models can't solve items by spotting a formula keyword. Keep the paraphrase exact: it must define the same quantity.
+- **Track A** follows the term used in the source passage.
+- **Within one item, one concept keeps one term.** Never switch between two names for the same thing in the same question.
+- Only terms marked *Avoid* or not listed and not reviewed are errors (§8). An *Acceptable* term is never a reason to reject an item.
+- Add the international abbreviation in parentheses on first mention where one exists: `меншікті капиталдың рентабельділігі (ROE)`.
 
 ### 2.1 Income statement and balance sheet
 
@@ -45,20 +56,20 @@ Not reachable from the build machine: ektu.kz and textbook PDFs (blocked by the 
 | Assets | **активтер** | — | CORPUS 1 886 | |
 | Liabilities | **міндеттемелер** | — | CORPUS 1 648 | |
 | Equity | **меншікті капитал** | капитал (only when unambiguous) | CORPUS 70 | |
-| Average equity | **орташа меншікті капитал** | — | REVIEW | Define it in the item (see §5.3) |
+| Average equity | **орташа меншікті капитал** | меншікті капиталдың орташа жылдық сомасы (legal) | ADILET-59: ROE denominator is «EC - меншікті капиталдың орташа жылдық сомасы» | Define it in the item (see §5.3) |
 | Working capital | **айналым капиталы** | айналым қаражаты | CORPUS: 4 vs 4 | ⚠ sources disagree |
 | Depreciation | **амортизация** | тозу (wear, for fixed assets) | CORPUS: 323 vs 35 | |
 | Dividends | **дивидендтер** | — | CORPUS 206 | |
 | Margin | **маржа** (таза пайда маржасы) | — | CORPUS 66 | |
 | Liquidity | **өтімділік** | — | CORPUS 175 | |
-| Current ratio | **ағымдағы өтімділік коэффициенті** | өтімділік коэффициенті | CORPUS: «ағымдағы өтімділік» 1, «өтімділік коэффициент» 4 | ⚠ thin evidence |
+| Current ratio | **ағымдағы өтімділік коэффициенті** | өтімділік коэффициенті | ADILET-59: «Ағымдағы өтімділік коэффициенті (current ratio, CR)»; CORPUS 1 / 4 | |
 
 ### 2.2 Ratios
 
 | English | Preferred | Acceptable | Evidence | Note |
 |---|---|---|---|---|
-| ROE | **меншікті капиталдың рентабельділігі (ROE)** | меншікті капиталдың табыстылығы | REVIEW (ARDFM, adilet, Bereke Bank). CORPUS has **no** full Kazakh name: Halyk writes «ROE көрсеткіші 17,1%-ды … құрады» and «RoAE». | ⚠ unverified: I could not confirm the ARDFM and adilet wording. The corpus shows ROE is usually written as the abbreviation with «көрсеткіші». |
-| ROA | **активтердің рентабельділігі (ROA)** | активтердің табыстылығы | CORPUS: «Банктер активтерінің рентабельділігі … 4,6%-ға дейін өсті» (Halyk) | |
+| ROE | **меншікті капиталдың рентабельділігі (ROE)** | меншікті капиталдың рентабельділік коэффициенті (legal); меншікті капиталдың табыстылығы; ROE көрсеткіші | ADILET-59: «Меншікті капиталдың рентабельділік коэффициенті (return on equity, ROE) … таза пайдасы …», with average equity as denominator. CORPUS: Halyk writes «ROE көрсеткіші 17,1%-ды … құрады». REVIEW: Bereke Bank uses «табыстылығы». | The legal name adds «коэффициенті»; the shorter preferred form is more natural in a question. |
+| ROA | **активтердің рентабельділігі (ROA)** | активтердің рентабельділік коэффициенті (legal); активтердің табыстылығы | ADILET-59: «Активтердің рентабельділік коэффициенті (return on assets, ROA)»; CORPUS: «Банктер активтерінің рентабельділігі … 4,6%-ға дейін өсті» (Halyk) | |
 | Profitability (general) | **рентабельділік** | табыстылық | CORPUS | |
 | Return / yield of an investment | **кірістілік** | табыстылық | CORPUS: «зейнетақы жинақтарының кірістілігі» (ENPF) | ⚠ sources disagree. REVIEW proposed «табыстылығы». Use **кірістілік** for returns on investments and deposits, **рентабельділік** for ROE/ROA-type ratios. |
 | Dividend yield | **дивидендтік кірістілік** | — | REVIEW only; 0 corpus hits | ⚠ unverified |
@@ -79,14 +90,15 @@ Not reachable from the build machine: ektu.kz and textbook PDFs (blocked by the 
 | Repay (a loan) | **өтеу** («несие аннуитеттік әдіспен өтеледі») | — | REVIEW | A loan is *issued* (беріледі) and *repaid* (өтеледі). Annuity describes repayment. |
 | Interest rate | **пайыздық мөлшерлеме** | сыйақы мөлшерлемесі (legal, deposits/loans) | CORPUS: 136 vs 27. «пайыздық ставка» 1, avoid (calque). | |
 | Nominal rate | **номиналды пайыздық мөлшерлеме** | номинал мөлшерлеме | CORPUS: номиналды 79, номиналдық 6; KASPI «номинал мөлшерлеме» | |
-| Annual effective rate | **жылдық тиімді сыйақы мөлшерлемесі (ЖТСМ)** | сыйақының жылдық тиімді мөлшерлемесі | NBK-2018 (legal name); CORPUS: ЖТСМ 6 (Otbasy) | |
+| Annual effective rate (regulatory) | **жылдық тиімді сыйақы мөлшерлемесі (ЖТСМ)** | сыйақының жылдық тиімді мөлшерлемесі (СЖТМ) | NBK-2018 (legal name); OMBUDSMAN uses «СЖТМ»; CORPUS: ЖТСМ 6 (Otbasy) | ⚠ sources disagree on the word order and abbreviation. **Not the same as the textbook effective annual rate**: see §5.1. |
+| Effective annual rate (textbook) | **жылдық тиімді пайыздық мөлшерлеме** | тиімді мөлшерлеме | KASPI «тиімді мөлшерлеме»; OMBUDSMAN | Only the effect of compounding: (1 + r/m)^m − 1. No fees. |
 | Effective interest rate (IFRS, accounting) | **тиімді пайыздық мөлшерлеме** | — | CORPUS 46 (IFRS notes) | Accounting concept, different from ЖТСМ. |
 | Base rate (NBK) | **базалық мөлшерлеме** | — | CORPUS 97; «базалық ставка» 0 | |
 | Deposit | **депозит** | салым | CORPUS: 599 vs 497 | Both natural. Pick one per item. |
 | Interest earned (on deposit) | **сыйақы** | пайыздық кіріс | KASPI; CORPUS | |
 | Capitalisation of interest | **капиталдандыру** («сыйақы ай сайын капиталдандырылады») | — | KASPI; CORPUS 32 | |
-| Compound interest | **күрделі пайыз** | — | REVIEW only; **0 corpus hits** | ⚠ unverified. Prefer describing the mechanism (capitalisation frequency) over naming it. |
-| Simple interest | **жай пайыз** | — | REVIEW only | ⚠ unverified |
+| Compound interest | **күрделі пайыз** | — | OMBUDSMAN: «Күрделі пайыз жай пайыздарға қарағанда тек бастапқы салым сомасына ғана емес…»; 0 CORPUS hits | Always state the capitalisation frequency too (§5.1). |
+| Simple interest | **жай пайыз** | қарапайым пайыз | OMBUDSMAN: «Жай пайызбен жыл сайын 10 000 теңге аласыз», and «қарапайым пайыздан» in its FAQ | |
 
 ### 2.4 Investment appraisal
 
@@ -95,12 +107,12 @@ Not reachable from the build machine: ektu.kz and textbook PDFs (blocked by the 
 | Cash flow | **ақша ағыны** | ақша қаражатының қозғалысы (statement title) | CORPUS: 287 vs 7 | |
 | Net cash flow | **таза ақша ағыны** | — | REVIEW | |
 | Initial investment | **бастапқы инвестиция** | — | REVIEW | |
-| Discount rate | **дисконттау мөлшерлемесі** | дисконт мөлшерлемесі | CORPUS: 13 vs 5 | |
+| Discount rate | **дисконттау мөлшерлемесі** | дисконт мөлшерлемесі; дисконт нормасы | ADILET-59 «жылдық дисконттау мөлшерлемесі»; CORPUS: 13 vs 5 | |
 | Present value | **келтірілген құн** | дисконтталған құн, ағымдағы құн | CORPUS: 6 / 2 / 14 | ⚠ sources disagree. «ағымдағы құн» also means *current value*; avoid it for PV. |
-| NPV | **таза келтірілген құн (NPV)** | таза дисконтталған құн; таза ағымдағы құн | CORPUS: 2 (KazTransOil); REVIEW (EKTU, regional investment portal). STUD: «таза келтірілген эффект», «ағымдағы таза құндылық». | ⚠ sources disagree. Preferred form has the best support. |
-| IRR | **ішкі табыстылық нормасы (IRR)** | табыстың ішкі нормасы; жоба табыстылығының ішкі нормасы | REVIEW; STUD shows the other two. 0 corpus hits for any form. | ⚠ sources disagree, ⚠ unverified. Always add «(IRR)». |
+| NPV | **таза келтірілген құн (NPV)** | таза дисконтталған кіріс; таза ағымдағы құн | ADILET-59 uses all three: «таза дисконтталған кіріс» 22 times, «таза келтірілген құн» 3 («жобаның таза келтірілген құны (бұдан әрі – базалық NPV)»), «таза ағымдағы құн» 2. CORPUS: 2 (KazTransOil). REVIEW (EKTU). STUD: «таза келтірілген эффект». | ⚠ sources disagree. The regulation's most frequent form is «таза дисконтталған кіріс»; kept «таза келтірілген құн» as preferred because it is shorter, also in that regulation, and names a value, not an income. Reviewer to decide. |
+| IRR | **ішкі кірістілік нормасы (IRR)** | кірістіліктің ішкі нормасы; ішкі пайдалылық нормасы; ішкі табыстылық нормасы | ADILET-59: «ішкі кірістілік нормасы» 8, «кірістіліктің ішкі нормасы» 4, «ішкі пайдалылық нормасы» 3. REVIEW proposed «ішкі табыстылық нормасы» (0 hits in ADILET-59). | Preferred changed to the regulation's most common form. Always add «(IRR)». |
 | Profitability index | **табыстылық индексі (PI)** | рентабельділік индексі | STUD | ⚠ thin evidence |
-| Payback period | **инвестицияның өтелу мерзімі** | өтелімділік мерзімі | REVIEW; STUD | ⚠ **ambiguity**: in CORPUS «өтелу мерзімі» means a *loan's maturity* (Halyk: «кредиттің өтелу мерзімін…»). Always write it with «инвестицияның / жобаның» so it can't be read as loan maturity. |
+| Payback period | **инвестицияның өтелу мерзімі** | жобаның өзін-өзі ақтау мерзімі; дисконтталған өтелу мерзімі (discounted payback) | ADILET-59: «дисконтталған өтелу мерзімі», «өзін-өзі ақтаудың дисконтталған және қарапайым мерзімдері»; REVIEW; STUD «өтелімділік мерзімі» | ⚠ **ambiguity**: in CORPUS «өтелу мерзімі» means a *loan's maturity* (Halyk: «кредиттің өтелу мерзімін…»). Always write it with «инвестицияның / жобаның». Say whether payback is simple or discounted. |
 | Break-even point | **залалсыздық нүктесі** | — | REVIEW; EKTU titles in search results | |
 
 ### 2.5 Macro and other
@@ -153,16 +165,37 @@ This **corrects the external review**, which called `{rate}%-ға` risky. The wr
 
 **Rule 3. Ordinals: hyphen only.** In Kazakh orthography a hyphen after digits marks the ordinal: «1-жыл», «3-тоқсан», «2-тарау» (CORPUS: «1-тоқсан», «4-тоқсан»). The forms «1-ші», «6-шы» also occur, but the suffix depends on the number. Templates use `{n}-жылы`, `{n}-айда`.
 
-**Rule 4. If a suffix on a number really is needed**, generate it in code, not in the template. The suffix depends on the last spoken word of the number:
+**Rule 4. Avoid suffixes on numbers.** Rules 1 to 3 cover every template we expect. If one template really needs a suffix on a number, restrict that variable to values whose spoken form ends in the same word, or add a small lookup for that template only. Don't build a general-purpose inflection helper.
 
-| last spoken word | examples | dative | accusative | locative | ablative | genitive |
+For checking such a case, the forms are decided by the last spoken word of the number. Note that «у» behaves like a consonant here, so «елу» takes -ді / -дің, not -ні / -нің.
+
+| last spoken word | e.g. | dative | accusative | locative | ablative | genitive |
 |---|---|---|---|---|---|---|
-| бір, екі, жеті, сегіз, елу, сексен, жүз, нөл | 1, 2, 7, 8, 50, 80, 100 | -ге | бір-ді, екі-ні, жеті-ні, сегіз-ді, елу-ні, сексен-ді, жүз-ді | -де | бір-ден, сексен-нен | бір-дің, екі-нің, сексен-нің |
-| үш, төрт, бес, жетпіс | 3, 4, 5, 70 | -ке | -ті | -те | -тен | -тің |
-| алты, тоғыз, он, жиырма, отыз, тоқсан, мың, миллион | 6, 9, 10, 20, 30, 90, 1000 | -ға | алты-ны, тоғыз-ды, он-ды, жиырма-ны, отыз-ды, мың-ды | -да | алты-дан, он-нан, мың-нан | алты-ның, он-ның, отыз-дың |
-| қырық, алпыс, миллиард | 40, 60 | -қа | -ты | -та | -тан | -тың |
+| нөл | 0 | нөлге | нөлді | нөлде | нөлден | нөлдің |
+| бір | 1, 21, 101 | бірге | бірді | бірде | бірден | бірдің |
+| екі | 2, 12 | екіге | екіні | екіде | екіден | екінің |
+| үш | 3, 13 | үшке | үшті | үште | үштен | үштің |
+| төрт | 4 | төртке | төртті | төртте | төрттен | төрттің |
+| бес | 5, 15, 2,5 | беске | бесті | бесте | бестен | бестің |
+| алты | 6 | алтыға | алтыны | алтыда | алтыдан | алтының |
+| жеті | 7 | жетіге | жетіні | жетіде | жетіден | жетінің |
+| сегіз | 8 | сегізге | сегізді | сегізде | сегізден | сегіздің |
+| тоғыз | 9 | тоғызға | тоғызды | тоғызда | тоғыздан | тоғыздың |
+| он | 10 | онға | онды | онда | оннан | онның |
+| жиырма | 20 | жиырмаға | жиырманы | жиырмада | жиырмадан | жиырманың |
+| отыз | 30 | отызға | отызды | отызда | отыздан | отыздың |
+| қырық | 40 | қырыққа | қырықты | қырықта | қырықтан | қырықтың |
+| елу | 50 | елуге | **елуді** | елуде | елуден | **елудің** |
+| алпыс | 60 | алпысқа | алпысты | алпыста | алпыстан | алпыстың |
+| жетпіс | 70 | жетпіске | жетпісті | жетпісте | жетпістен | жетпістің |
+| сексен | 80 | сексенге | сексенді | сексенде | сексеннен | сексеннің |
+| тоқсан | 90 | тоқсанға | тоқсанды | тоқсанда | тоқсаннан | тоқсанның |
+| жүз | 100 | жүзге | жүзді | жүзде | жүзден | жүздің |
+| мың | 1 000 | мыңға | мыңды | мыңда | мыңнан | мыңның |
+| миллион | 1 000 000 | миллионға | миллионды | миллионда | миллионнан | миллионның |
+| миллиард | 10⁹ | миллиардқа | миллиардты | миллиардта | миллиардтан | миллиардтың |
 
-This table should become a tested helper (`kk_case(n, case)`) in `benchmark/track_b/` if any template needs it. ⚠ Reviewer to check the table.
+Written with digits these are «50-ге», «50-ді», «40-қа», «2,5-ке» and so on. ⚠ Reviewer to check the table, in particular the миллиард row.
 
 ### 3.4 Sentence construction [prompt]
 
@@ -173,6 +206,7 @@ This table should become a tested helper (`kk_case(n, case)`) in `benchmark/trac
 - Possessive chains must agree: «банктің меншікті капитал**ы**», «жобаның таза келтірілген құн**ын**».
 - Prefer «құрады / құрайды» for reporting a figure, but rotate with «болды», «тең болды» to avoid monotony.
 - Avoid calques: «генерациялайды», «ставка», «баланс» (for remaining debt), «период», «қайтарым», «… үшін берілді» (for a term).
+- **Concise and natural beats formal and bureaucratic.** Write as a lecturer speaks to students, not as a regulation is drafted. Drop chains like «… жүзеге асыру барысында …», «… болып табылады», «… көлемінде …» when a plain verb or noun does the job. Legal names (e.g. «рентабельділік коэффициенті») are correct but usually longer than a question needs.
 
 ### 3.5 Natural vs unnatural wording (from the review, checked)
 
@@ -204,11 +238,12 @@ Rotate these. The ending must match the unit of the answer.
 
 Rounding sentence, appended when the answer is not an integer by construction:
 
-- «Жауапты бүтін теңгеге дейін дөңгелектеңіз.»
-- «Жауапты пайыздың оннан бір үлесіне дейін дөңгелектеңіз.» (one decimal)
-- «Жауапты үтірден кейін екі таңбаға дейін дөңгелектеңіз.» (two decimals)
+- «Жауапты бүтін санға дейін дөңгелектеңіз.» (`round: 0`)
+- «Жауапты ондық үлеске дейін дөңгелектеңіз.» (`round: 1`)
+- «Жауапты жүздік үлеске дейін дөңгелектеңіз.» (`round: 2`)
+- «Жауапты мыңдық үлеске дейін дөңгелектеңіз.» (`round: 3`)
 
-⚠ Reviewer to confirm the rounding phrasing.
+These are the standard school-mathematics phrasings. Use exactly these four sentences so the rounding instruction is identical across items.
 
 ---
 
@@ -230,7 +265,11 @@ Each item must have exactly one correct answer. State everything the formula ass
 
 ### 5.1 Rates
 - Say **жылдық** for every annual rate.
-- Say whether a rate is **номиналды** or **жылдық тиімді (ЖТСМ)**. Dividing by 12 is only right for a nominal rate.
+- Say whether a rate is **номиналды** or **тиімді**. Dividing by 12 is only right for a nominal rate.
+- Keep two "effective" rates apart:
+  - **Textbook effective annual rate** («жылдық тиімді пайыздық мөлшерлеме»): only the effect of compounding, (1 + r/m)^m − 1. This is what calculation items use.
+  - **Regulatory ЖТСМ** («жылдық тиімді сыйақы мөлшерлемесі»): the rate set by NBK rules (NBK-2018) that equates the loan amount with *all* the borrower's payments, so it can include commissions, fees and other loan-related payments, and it is calculated on actual days. It is generally not equal to the textbook rate.
+  - So: don't call a computed (1 + r/m)^m − 1 «ЖТСМ». Use «ЖТСМ» only in items about disclosed rates, or where the item lists every payment that goes into it. A Track A item can test the difference.
 - For deposits, state the capitalisation frequency: «сыйақы ай сайын капиталдандырылады». If the day count matters, state it (Kaspi uses 30/360: «(сома × мөлшерлеме × 30 күн) / 360 күн»).
 
 ### 5.2 Timing
@@ -249,6 +288,11 @@ Each item must have exactly one correct answer. State everything the formula ass
 ### 5.5 Rounding
 - Round only the final answer. Intermediate steps use full precision.
 - Money: whole tenge, or 2 decimals for млн / млрд. Rates: 1 or 2 decimals.
+- **Answer generator convention** (one rule for the whole benchmark):
+  - Compute in floats (or `Decimal` for money-heavy steps), then round once with **round-half-up**: `Decimal(str(x)).quantize(Decimal(10) ** -round, rounding=ROUND_HALF_UP)`. Python's built-in `round()` rounds half to even (`round(2.5) == 2`) and must not be used for answers.
+  - `round` in the template = the digits in the rounding sentence (§3.6).
+  - `tolerance` = half a unit of the last stated digit: 0.5 for `round: 0`, 0.05 for `round: 1`, 0.005 for `round: 2`. Grading accepts `|parsed − answer| ≤ tolerance + 1e-9`. This accepts a correctly rounded answer and an unrounded one close to the truth, and rejects an answer off by one unit after rounding. Don't widen it per template.
+  - The stored answer is in the `unit` the question asks for, at the scale the question uses: percentages as percent numbers (15, not 0.15), money in млн or млрд if the question uses them. The parser strips `%`, «теңге», «млн», «млрд» and spaces, and reads a decimal comma.
 
 ### 5.6 Taxes
 - Name the tax and give its rate in the item, even if it is the statutory rate. The model is tested on reasoning, not on recalling the rate.
@@ -282,8 +326,9 @@ id: roe
 topic: banking
 difficulty: easy
 wordings:
-  - "Банктің бір жылдағы таза пайдасы {net_income} млрд теңгені, ал орташа меншікті капиталы {equity} млрд теңгені құрады. Меншікті капиталдың рентабельділігін (ROE) есептеңіз. Жауапты пайыздың оннан бір үлесіне дейін дөңгелектеңіз."
-  - "Жыл қорытындысы бойынша банк {net_income} млрд теңге таза пайда алды. Банктің орташа меншікті капиталы {equity} млрд теңге болса, меншікті капиталдың рентабельділігі (ROE) қанша пайызды құрайды? Жауапты пайыздың оннан бір үлесіне дейін дөңгелектеңіз."
+  - "Банктің бір жылдағы таза пайдасы {net_income} млрд теңгені, ал орташа меншікті капиталы {equity} млрд теңгені құрады. Меншікті капиталдың рентабельділігін (ROE) есептеңіз. Жауапты ондық үлеске дейін дөңгелектеңіз."
+  - "Жыл қорытындысы бойынша банк {net_income} млрд теңге таза пайда алды. Банктің орташа меншікті капиталы {equity} млрд теңге болса, меншікті капиталдың рентабельділігі (ROE) қанша пайызды құрайды? Жауапты ондық үлеске дейін дөңгелектеңіз."
+  - "Банктің бір жылдағы таза пайдасы {net_income} млрд теңге, орташа меншікті капиталы {equity} млрд теңге болды. Таза пайданың орташа меншікті капиталға қатынасы қанша пайызды құрайды? Жауапты ондық үлеске дейін дөңгелектеңіз."   # paraphrase, no "ROE" keyword (§2)
 variables:
   equity: [100, 3000]          # млрд теңге
   roe_target: [5, 35]          # %, sampled, not shown
@@ -306,8 +351,8 @@ id: annuity_payment
 topic: loans
 difficulty: medium
 wordings:
-  - "Банк {principal} теңге көлемінде несиені {months} ай мерзімге жылдық {rate}% номиналды пайыздық мөлшерлемемен берді. Несие аннуитеттік әдіспен өтеледі, төлемдер әр айдың соңында жасалады, комиссиялар есепке алынбайды. Ай сайынғы төлем сомасын есептеңіз. Жауапты бүтін теңгеге дейін дөңгелектеңіз."
-  - "Қарыз алушы банктен {principal} теңге көлемінде несие алды. Несие мерзімі – {months} ай, жылдық номиналды пайыздық мөлшерлемесі – {rate}%. Несие аннуитеттік әдіспен өтеледі, төлем әр айдың соңында жасалады, комиссиялар жоқ. Ай сайынғы төлем қанша теңгені құрайды? Жауапты бүтін теңгеге дейін дөңгелектеңіз."
+  - "Банк {principal} теңге көлемінде несиені {months} ай мерзімге жылдық {rate}% номиналды пайыздық мөлшерлемемен берді. Несие аннуитеттік әдіспен өтеледі, төлемдер әр айдың соңында жасалады, комиссиялар есепке алынбайды. Ай сайынғы төлем сомасын есептеңіз. Жауапты бүтін санға дейін дөңгелектеңіз."
+  - "Қарыз алушы банктен {principal} теңге көлемінде несие алды. Несие мерзімі – {months} ай, жылдық номиналды пайыздық мөлшерлемесі – {rate}%. Несие аннуитеттік әдіспен өтеледі, төлем әр айдың соңында жасалады, комиссиялар жоқ. Ай сайынғы төлем қанша теңгені құрайды? Жауапты бүтін санға дейін дөңгелектеңіз."
 variables:
   principal: [500000, 20000000]   # step 100000
   rate: [12, 25]
@@ -335,8 +380,8 @@ wordings:
     1-жыл – {cf1} млн теңге
     2-жыл – {cf2} млн теңге
     3-жыл – {cf3} млн теңге
-    Жылдық дисконттау мөлшерлемесі {rate}% болса, жобаның таза келтірілген құнын (NPV) есептеңіз. Жауапты үтірден кейін екі таңбаға дейін дөңгелектеңіз.
-  - "Инвестициялық жобаның бастапқы құны {investment} млн теңгені құрайды. Жыл соңында түсетін таза ақша ағындары бірінші жылы {cf1} млн теңге, екінші жылы {cf2} млн теңге және үшінші жылы {cf3} млн теңге болады деп күтілуде. Жылдық дисконттау мөлшерлемесі – {rate}%. Жобаның таза келтірілген құнын (NPV) анықтаңыз. Жауапты үтірден кейін екі таңбаға дейін дөңгелектеңіз."
+    Жылдық дисконттау мөлшерлемесі {rate}% болса, жобаның таза келтірілген құнын (NPV) есептеңіз. Жауапты жүздік үлеске дейін дөңгелектеңіз.
+  - "Инвестициялық жобаның бастапқы құны {investment} млн теңгені құрайды. Жыл соңында түсетін таза ақша ағындары бірінші жылы {cf1} млн теңге, екінші жылы {cf2} млн теңге және үшінші жылы {cf3} млн теңге болады деп күтілуде. Жылдық дисконттау мөлшерлемесі – {rate}%. Жобаның таза келтірілген құнын (NPV) анықтаңыз. Жауапты жүздік үлеске дейін дөңгелектеңіз."
 variables:
   investment: [50, 500]
   cf1: [10, 200]
@@ -357,20 +402,43 @@ Rendered with 100; 40, 50, 60; 12% → **18,28 млн теңге**.
 
 A hard version under §6: the cash flows have to be computed first.
 
+Assumptions, all stated in the item so there is one answer:
+
+- The whole initial investment is equipment bought at the start of year 1 (time 0). It is the only investment: no further capital expenditure and no investment in working capital.
+- The equipment is depreciated straight-line over 3 years to **zero residual value**, and is not sold at the end.
+- Revenue and operating expenses are the same each year and are received or paid at the end of the year.
+- Tax: CIT at 20% on (revenue − operating expenses − depreciation). The constraint keeps this profit positive every year, so no tax losses arise.
+- Operating cash flow = profit after tax + depreciation. Only these operating cash flows fall at year end; the initial investment is at time 0.
+
 ```yaml
 id: npv_derived_cf_3_years
 topic: corporate
 difficulty: hard
 wordings:
   - |
-    Компания {investment} млн теңге бастапқы инвестиция қажет ететін жобаны қарастырып отыр. Жоба үш жыл бойы жыл сайын {revenue} млн теңге түсім әкеледі деп күтілуде. Жылдық операциялық шығыстар (амортизациясыз) – {opex} млн теңге. Жабдық үш жыл ішінде желілік әдіспен толық амортизацияланады. Корпоративтік табыс салығының мөлшерлемесі – 20%.
-    Таза ақша ағыны = салық салынғаннан кейінгі пайда + амортизация. Барлық ақша ағындары жыл соңында түседі.
-    Жылдық дисконттау мөлшерлемесі {rate}% болса, жобаның таза келтірілген құнын (NPV) есептеңіз. Жауапты үтірден кейін екі таңбаға дейін дөңгелектеңіз.
+    Компания жаңа жабдық сатып алу жобасын қарастырып отыр. Жабдық бірінші жылдың басында {investment} млн теңгеге сатып алынады, жобада басқа инвестиция (қосымша күрделі шығын немесе айналым капиталына салым) жоқ.
+    Жоба үш жыл бойы жыл сайын {revenue} млн теңге түсім әкеледі, жылдық операциялық шығыстар (амортизациясыз) – {opex} млн теңге. Түсім мен шығыстар әр жылдың соңында түседі және төленеді.
+    Жабдық үш жыл ішінде желілік әдіспен толық амортизацияланады, жою құны нөлге тең. Корпоративтік табыс салығы салық салынғанға дейінгі пайдаға 20% мөлшерлемемен есептеледі. Жыл сайынғы таза ақша ағыны салық салынғаннан кейінгі пайда мен амортизацияның қосындысына тең.
+    Жылдық дисконттау мөлшерлемесі {rate}% болса, жобаның таза келтірілген құнын (NPV) есептеңіз. Жауапты жүздік үлеске дейін дөңгелектеңіз.
+variables:
+  investment: [60, 600]
+  revenue: [50, 500]
+  opex: [20, 400]
+  rate: [8, 20]
+constraints:
+  - "revenue - opex - investment / 3 > 0"      # taxable profit positive each year
 formula: |
   dep = investment / 3
   cf = (revenue - opex - dep) * (1 - 0.20) + dep
   -investment + sum(cf / (1 + rate/100)**t for t in 1..3)
+unit: млн теңге
+round: 2
+tolerance: 0.005
 ```
+
+Rendered with 90; 120; 50; 12% → depreciation 30, yearly cash flow 62, **NPV = 58,91 млн теңге**.
+
+⚠ «жою құны» (residual / salvage value) and «күрделі шығын» (capital expenditure) are new terms here; reviewer to check.
 
 ⚠ The CIT rate (20%) must be checked against the Tax Code in force before freezing.
 
@@ -378,15 +446,30 @@ formula: |
 
 ## 8. QA checklist
 
+Checks come in two kinds:
+
+- **Error (hard)**: the item is wrong or ambiguous. It is rejected or must be fixed before it can be accepted.
+- **Warning (soft)**: a style concern. It goes to the human reviewer with the item and never rejects it by itself.
+
 ### Automatic (code)
+
+Errors:
 
 - [ ] Render every template at min, max and two middle values; no `{` or `}` left.
 - [ ] No Latin letters inside Cyrillic words: `re.search(r'[а-яәғқңөұүһі][a-z]|[a-z][а-яәғқңөұүһі]', text, re.I)` must be empty.
 - [ ] No hyphen-suffix directly after a bare placeholder: template text must not match `\}-[а-яәғқңөұүһі]` unless the placeholder is followed by `%`, or the suffix is a Rule 3 ordinal.
 - [ ] Decimal comma, space thousands separator in the rendered text.
-- [ ] Answer within realistic bounds for the topic; answer not stated in the question.
+- [ ] Answer within realistic bounds for the topic; answer not stated in the question; constraints hold.
 - [ ] Every wording of a template gives the same answer for the same seed.
-- [ ] Terms: flag any word from the *Acceptable* columns in Track B, and any word in the *Avoid* list.
+- [ ] Rounding sentence present and matching `round`; `tolerance` = half a unit of the last digit (§5.5).
+- [ ] A term from the *Avoid* list (§3.4, §3.5), or «ЖТСМ» used for a computed compounding rate (§5.1).
+
+Warnings:
+
+- [ ] A term from an *Acceptable* column or a paraphrase (allowed; logged so the reviewer can check it defines the same quantity).
+- [ ] A financial term not in §2 at all (may be fine; reviewer decides, then add it to §2).
+- [ ] The same concept named two ways within one item.
+- [ ] Very long sentences (over ~35 words) or bureaucratic chains (§3.4).
 
 ### Human (native reviewer)
 
@@ -402,26 +485,33 @@ formula: |
 
 ### Track A critic prompt block [prompt]
 
-The critic must reject an item if any of these hold, and say which:
+The critic labels each problem **ERROR** or **WARNING** and names the rule.
 
-1. A term differs from §2 *Preferred* without support in the source passage.
-2. A term from the passage is used with a different meaning (e.g. «өтелу мерзімі» as payback when the passage means loan maturity).
-3. The correct option depends on knowledge outside the passage and general finance.
-4. Two options can be defended as correct.
-5. The Kazakh is grammatical but reads as a translation from Russian or English.
-6. Latin letters appear inside Kazakh words.
+Reject or revise (ERROR) if:
+
+1. A term from the passage is used with a different meaning (e.g. «өтелу мерзімі» as payback when the passage means loan maturity).
+2. The correct option depends on knowledge outside the passage and general finance.
+3. Two options can be defended as correct, or none is correct.
+4. Latin letters appear inside Kazakh words, or the Kazakh is ungrammatical.
+5. A term is factually wrong for the concept (not just a different synonym).
+
+Report but do not reject (WARNING) if:
+
+6. A term differs from §2 *Preferred*. A listed *Acceptable* term, a term used by the source passage, or an exact paraphrase is fine.
+7. The Kazakh is grammatical but sounds translated, bureaucratic or stiff. Suggest a more natural wording.
+8. The item is noticeably longer than it needs to be.
 
 ---
 
 ## 9. Open items for the native-speaker reviewer
 
-1. ROE full name: «меншікті капиталдың рентабельділігі» vs «… табыстылығы» (corpus has neither; ARDFM/adilet claim unverified).
+1. ROE: settled by ADILET-59 («меншікті капиталдың рентабельділік коэффициенті»). Only the short form for questions is left to confirm.
 2. кірістілік vs табыстылық for investment returns.
 3. несие vs кредит vs қарыз as the default loan term in Track B.
-4. IRR and NPV: preferred forms have thin evidence; check against a university textbook (EKTU, Toraighyrov).
-5. «инвестицияның өтелу мерзімі» for payback: clear enough, or use «өтелімділік мерзімі»?
+4. NPV: «таза келтірілген құн» (preferred here) vs «таза дисконтталған кіріс» (most frequent in ADILET-59). IRR now follows ADILET-59 («ішкі кірістілік нормасы»).
+5. «инвестицияның өтелу мерзімі» vs «жобаның өзін-өзі ақтау мерзімі» for payback.
 6. «аннуитеттік» vs «аннуитетті».
 7. «%-ға» vs «пайызға» as the house style.
-8. The number-suffix table in §3.3.
-9. Rounding sentences in §3.6.
-10. «күрделі пайыз», «жай пайыз», «дивидендтік кірістілік»: no corpus evidence.
+8. The number-suffix table in §3.3 (corrected: елуді, елудің).
+9. ЖТСМ vs СЖТМ as the abbreviation.
+10. «дивидендтік кірістілік»: still no source. («күрделі пайыз» and «жай пайыз» are now confirmed by the Banking Ombudsman.)
