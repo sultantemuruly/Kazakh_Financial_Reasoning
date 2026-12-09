@@ -110,8 +110,7 @@ def _ebitda(v):
     da = q(ebitda * v["da_share"] / 100)
     interest = q(ebitda * v["int_share"] / 100)
     ebt = q(ebitda) - da - interest
-    tax = q(ebt * CIT_RATE / 100)
-    return {"da": da, "interest": interest, "tax": tax, "net_income": ebt - tax}
+    return {"da": da, "interest": interest, "net_income": q(ebt * (1 - CIT_RATE / 100))}
 
 
 def _vat_payable(v):
@@ -236,7 +235,7 @@ CONSTRAINTS: dict[str, list[tuple[str, Callable[[dict], bool]]]] = {
             lambda v: v["cf1"] < v["investment"] <= _cf_sum(v, 5),
         ),
     ],
-    "ebitda_margin": [("net_income > 0 and tax > 0", lambda v: v["net_income"] > 0 and v["tax"] > 0)],
+    "ebitda_margin": [("net_income > 0", lambda v: v["net_income"] > 0)],
     "npv_derived_cf_3_years": [
         ("revenue - opex - investment / 3 > 0", lambda v: v["revenue"] - v["opex"] - v["investment"] / 3 > 0),
         (

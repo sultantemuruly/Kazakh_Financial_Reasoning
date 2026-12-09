@@ -63,7 +63,7 @@ Rounding: half-up means half **away from zero** (`Decimal` `ROUND_HALF_UP`), so 
 | `payback_period` | corporate | medium | simple payback, cash flows even within each year | full_years, remaining_in_last_year, payback |
 | `current_ratio` | corporate | easy | current assets / current liabilities | current_ratio |
 | `debt_to_equity` | corporate | easy | total liabilities / equity | debt_to_equity |
-| `ebitda_margin` | corporate | medium | EBITDA = net income + CIT + interest + D&A, then EBITDA / revenue × 100 | ebitda, ebitda_margin |
+| `ebitda_margin` | corporate | hard | pre-tax profit = net income / (1 − 20%) first, then EBITDA = pre-tax profit + interest + D&A, then EBITDA / revenue × 100 | profit_before_tax, ebitda, ebitda_margin |
 | `npv_derived_cf_3_years` | corporate | hard | depreciation, taxable profit, CIT 20%, cash flow = profit after tax + depreciation, then NPV (§7.4) | depreciation, taxable_profit, cash_flow, npv |
 | `vat_from_gross` | tax | easy | price × 16 / 116 | net_price, vat |
 | `cit_basic` | tax | easy | taxable income × 20% | cit |

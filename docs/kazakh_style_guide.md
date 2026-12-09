@@ -59,6 +59,7 @@ Not reachable from the build machine: ektu.kz and textbook PDFs (blocked by the 
 | Average equity | **орташа меншікті капитал** | меншікті капиталдың орташа жылдық сомасы (legal) | ADILET-59: ROE denominator is «EC - меншікті капиталдың орташа жылдық сомасы» | Define it in the item (see §5.3) |
 | Working capital | **айналым капиталы** | айналым қаражаты | CORPUS: 4 vs 4 | ⚠ sources disagree |
 | Depreciation | **амортизация** | тозу (wear, for fixed assets) | CORPUS: 323 vs 35 | |
+| Declining-balance method | **азайтылатын қалдық әдісі** | азаятын қалдық әдісі | Project decision, 2026-12-10. CORPUS: 0 hits for any form | Canonical in financial and accounting text. Still describe the method in words once («әр жылы жыл басындағы баланстық құнның X%-ы»). |
 | Dividends | **дивидендтер** | — | CORPUS 206 | |
 | Margin | **маржа** (таза пайда маржасы) | — | CORPUS 66 | |
 | Liquidity | **өтімділік** | — | CORPUS 175 | |

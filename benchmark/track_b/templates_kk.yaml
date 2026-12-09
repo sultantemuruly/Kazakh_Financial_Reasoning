@@ -46,13 +46,11 @@ new_terms:
   - {term: "негізгі құрал", match: "негізгі құрал", evidence: "corpus 199"}
   - {term: "пайдалы пайдалану мерзімі", match: "пайдалы пайдалану мерзім", evidence: "KEGOC FS 2024"}
   - {term: "тарату құны", match: "тарату құн", evidence: "KEGOC FS 2024, KDIF FS 2023. Used everywhere; «жою құны» (0 hits) replaced, also in §7.4"}
-  - {term: "азаятын қалдық әдісі", match: "азаятын қалдық", evidence: "0 hits ⚠ unverified (declining-balance method)"}
   - {term: "баланстық құн", match: "баланстық құн", evidence: "corpus 165 (теңгерімдік құн 59)"}
   - {term: "жинақталған амортизация", match: "жинақталған амортизация", evidence: "0 hits ⚠"}
   - {term: "сараланған әдіс", match: "сараланған әдіс", evidence: "§2 has «сараланған төлем»; «әдіс» is ours"}
   - {term: "қайта қаржыландыру", match: "қайта қаржыландыр", evidence: "corpus 8 (added with loan_refinance)"}
   - {term: "ауыл шаруашылығы кәсіпорны (ЖШС)", match: "ауыл шаруашылығы кәсіпор", evidence: "0 hits ⚠ reviewer's suggestion, replaces «фермер қожалығы» as a CIT payer"}
-  - {term: "пайыздар мен салыққа дейінгі пайда (EBIT)", match: "пайыздар мен салыққа дейінгі", evidence: "0 hits ⚠ real-data coverage items; built like KazTransOil's «пайыздарға, салықтарға, тозу мен амортизацияға дейінгі пайда»"}
   - {term: "дисконтталған құн (in a paraphrase)", match: "дисконтталған құн", evidence: "§2 lists it as Acceptable for PV"}
 
 templates:
@@ -766,25 +764,26 @@ templates:
 
   - id: ebitda_margin
     topic: corporate
-    difficulty: medium
-    # Medium (§6): EBITDA is one multi-term sum, then divided by revenue. Relabelled from hard after review.
+    difficulty: hard
+    # Hard (§6): the CIT line is not given. Pre-tax profit must first be found from net income
+    # at the CIT rate (net income / (1 − rate)); EBITDA and the margin depend on it. Reworked
+    # after review (the earlier version gave the tax line and was one multi-term sum).
     solver: ebitda_margin
     wordings:
       - |-
         Компанияның жылдық қаржылық көрсеткіштері (млн теңге):
         сатудан түскен түсім – {revenue}
         таза пайда – {net_income}
-        корпоративтік табыс салығы бойынша шығыс – {tax}
         сыйақы бойынша шығыстар (пайыздық шығыстар) – {interest}
         тозу және амортизация – {da}
-        Компанияның қаржылық кірістері жоқ. EBITDA маржасын, яғни пайыздарға, салықтарға, тозу мен амортизацияға дейінгі пайданың (EBITDA) түсімге қатынасын есептеңіз. Жауапты пайызбен беріп, ондық үлеске дейін дөңгелектеңіз.
+        Корпоративтік табыс салығы салық салынғанға дейінгі пайдаға {cit_rate}% мөлшерлемемен есептелген; салықтық түзетулер мен қаржылық кірістер жоқ. EBITDA маржасын, яғни пайыздарға, салықтарға, тозу мен амортизацияға дейінгі пайданың (EBITDA) түсімге қатынасын есептеңіз. Жауапты пайызбен беріп, ондық үлеске дейін дөңгелектеңіз.
       - >-
         Бір жылда компанияның сатудан түскен түсімі {revenue} млн теңге, таза пайдасы
-        {net_income} млн теңге болды. Корпоративтік табыс салығы бойынша шығыс – {tax} млн
-        теңге, сыйақы бойынша шығыстар (пайыздық шығыстар) – {interest} млн теңге, тозу және
-        амортизация – {da} млн теңге. Компанияның қаржылық кірістері жоқ. Пайыздарға,
-        салықтарға, тозу мен амортизацияға дейінгі пайда түсімнің қанша пайызын құрайды?
-        Жауапты ондық үлеске дейін дөңгелектеңіз.
+        {net_income} млн теңге болды. Сыйақы бойынша шығыстар (пайыздық шығыстар) – {interest}
+        млн теңге, тозу және амортизация – {da} млн теңге. Корпоративтік табыс салығы салық
+        салынғанға дейінгі пайдаға {cit_rate}% мөлшерлемемен есептелген; салықтық түзетулер
+        мен қаржылық кірістер жоқ. Пайыздарға, салықтарға, тозу мен амортизацияға дейінгі
+        пайда түсімнің қанша пайызын құрайды? Жауапты ондық үлеске дейін дөңгелектеңіз.
     paraphrase_wordings: [1]
     variables:
       revenue: {min: 200, max: 50000, step: 10, unit: млн теңге}
@@ -794,10 +793,9 @@ templates:
     derived:
       da: {decimals: 0, note: "EBITDA target × da_share / 100"}
       interest: {decimals: 0, note: "EBITDA target × int_share / 100"}
-      tax: {decimals: 0, note: "(EBITDA target − da − interest) × cit_rate / 100"}
-      net_income: {decimals: 0, note: "EBITDA target − da − interest − tax"}
+      net_income: {decimals: 0, note: "pre-tax profit × (1 − cit_rate / 100), pre-tax profit = EBITDA target − da − interest"}
     constraints:
-      - "net_income > 0 and tax > 0"
+      - "net_income > 0"
     unit: "%"
     round: 1
     tolerance: 0.05
@@ -1121,13 +1119,13 @@ templates:
     solver: depreciation_declining_balance
     wordings:
       - >-
-        Компания {cost} теңгеге көлік құралын сатып алды. Амортизация азаятын қалдық әдісімен
+        Компания {cost} теңгеге көлік құралын сатып алды. Амортизация азайтылатын қалдық әдісімен
         есептеледі: әр жылы жыл басындағы баланстық құнның {db_rate}%-ы амортизацияға
         жатқызылады. {k}-жылғы амортизация сомасын есептеңіз. Жауапты теңгемен беріп, бүтін
         санға дейін дөңгелектеңіз.
       - >-
         Құрылыс компаниясы {cost} теңгеге экскаватор сатып алды. Экскаватор жыл сайын жыл
-        басындағы баланстық құнының {db_rate}%-ы мөлшерінде амортизацияланады (азаятын қалдық
+        басындағы баланстық құнының {db_rate}%-ы мөлшерінде амортизацияланады (азайтылатын қалдық
         әдісі). {k}-жылы есептелетін амортизация қанша теңгені құрайды? Жауапты бүтін санға
         дейін дөңгелектеңіз.
       - >-
@@ -1191,7 +1189,7 @@ templates:
     solver: asset_sale_result
     wordings:
       - >-
-        Компания {cost} теңгеге жабдық сатып алды. Амортизация азаятын қалдық әдісімен
+        Компания {cost} теңгеге жабдық сатып алды. Амортизация азайтылатын қалдық әдісімен
         есептеледі: әр жылы жыл басындағы баланстық құнның {db_rate}%-ы амортизацияға
         жатқызылады. {n} жыл толық пайдаланғаннан кейін компания жабдықты {sale_price} теңгеге
         сатты. Сатудан түскен пайданы немесе залалды есептеңіз (залал болса, теріс санмен

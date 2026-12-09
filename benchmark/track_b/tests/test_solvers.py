@@ -133,8 +133,8 @@ def test_current_ratio_and_debt_to_equity():
 
 
 def test_ebitda_margin():
-    # EBITDA 120 + 30 + 20 + 80 = 250; 250 / 1 000 = 25%
-    assert solve("ebitda_margin", revenue=1000, net_income=120, tax=30, interest=20, da=80) == 25.0
+    # pre-tax 120 / 0.8 = 150; EBITDA 150 + 20 + 80 = 250; 250 / 1 000 = 25%
+    assert solve("ebitda_margin", revenue=1000, net_income=120, interest=20, da=80) == 25.0
 
 
 # ---------------------------------------------------------------- tax

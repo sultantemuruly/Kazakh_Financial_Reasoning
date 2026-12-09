@@ -287,18 +287,21 @@ def debt_to_equity(p):
 
 @solver("interest_coverage", 2)
 def interest_coverage(p):
-    """EBIT = pre-tax profit + finance costs; coverage = EBIT / finance costs (real-data items)."""
-    ebit = p["profit_before_tax"] + p["finance_costs"]
-    v = ebit / p["finance_costs"]
-    return v, [("ebit", ebit), ("interest_coverage", v)]
+    """(Pre-tax profit + finance costs) / finance costs (real-data items). Not called EBIT: the
+    source's pre-tax profit also contains finance income, FX and joint-venture results."""
+    covered = p["profit_before_tax"] + p["finance_costs"]
+    v = covered / p["finance_costs"]
+    return v, [("profit_before_finance_costs", covered), ("interest_coverage", v)]
 
 
 @solver("ebitda_margin", 1)
 def ebitda_margin(p):
-    """EBITDA = net income + CIT + interest expense + D&A (no finance income); margin = EBITDA / revenue."""
-    ebitda = p["net_income"] + p["tax"] + p["interest"] + p["da"]
+    """Pre-tax profit = net income / (1 − CIT rate); EBITDA = pre-tax profit + interest expense
+    + D&A (no finance income); margin = EBITDA / revenue."""
+    pbt = p["net_income"] / (1 - CIT_RATE / 100)
+    ebitda = pbt + p["interest"] + p["da"]
     v = ebitda / p["revenue"] * 100
-    return v, [("ebitda", ebitda), ("ebitda_margin", v)]
+    return v, [("profit_before_tax", pbt), ("ebitda", ebitda), ("ebitda_margin", v)]
 
 
 @solver("npv_derived_cf_3_years", 2)
