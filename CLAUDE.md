@@ -1,0 +1,49 @@
+# CLAUDE.md
+
+Guidance for AI coding assistants working in this repository. Human readers should start with [README.md](README.md).
+
+## Project
+
+Research project on adapting LLMs for financial reasoning in **Kazakh**.
+
+1. **Benchmark** (frozen before any training): Kazakh-only questions in two tracks.
+   - **Track A**, term-dependent understanding, grounded in real Kazakh financial sources.
+   - **Track B**, multi-step calculation (ROE, loan payments, NPV, VAT, depreciation, ...). Questions come from templates and **code computes every answer**.
+2. **Fine-tuning**: LoRA adapters compared against the base model: A0 base, A1 terminology, A2 terminology + reasoning, A3 reasoning only.
+3. **Evaluation**: accuracy per track with confidence intervals, plus a general Kazakh knowledge check.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `benchmark/` | uv project for building the benchmark |
+| `benchmark/sources/` | `sources.yaml` (document list), `download.py`, `manifest.json`. See its README. |
+| `benchmark/extract/` | `extract.py`: raw files to passages, tables and kk-to-en alignment. See its README. |
+| `docs/kazakh_style_guide.md` | Terminology, grammar, precision and QA rules for all Kazakh text |
+| `docs/prompts/` | Generation, critique and revision prompts (published with the dataset) |
+| `training/`, `eval/` | Planned: fine-tuning and evaluation code, each its own uv project |
+
+Each top-level folder is an independent uv project (`uv init --bare`, not a workspace). Run commands from that folder.
+
+## Commands
+
+From `benchmark/`:
+
+```bash
+uv sync
+uv run python sources/download.py   # fetch sources into sources/raw/
+uv run python extract/extract.py    # extract + align + write extract/out/report.md
+uv run pytest                       # tests
+```
+
+## Rules
+
+- **Kazakh only.** Benchmark items and training data are in Kazakh. English sources are reference only, for checking facts and terms. Never translate English or Russian text into items.
+- **Follow [docs/kazakh_style_guide.md](docs/kazakh_style_guide.md)** for any Kazakh text: terms, suffixes after placeholders, rounding wording, question endings. Check every new item or template against its QA checklist (§8).
+- **Code computes all Track B answers.** Never write a numeric answer by hand or take it from an LLM.
+- **Never commit raw or extracted data.** `sources/raw/`, `extract/out/` (except `report.md`), `passages.jsonl` and `tables.jsonl` are gitignored because many sources allow only short quotes. They are rebuilt from `sources.yaml` and the scripts.
+- **Save every prompt used to generate or judge data under `docs/prompts/`**, so the pipeline can be reproduced and disclosed.
+- **Keep benchmark sources out of the training corpus** (document-level split and n-gram overlap check). Do not change the benchmark after it is frozen.
+- Use current Kazakhstan figures: amounts in tenge, VAT 16% from 2026 (new Tax Code), rates near the current NBK base rate.
+- Run the tests before committing. Add tests for new parsing or answer-computing code.
+- Keep scripts deterministic (fixed seeds) and free of network or LLM calls unless that is their stated purpose.
