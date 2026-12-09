@@ -1,0 +1,368 @@
+# Track B items built on real figures from the extracted Kazakh tables.
+#
+# Each entry uses only the few numbers it needs (facts, not quoted text), cites the source
+# document, page and table CSV (paths relative to benchmark/extract/), and reuses a template
+# solver from solvers.py, so the answer is computed in Python. All entries need a manual check
+# against the PDF before the benchmark is frozen. Every source_id here is listed in
+# benchmark/sources/benchmark_blocklist.yaml so the document stays out of the training corpus.
+#
+# csv_values: the cell text exactly as it appears in the CSV, for tests/test_real_data.py.
+# decimals:   decimals to show for a param (default 0).
+# The question text is written for this benchmark; numbers are filled from params.
+
+items:
+
+  # ------------------------------------------------ Otbasy Bank, annual report 2025, p. 42
+  - id: otbasy_equity_to_assets_2025
+    source_id: otbasy_ar_2025
+    page: 42
+    table: out/otbasy_ar_2025/kk.tables/p42_t1.csv
+    solver: equity_to_assets
+    topic: banking
+    difficulty: easy
+    unit: "%"
+    params: {equity: 765471, assets: 5199339}
+    csv_values: {equity: "765 471", assets: "5 199 339"}
+    question: >-
+      «Отбасы банк» АҚ-ның жылдық есебіне сәйкес 2025 жылдың соңында банктің меншікті
+      капиталы {equity} млн теңгені, активтері {assets} млн теңгені құрады. Меншікті капитал
+      активтердің қанша пайызын құрайды? Жауапты ондық үлеске дейін дөңгелектеңіз.
+
+  - id: otbasy_equity_to_assets_2024
+    source_id: otbasy_ar_2025
+    page: 42
+    table: out/otbasy_ar_2025/kk.tables/p42_t1.csv
+    solver: equity_to_assets
+    topic: banking
+    difficulty: easy
+    unit: "%"
+    params: {equity: 709574, assets: 4279621}
+    csv_values: {equity: "709 574", assets: "4 279 621"}
+    question: >-
+      2024 жылдың соңында «Отбасы банк» АҚ-ның активтері – {assets} млн теңге, меншікті
+      капиталы – {equity} млн теңге. Меншікті капиталдың активтерге қатынасын есептеңіз.
+      Жауапты пайызбен беріп, ондық үлеске дейін дөңгелектеңіз.
+
+  - id: otbasy_equity_to_assets_2023
+    source_id: otbasy_ar_2025
+    page: 42
+    table: out/otbasy_ar_2025/kk.tables/p42_t1.csv
+    solver: equity_to_assets
+    topic: banking
+    difficulty: easy
+    unit: "%"
+    params: {equity: 595269, assets: 3996059}
+    csv_values: {equity: "595 269", assets: "3 996 059"}
+    question: >-
+      «Отбасы банк» АҚ-ның 2023 жылдың соңындағы меншікті капиталы {equity} млн теңге,
+      активтері {assets} млн теңге болды. Банк активтерінің қанша пайызы меншікті капитал
+      есебінен қаржыландырылған? Жауапты ондық үлеске дейін дөңгелектеңіз.
+
+  - id: otbasy_liabilities_to_equity_2025
+    source_id: otbasy_ar_2025
+    page: 42
+    table: out/otbasy_ar_2025/kk.tables/p42_t1.csv
+    solver: debt_to_equity
+    topic: banking
+    difficulty: easy
+    unit: ratio
+    params: {liabilities: 4433869, equity: 765471}
+    csv_values: {liabilities: "4 433 869", equity: "765 471"}
+    question: >-
+      «Отбасы банк» АҚ-ның 2025 жылдың соңындағы міндеттемелері {liabilities} млн теңгені,
+      меншікті капиталы {equity} млн теңгені құрады. Міндеттемелердің меншікті капиталға
+      қатынасын есептеңіз. Жауапты жүздік үлеске дейін дөңгелектеңіз.
+
+  - id: otbasy_liabilities_to_equity_2024
+    source_id: otbasy_ar_2025
+    page: 42
+    table: out/otbasy_ar_2025/kk.tables/p42_t1.csv
+    solver: debt_to_equity
+    topic: banking
+    difficulty: easy
+    unit: ratio
+    params: {liabilities: 3570047, equity: 709574}
+    csv_values: {liabilities: "3 570 047", equity: "709 574"}
+    question: >-
+      2024 жылдың соңында «Отбасы банк» АҚ-ның меншікті капиталы {equity} млн теңге, ал
+      міндеттемелері {liabilities} млн теңге болды. Банктің міндеттемелері меншікті
+      капиталынан неше есе көп? Жауапты жүздік үлеске дейін дөңгелектеңіз.
+
+  - id: otbasy_liabilities_to_equity_2023
+    source_id: otbasy_ar_2025
+    page: 42
+    table: out/otbasy_ar_2025/kk.tables/p42_t1.csv
+    solver: debt_to_equity
+    topic: banking
+    difficulty: easy
+    unit: ratio
+    params: {liabilities: 3400790, equity: 595269}
+    csv_values: {liabilities: "3 400 790", equity: "595 269"}
+    question: >-
+      «Отбасы банк» АҚ-ның жылдық есебі бойынша 2023 жылдың соңында міндеттемелер
+      {liabilities} млн теңгені, меншікті капитал {equity} млн теңгені құрады.
+      Міндеттемелердің меншікті капиталға қатынасы неге тең? Жауапты жүздік үлеске дейін
+      дөңгелектеңіз.
+
+  - id: otbasy_ltd_2025
+    source_id: otbasy_ar_2025
+    page: 42
+    table: out/otbasy_ar_2025/kk.tables/p42_t1.csv
+    solver: loan_to_deposit
+    topic: banking
+    difficulty: easy
+    unit: "%"
+    params: {loans: 4050318, deposits: 2951559}
+    csv_values: {loans: "4 050 318", deposits: "2 951 559"}
+    question: >-
+      2025 жылдың соңында «Отбасы банк» АҚ-ның кредиттік портфелі {loans} млн теңгені,
+      депозиттік базасы {deposits} млн теңгені құрады. Кредиттік портфельдің депозиттік
+      базаға қатынасы қанша пайызды құрайды? Жауапты ондық үлеске дейін дөңгелектеңіз.
+
+  - id: otbasy_ltd_2024
+    source_id: otbasy_ar_2025
+    page: 42
+    table: out/otbasy_ar_2025/kk.tables/p42_t1.csv
+    solver: loan_to_deposit
+    topic: banking
+    difficulty: easy
+    unit: "%"
+    params: {loans: 3498262, deposits: 2421456}
+    csv_values: {loans: "3 498 262", deposits: "2 421 456"}
+    question: >-
+      «Отбасы банк» АҚ-ның 2024 жылдың соңындағы кредиттік портфелі – {loans} млн теңге,
+      депозиттік базасы – {deposits} млн теңге. Кредиттік портфельдің депозиттік базаға
+      қатынасын есептеңіз. Жауапты пайызбен беріп, ондық үлеске дейін дөңгелектеңіз.
+
+  - id: otbasy_ltd_2023
+    source_id: otbasy_ar_2025
+    page: 42
+    table: out/otbasy_ar_2025/kk.tables/p42_t1.csv
+    solver: loan_to_deposit
+    topic: banking
+    difficulty: easy
+    unit: "%"
+    params: {loans: 3202303, deposits: 2362586}
+    csv_values: {loans: "3 202 303", deposits: "2 362 586"}
+    question: >-
+      2023 жылдың соңында «Отбасы банк» АҚ-ның депозиттік базасы {deposits} млн теңге, ал
+      кредиттік портфелі {loans} млн теңге болды. Кредиттік портфель депозиттік базаның қанша
+      пайызын құрайды? Жауапты ондық үлеске дейін дөңгелектеңіз.
+
+  # ------------------------------------------------ Halyk Bank (Қазақстан Халық Банкі), annual report 2023, p. 6
+  - id: halyk_ltd_2023
+    source_id: halyk_ar_2023
+    page: 6
+    table: out/halyk_ar_2023/kk.tables/p6_t2.csv
+    solver: loan_to_deposit
+    topic: banking
+    difficulty: easy
+    unit: "%"
+    params: {loans: 9284872, deposits: 10929504}
+    csv_values: {loans: "9 284 872", deposits: "10 929 504"}
+    question: >-
+      «Қазақстан Халық Банкі» АҚ-ның жылдық есебіне сәйкес 2023 жылдың соңында банктің клиенттерге берген
+      несиелері {loans} млн теңгені, клиенттердің қаражаты {deposits} млн теңгені құрады.
+      Клиенттерге берілген несиелердің клиенттер қаражатына қатынасы қанша пайызды құрайды?
+      Жауапты ондық үлеске дейін дөңгелектеңіз.
+
+  - id: halyk_ltd_2022
+    source_id: halyk_ar_2023
+    page: 6
+    table: out/halyk_ar_2023/kk.tables/p6_t2.csv
+    solver: loan_to_deposit
+    topic: banking
+    difficulty: easy
+    unit: "%"
+    params: {loans: 7857902, deposits: 10512048}
+    csv_values: {loans: "7 857 902", deposits: "10 512 048"}
+    question: >-
+      «Қазақстан Халық Банкі» АҚ-ның 2022 жылдың соңындағы деректері бойынша клиенттердің қаражаты
+      {deposits} млн теңге, ал клиенттерге берілген несиелер {loans} млн теңге болды.
+      Клиенттерге берілген несиелер клиенттер қаражатының қанша пайызын құрайды? Жауапты
+      ондық үлеске дейін дөңгелектеңіз.
+
+  # ------------------------------------------------ KazTransOil, annual report 2023
+  # The report prints the current ratio (p. 106), ROE and ROA (p. 105), so items use ratios it does not print.
+  - id: kto_equity_to_assets_2023
+    source_id: kaztransoil_ar_2023
+    page: 105
+    table: out/kaztransoil_ar_2023/kk.tables/p105_t1.csv
+    solver: equity_to_assets
+    topic: corporate
+    difficulty: easy
+    unit: "%"
+    params: {equity: 956870, assets: 1358382}
+    csv_values: {equity: "956 870", assets: "1 358 382"}
+    question: >-
+      «ҚазТрансОйл» АҚ-ның шоғырландырылған көрсеткіштері бойынша 2023 жылдың соңында
+      меншікті капитал {equity} млн теңгені, активтер {assets} млн теңгені құрады.
+      Меншікті капиталдың активтерге қатынасын есептеңіз. Жауапты пайызбен беріп, ондық
+      үлеске дейін дөңгелектеңіз.
+
+  - id: kto_equity_to_assets_2022
+    source_id: kaztransoil_ar_2023
+    page: 105
+    table: out/kaztransoil_ar_2023/kk.tables/p105_t1.csv
+    solver: equity_to_assets
+    topic: corporate
+    difficulty: easy
+    unit: "%"
+    params: {equity: 912453, assets: 1235418}
+    csv_values: {equity: "912 453", assets: "1 235 418"}
+    question: >-
+      2022 жылдың соңында «ҚазТрансОйл» АҚ-ның шоғырландырылған активтері – {assets} млн
+      теңге, меншікті капиталы – {equity} млн теңге. Компания активтерінің қанша пайызы
+      меншікті капитал есебінен қаржыландырылған? Жауапты ондық үлеске дейін
+      дөңгелектеңіз.
+
+  - id: kto_equity_to_assets_2021
+    source_id: kaztransoil_ar_2023
+    page: 105
+    table: out/kaztransoil_ar_2023/kk.tables/p105_t1.csv
+    solver: equity_to_assets
+    topic: corporate
+    difficulty: easy
+    unit: "%"
+    params: {equity: 737108, assets: 983163}
+    csv_values: {equity: "737 108", assets: "983 163"}
+    question: >-
+      «ҚазТрансОйл» АҚ-ның 2021 жылдың соңындағы шоғырландырылған меншікті капиталы
+      {equity} млн теңге, активтері {assets} млн теңге болды. Меншікті капитал активтердің
+      қанша пайызын құрайды? Жауапты ондық үлеске дейін дөңгелектеңіз.
+
+  - id: kto_debt_to_equity_2023
+    source_id: kaztransoil_ar_2023
+    page: 120
+    table: out/kaztransoil_ar_2023/kk.tables/p120_t2.csv
+    solver: debt_to_equity
+    topic: corporate
+    difficulty: easy
+    unit: ratio
+    params: {liabilities: 401511786, equity: 956870324}
+    csv_values: {liabilities: "401.511.786", equity: "956.870.324"}
+    question: >-
+      «ҚазТрансОйл» АҚ-ның 2023 жылғы 31 желтоқсандағы шоғырландырылған қаржылық жағдай туралы
+      есебінде міндеттемелер жиыны {liabilities} мың теңге, меншікті капитал жиыны {equity}
+      мың теңге болып көрсетілген. Міндеттемелер жиынының меншікті капиталға қатынасын (D/E
+      коэффициенті) есептеңіз. Жауапты жүздік үлеске дейін дөңгелектеңіз.
+
+  - id: kto_debt_to_equity_2022
+    source_id: kaztransoil_ar_2023
+    page: 120
+    table: out/kaztransoil_ar_2023/kk.tables/p120_t2.csv
+    solver: debt_to_equity
+    topic: corporate
+    difficulty: easy
+    unit: ratio
+    params: {liabilities: 322964635, equity: 912453325}
+    csv_values: {liabilities: "322.964.635", equity: "912.453.325"}
+    question: >-
+      2022 жылғы 31 желтоқсанда «ҚазТрансОйл» АҚ-ның меншікті капитал жиыны {equity} мың
+      теңгені, міндеттемелер жиыны {liabilities} мың теңгені құрады. Компанияның D/E
+      коэффициенті (міндеттемелер жиынының меншікті капиталға қатынасы) неге тең? Жауапты
+      жүздік үлеске дейін дөңгелектеңіз.
+
+  - id: kto_interest_coverage_2023
+    source_id: kaztransoil_ar_2023
+    page: 121
+    table: out/kaztransoil_ar_2023/kk.tables/p121_t1.csv
+    solver: interest_coverage
+    topic: corporate
+    difficulty: medium
+    unit: ratio
+    params: {profit_before_tax: 39889215, finance_costs: 7010615}
+    csv_values: {profit_before_tax: "39.889.215", finance_costs: "7.010.615"}
+    question: >-
+      «ҚазТрансОйл» АҚ-ның 2023 жылғы жиынтық кіріс туралы шоғырландырылған есебінде салық
+      салғанға дейінгі пайда {profit_before_tax} мың теңге, қаржыландыру шығындары
+      {finance_costs} мың теңге болып көрсетілген. Салық салғанға дейінгі пайда мен
+      қаржыландыру шығындарының қосындысы қаржыландыру шығындарынан неше есе көп? Жауапты
+      жүздік үлеске дейін дөңгелектеңіз.
+
+  - id: kto_interest_coverage_2022
+    source_id: kaztransoil_ar_2023
+    page: 121
+    table: out/kaztransoil_ar_2023/kk.tables/p121_t1.csv
+    solver: interest_coverage
+    topic: corporate
+    difficulty: medium
+    unit: ratio
+    params: {profit_before_tax: 24926112, finance_costs: 4778915}
+    csv_values: {profit_before_tax: "24.926.112", finance_costs: "4.778.915"}
+    question: >-
+      2022 жылы «ҚазТрансОйл» АҚ-ның шоғырландырылған салық салғанға дейінгі пайдасы
+      {profit_before_tax} мың теңгені, қаржыландыру шығындары {finance_costs} мың теңгені
+      құрады. Салық салғанға дейінгі пайда мен қаржыландыру шығындарының қосындысы
+      қаржыландыру шығындарын неше есе жабады? Жауапты жүздік үлеске дейін дөңгелектеңіз.
+
+  # ------------------------------------------------ ENPF (БЖЗҚ), annual report 2025, p. 26
+  - id: enpf_real_return_2025
+    source_id: enpf_ar_2025
+    page: 26
+    table: out/enpf_ar_2025/kk.tables/p26_t4.csv
+    solver: real_return
+    topic: pensions
+    difficulty: easy
+    unit: "%"
+    params: {nominal: 7.43, inflation: 12.3}
+    decimals: {nominal: 2, inflation: 1}
+    csv_values: {nominal: "7,43%", inflation: "12,30%"}
+    question: >-
+      Бірыңғай жинақтаушы зейнетақы қорының (БЖЗҚ) жылдық есебіне сәйкес 2025 жылы Ұлттық
+      Банк басқаратын зейнетақы активтерінің номиналды кірістілігі {nominal}%, ал инфляция
+      деңгейі {inflation}% болды. Зейнетақы активтерінің нақты кірістілігін есептеңіз
+      (айырма түріндегі жуық формуланы емес, дәл формуланы қолданыңыз). Жауапты пайызбен
+      беріп, жүздік үлеске дейін дөңгелектеңіз.
+
+  - id: enpf_real_return_2024
+    source_id: enpf_ar_2025
+    page: 26
+    table: out/enpf_ar_2025/kk.tables/p26_t4.csv
+    solver: real_return
+    topic: pensions
+    difficulty: easy
+    unit: "%"
+    params: {nominal: 17.84, inflation: 8.6}
+    decimals: {nominal: 2, inflation: 1}
+    csv_values: {nominal: "17,84%", inflation: "8,60%"}
+    question: >-
+      2024 жылы бірыңғай жинақтаушы зейнетақы қорындағы (БЖЗҚ) Ұлттық Банк басқаратын
+      зейнетақы активтерінің номиналды кірістілігі {nominal}%, инфляция деңгейі {inflation}%
+      болды. Дәл формула бойынша (жуық айырма емес) нақты кірістілік қанша пайызды құрайды?
+      Жауапты жүздік үлеске дейін дөңгелектеңіз.
+
+  - id: enpf_real_return_2023
+    source_id: enpf_ar_2025
+    page: 26
+    table: out/enpf_ar_2025/kk.tables/p26_t4.csv
+    solver: real_return
+    topic: pensions
+    difficulty: easy
+    unit: "%"
+    params: {nominal: 10.11, inflation: 9.8}
+    decimals: {nominal: 2, inflation: 1}
+    csv_values: {nominal: "10,11%", inflation: "9,80%"}
+    question: >-
+      Бірыңғай жинақтаушы зейнетақы қорының (БЖЗҚ) деректері бойынша 2023 жылы Ұлттық Банк
+      басқаратын зейнетақы активтері {nominal}% номиналды кірістілік әкелді, ал инфляция
+      деңгейі {inflation}% болды. Зейнетақы жинақтарының сатып алу қабілеті сол жылы қанша
+      пайызға өзгерді? Жауапты жүздік үлеске дейін дөңгелектеңіз.
+
+  - id: enpf_real_return_2022
+    source_id: enpf_ar_2025
+    page: 26
+    table: out/enpf_ar_2025/kk.tables/p26_t4.csv
+    solver: real_return
+    topic: pensions
+    difficulty: easy
+    unit: "%"
+    params: {nominal: 6.55, inflation: 20.3}
+    decimals: {nominal: 2, inflation: 1}
+    csv_values: {nominal: "6,55%", inflation: "20,30%"}
+    question: >-
+      2022 жылы бірыңғай жинақтаушы зейнетақы қорындағы (БЖЗҚ) Ұлттық Банк басқаратын
+      зейнетақы активтерінің номиналды кірістілігі {nominal}% болды, ал инфляция деңгейі
+      {inflation}%-ға жетті. Зейнетақы активтерінің нақты кірістілігін дәл формуламен (жуық
+      айырма формуласымен емес) есептеңіз. Жауапты пайызбен беріп, жүздік үлеске дейін
+      дөңгелектеңіз.

@@ -1,0 +1,18 @@
+# Benchmark-source blocklist.
+#
+# Documents whose content or figures appear in benchmark items. The training-corpus builder must
+# exclude every document listed here (document-level split, see CLAUDE.md), and the n-gram overlap
+# check runs against them. Add an entry whenever a benchmark item uses a new document. Never remove
+# one after the benchmark is frozen.
+#
+# source_id must match benchmark/sources/sources.yaml. used_by lists the files that draw on it.
+
+documents:
+  - source_id: otbasy_ar_2025
+    used_by: [track_b/real_data.yaml]
+  - source_id: halyk_ar_2023
+    used_by: [track_b/real_data.yaml]
+  - source_id: kaztransoil_ar_2023
+    used_by: [track_b/real_data.yaml]
+  - source_id: enpf_ar_2025
+    used_by: [track_b/real_data.yaml]
