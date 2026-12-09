@@ -23,8 +23,8 @@ Options: `--total` (default 300), `--seed` (default 20261209), `--out`, `--no-re
 | `checks.py` | The automatic style guide §8 checks: errors drop an item, warnings are written into it. |
 | `numfmt.py` | Half-up rounding with `Decimal` and §3.2 number formatting (space thousands separator, decimal comma). |
 | `generate.py` | Sampling, rendering, checks, balancing, `items.jsonl`, summary. |
-| `real_data.yaml` | 20 items with real figures from the extracted Kazakh tables (`needs_manual_check: true`). |
-| `items.jsonl` | Output: 300 template items (B-0001 to B-0300) and 20 real-data items (B-0301 to B-0320). |
+| `real_data.yaml` | 22 items with real figures from the extracted Kazakh tables (`needs_manual_check: true`). Each asks for a ratio the source report does **not** print, so it cannot be answered from a memorised report. |
+| `items.jsonl` | Output: 300 template items (B-0001 to B-0300) and 22 real-data items (B-0301 to B-0322). |
 
 The documents used in `real_data.yaml` are listed in [`../sources/benchmark_blocklist.yaml`](../sources/benchmark_blocklist.yaml), so the training-corpus builder can exclude them.
 
@@ -34,11 +34,13 @@ The documents used in `real_data.yaml` are listed in [`../sources/benchmark_bloc
 2. For each item it samples variables on their grid until the constraints hold, computes the derived values, and renders the next wording in turn.
 3. The solver computes the answer from the numbers shown in the question, at full precision, then rounds once half-up.
 4. The item-level §8 checks run. An item that fails an error check is dropped and counted, and a new one is sampled. Warnings (paraphrase, Acceptable term, term not in §2, two names for one concept, long sentence, bureaucratic wording) go into `warnings` for the reviewer.
-5. Quotas: equal items per topic, about 30% easy / 40% medium / 30% hard within each topic, spread evenly over that level's templates, no template above 10% of items, no duplicate question within a template.
+5. Quotas: every template gets at least 5 items (`MIN_PER_TEMPLATE`), so core templates such as NPV and IRR keep items after filtering 300 → 150. Topics get equal shares (40–45 items), except that a topic with many templates gets exactly its floor (corporate: 9 × 5 = 45). The remaining items of a topic go one at a time to the difficulty furthest below ~30% easy / 40% medium / 30% hard, and within it to the template with the fewest items. No template above 10% of items, no duplicate question within a template.
 
 ## Templates
 
-Difficulty follows style guide §6: easy is one formula, medium is a conversion or multi-term formula, hard needs an intermediate financial quantity first. Steps are the named values in `solution_steps`.
+Difficulty follows style guide §6: easy is one formula, medium is a conversion or multi-term formula, hard needs an intermediate financial quantity first, which the next formula depends on. A sum of several given lines, or a scaling followed by one formula, is medium. Steps are the named values in `solution_steps`.
+
+Rounding: half-up means half **away from zero** (`Decimal` `ROUND_HALF_UP`), so −556 437,5 rounds to −556 438. The tolerance (half a unit of the last digit) accepts either neighbour of an exact half.
 
 | id | topic | diff. | formula in words | steps |
 |---|---|---|---|---|
@@ -51,6 +53,7 @@ Difficulty follows style guide §6: easy is one formula, medium is a conversion 
 | `roe_from_income_statement` | banking | hard | pre-tax profit from income-statement lines, CIT 25%, then ROE on average equity | profit_before_tax, net_income, avg_equity, roe |
 | `annuity_payment` | loans | medium | P × i / (1 − (1 + i)^−n), i = annual nominal rate / 12 (§7.2) | monthly_rate, payment |
 | `annuity_total_interest` | loans | hard | annuity payment first, then n × payment − P | payment, total_paid, total_interest |
+| `loan_refinance` | loans | hard | balance after k annuity payments, then the annuity payment on that balance at the new rate over the remaining months | old_payment, balance_after_k, remaining_months, new_payment |
 | `differentiated_payment` | loans | medium | P / n + interest on the balance at the start of month k | principal_part, balance_start_k, interest_k, payment_k |
 | `effective_annual_rate` | loans | easy | (1 + r/m)^m − 1, textbook rate, never called ЖТСМ (§5.1) | periodic_rate, ear |
 | `npv_3_years` | corporate | medium | −I + Σ CF_t / (1 + r)^t, 3 years (§7.3) | pv_cf1–3, npv |
@@ -60,7 +63,7 @@ Difficulty follows style guide §6: easy is one formula, medium is a conversion 
 | `payback_period` | corporate | medium | simple payback, cash flows even within each year | full_years, remaining_in_last_year, payback |
 | `current_ratio` | corporate | easy | current assets / current liabilities | current_ratio |
 | `debt_to_equity` | corporate | easy | total liabilities / equity | debt_to_equity |
-| `ebitda_margin` | corporate | hard | EBITDA = net income + CIT + interest + D&A, then EBITDA / revenue × 100 | ebitda, ebitda_margin |
+| `ebitda_margin` | corporate | medium | EBITDA = net income + CIT + interest + D&A, then EBITDA / revenue × 100 | ebitda, ebitda_margin |
 | `npv_derived_cf_3_years` | corporate | hard | depreciation, taxable profit, CIT 20%, cash flow = profit after tax + depreciation, then NPV (§7.4) | depreciation, taxable_profit, cash_flow, npv |
 | `vat_from_gross` | tax | easy | price × 16 / 116 | net_price, vat |
 | `cit_basic` | tax | easy | taxable income × 20% | cit |
@@ -68,20 +71,24 @@ Difficulty follows style guide §6: easy is one formula, medium is a conversion 
 | `iit_salary` | tax | medium | (salary − 10% pension contribution) × 10% | pension_contribution, taxable_income, iit |
 | `vat_chain` | tax | hard | purchase cost and input VAT, sale price after markup and output VAT, then payable | purchase_net, input_vat, sales_net, output_vat, vat_payable |
 | `cit_with_depreciation` | tax | hard | straight-line depreciation first, then (revenue − expenses − depreciation) × 20% | depreciation, taxable_income, cit |
+| `cit_then_roe` | tax | hard | pre-tax profit = revenue − expenses, CIT 20%, then ROE on average equity (§6 example) | profit_before_tax, net_income, avg_equity, roe |
 | `depreciation_straight_line` | depreciation | easy | (cost − residual) / life | depreciable_amount, annual_depreciation |
 | `depreciation_declining_balance` | depreciation | medium | cost × (1 − d)^(k−1) × d | book_value_start_k, depreciation_k |
 | `book_value_straight_line` | depreciation | medium | cost − n × annual straight-line depreciation | annual_depreciation, book_value |
 | `asset_sale_result` | depreciation | hard | book value after n years of declining balance, then sale price − book value (either sign) | book_value, sale_result |
 | `pension_contributions_total` | pensions | easy | 10% × salary × 12 × years | monthly_contribution, total |
 | `pension_savings_growth` | pensions | medium | balance × (1 + r/12)^(12N), in млн теңге | monthly_rate, future_value_tenge, future_value_mln |
-| `pension_fv_contributions` | pensions | hard | contribution = 10% of salary, then future value of monthly payments | monthly_contribution, monthly_rate, future_value_tenge, future_value_mln |
-| `pension_fv_total` | pensions | hard | grown balance + future value of monthly contributions | monthly_contribution, fv_balance, fv_contributions, total_mln |
+| `pension_fv_contributions` | pensions | medium | contribution = 10% of salary, then future value of monthly payments | monthly_contribution, monthly_rate, future_value_tenge, future_value_mln |
+| `pension_fv_total` | pensions | medium | grown balance + future value of monthly contributions (two independent terms) | monthly_contribution, fv_balance, fv_contributions, total_mln |
+| `pension_real_value` | pensions | hard | future value of monthly contributions, then divided by (1 + inflation)^N | monthly_contribution, future_value_tenge, price_index, real_value_mln |
 | `compound_interest` | personal_finance | medium | P × (1 + r/m)^(mN), m = 4 or 12 | periodic_rate, future_value |
 | `present_value` | personal_finance | easy | FV / (1 + r)^N, annual capitalisation | discount_factor, present_value |
 | `compound_vs_simple` | personal_finance | medium | monthly-compounded value − simple-interest value | fv_compound, fv_simple, difference |
 | `real_return` | personal_finance | easy | (1 + nominal) / (1 + inflation) − 1, exact | real_return |
 | `deposit_real_value` | personal_finance | hard | compounded deposit, then divided by (1 + inflation)^N | future_value, price_index, real_value |
 | `savings_goal_monthly` | personal_finance | medium | goal × i / ((1 + i)^n − 1), payments at month end | monthly_rate, months, monthly_deposit |
+
+Real-data items reuse template solvers, plus `equity_to_assets` and `interest_coverage` ((pre-tax profit + finance costs) / finance costs), which exist only for real data. There are no hard real-data items: every natural two-step quantity in these four reports (ROE, ROA, net margin, net-income growth, EBITDA, current ratio) is printed in the report itself.
 
 ## Add a template
 

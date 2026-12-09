@@ -34,6 +34,7 @@ TOTAL = 300
 TOPICS = ["banking", "loans", "corporate", "tax", "depreciation", "pensions", "personal_finance"]
 DIFFICULTY_SHARE = {"easy": 0.3, "medium": 0.4, "hard": 0.3}
 MAX_TEMPLATE_SHARE = 0.10
+MIN_PER_TEMPLATE = 5
 MAX_ATTEMPTS = 2000
 
 
@@ -195,27 +196,50 @@ def make_item(t: dict, wording: int, seed: int, new_terms: list[dict]) -> tuple[
     return item, [], rejected
 
 
+def topic_sizes(templates: list[dict], total: int) -> dict[str, int]:
+    """Equal items per topic, except a topic whose templates need more than the equal share to
+    reach MIN_PER_TEMPLATE each; it gets exactly that floor and the rest is shared equally."""
+    floors = {tp: MIN_PER_TEMPLATE * sum(t["topic"] == tp for t in templates) for tp in TOPICS}
+    sizes, open_topics, left = {}, list(TOPICS), total
+    while True:
+        fair = left / len(open_topics)
+        big = [tp for tp in open_topics if floors[tp] > fair]
+        if not big:
+            break
+        for tp in big:
+            sizes[tp] = floors[tp]
+            open_topics.remove(tp)
+            left -= floors[tp]
+    for i, tp in enumerate(open_topics):
+        sizes[tp] = left // len(open_topics) + (1 if i < left % len(open_topics) else 0)
+    return sizes
+
+
 def quotas(templates: list[dict], total: int) -> dict[str, int]:
-    """Equal items per topic; within a topic ~30/40/30 easy/medium/hard, spread evenly over
-    that difficulty's templates. No template above MAX_TEMPLATE_SHARE of the total."""
-    per_topic = {tp: total // len(TOPICS) + (1 if i < total % len(TOPICS) else 0) for i, tp in enumerate(TOPICS)}
+    """Every template gets MIN_PER_TEMPLATE items, so no template (e.g. NPV, IRR) is left with
+    one or two after filtering. The remaining items of a topic go one at a time to the
+    difficulty furthest below its ~30/40/30 target, and within it to the template with the
+    fewest items. No template above MAX_TEMPLATE_SHARE of the total."""
+    order = list(DIFFICULTY_SHARE)
     out = {}
-    for tp in TOPICS:
-        n = per_topic[tp]
-        by_diff = {d: [t["id"] for t in templates if t["topic"] == tp and t["difficulty"] == d] for d in DIFFICULTY_SHARE}
+    for tp, n in topic_sizes(templates, total).items():
+        by_diff = {d: [t["id"] for t in templates if t["topic"] == tp and t["difficulty"] == d] for d in order}
         want = {d: round(n * DIFFICULTY_SHARE[d]) for d in ("easy", "hard")}
         want["medium"] = n - want["easy"] - want["hard"]
-        for d in DIFFICULTY_SHARE:  # a topic without a level gives its share to medium
-            if not by_diff[d] and d != "medium":
-                want["medium"] += want[d]
-                want[d] = 0
-        for d, ids in by_diff.items():
-            for i, tid in enumerate(ids):
-                out[tid] = want[d] // len(ids) + (1 if i < want[d] % len(ids) else 0)
+        have = {d: MIN_PER_TEMPLATE * len(ids) for d, ids in by_diff.items()}
+        for ids in by_diff.values():
+            out.update({tid: MIN_PER_TEMPLATE for tid in ids})
+        for _ in range(n - sum(have.values())):
+            d = max((d for d in order if by_diff[d]), key=lambda d: (want[d] - have[d], -order.index(d)))
+            tid = min(by_diff[d], key=lambda t: (out[t], by_diff[d].index(t)))
+            out[tid] += 1
+            have[d] += 1
     cap = math.floor(total * MAX_TEMPLATE_SHARE)
     over = {k: v for k, v in out.items() if v > cap}
     if over:
         raise ValueError(f"templates over the {MAX_TEMPLATE_SHARE:.0%} cap: {over}")
+    if sum(out.values()) != total:
+        raise ValueError(f"quotas sum to {sum(out.values())}, not {total}")
     return out
 
 

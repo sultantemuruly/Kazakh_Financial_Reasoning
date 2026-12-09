@@ -98,7 +98,7 @@ def _fv_annuity(payment, i, n):
 
 @solver("roe", 1)
 def roe(p):
-    """ROE = net income / average equity × 100."""
+    """ROE = net income / equity × 100, where `equity` is the average equity the question states («орташа»)."""
     v = p["net_income"] / p["equity"] * 100
     return v, [("roe", v)]
 
@@ -117,6 +117,13 @@ def roa(p):
     avg = _avg(p["assets_start"], p["assets_end"])
     v = p["net_income"] / avg * 100
     return v, [("avg_assets", avg), ("roa", v)]
+
+
+@solver("equity_to_assets", 1)
+def equity_to_assets(p):
+    """Equity-to-assets ratio = equity / total assets × 100 (real-data items)."""
+    v = p["equity"] / p["assets"] * 100
+    return v, [("equity_to_assets", v)]
 
 
 @solver("capital_adequacy", 1)
@@ -169,6 +176,24 @@ def annuity_total_interest(p):
     total = pay * p["months"]
     v = total - p["principal"]
     return v, [("payment", pay), ("total_paid", total), ("total_interest", v)]
+
+
+def _balance_after(principal, rate_pct, months, k):
+    """Outstanding principal after k end-of-month annuity payments (unrounded payment)."""
+    i = rate_pct / 1200
+    pay = _annuity_payment(principal, rate_pct, months)
+    return principal * (1 + i) ** k - pay * ((1 + i) ** k - 1) / i
+
+
+@solver("loan_refinance", 0)
+def loan_refinance(p):
+    """Balance after k annuity payments, refinanced at new_rate over the remaining months;
+    answer = the new monthly annuity payment."""
+    pay = _annuity_payment(p["principal"], p["rate"], p["months"])
+    bal = _balance_after(p["principal"], p["rate"], p["months"], p["k"])
+    remaining = p["months"] - p["k"]
+    v = _annuity_payment(bal, p["new_rate"], remaining)
+    return v, [("old_payment", pay), ("balance_after_k", bal), ("remaining_months", remaining), ("new_payment", v)]
 
 
 @solver("differentiated_payment", 0)
@@ -260,6 +285,14 @@ def debt_to_equity(p):
     return v, [("debt_to_equity", v)]
 
 
+@solver("interest_coverage", 2)
+def interest_coverage(p):
+    """EBIT = pre-tax profit + finance costs; coverage = EBIT / finance costs (real-data items)."""
+    ebit = p["profit_before_tax"] + p["finance_costs"]
+    v = ebit / p["finance_costs"]
+    return v, [("ebit", ebit), ("interest_coverage", v)]
+
+
 @solver("ebitda_margin", 1)
 def ebitda_margin(p):
     """EBITDA = net income + CIT + interest expense + D&A (no finance income); margin = EBITDA / revenue."""
@@ -341,6 +374,17 @@ def cit_with_depreciation(p):
     return v, [("depreciation", dep), ("taxable_income", taxable), ("cit", v)]
 
 
+@solver("cit_then_roe", 1)
+def cit_then_roe(p):
+    """Non-bank company: pre-tax profit = revenue − expenses, CIT at CIT_RATE, then ROE on
+    average equity (§6 hard example)."""
+    pbt = p["revenue"] - p["expenses"]
+    ni = pbt * (1 - CIT_RATE / 100)
+    avg = _avg(p["equity_start"], p["equity_end"])
+    v = ni / avg * 100
+    return v, [("profit_before_tax", pbt), ("net_income", ni), ("avg_equity", avg), ("roe", v)]
+
+
 # ---------------------------------------------------------------- depreciation
 
 
@@ -417,6 +461,18 @@ def pension_fv_total(p):
     fv_c = _fv_annuity(c, i, n)
     v = (fv_bal + fv_c) / 1_000_000
     return v, [("monthly_contribution", c), ("fv_balance", fv_bal), ("fv_contributions", fv_c), ("total_mln", v)]
+
+
+@solver("pension_real_value", 2)
+def pension_real_value(p):
+    """FV of monthly МЗЖ (10% of salary, monthly capitalisation), then deflated by constant
+    annual inflation to today's prices; answer in млн теңге."""
+    c = p["salary"] * PENSION_RATE / 100
+    i = p["return_rate"] / 1200
+    fv = _fv_annuity(c, i, 12 * p["years"])
+    deflator = (1 + p["inflation"] / 100) ** p["years"]
+    v = fv / deflator / 1_000_000
+    return v, [("monthly_contribution", c), ("future_value_tenge", fv), ("price_index", deflator), ("real_value_mln", v)]
 
 
 # ---------------------------------------------------------------- personal finance

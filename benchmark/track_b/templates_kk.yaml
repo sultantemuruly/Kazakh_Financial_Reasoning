@@ -45,11 +45,14 @@ new_terms:
   - {term: "номиналды кірістілік / нақты кірістілік", match: "(номиналды|нақты) кірістілік", evidence: "ENPF: «Нақты кірістілік 5,11%-ды құрады»"}
   - {term: "негізгі құрал", match: "негізгі құрал", evidence: "corpus 199"}
   - {term: "пайдалы пайдалану мерзімі", match: "пайдалы пайдалану мерзім", evidence: "KEGOC FS 2024"}
-  - {term: "тарату құны", match: "тарату құн", evidence: "KEGOC FS 2024, KDIF FS 2023. §7.4 uses «жою құны» (0 hits) ⚠ pick one"}
+  - {term: "тарату құны", match: "тарату құн", evidence: "KEGOC FS 2024, KDIF FS 2023. Used everywhere; «жою құны» (0 hits) replaced, also in §7.4"}
   - {term: "азаятын қалдық әдісі", match: "азаятын қалдық", evidence: "0 hits ⚠ unverified (declining-balance method)"}
   - {term: "баланстық құн", match: "баланстық құн", evidence: "corpus 165 (теңгерімдік құн 59)"}
   - {term: "жинақталған амортизация", match: "жинақталған амортизация", evidence: "0 hits ⚠"}
   - {term: "сараланған әдіс", match: "сараланған әдіс", evidence: "§2 has «сараланған төлем»; «әдіс» is ours"}
+  - {term: "қайта қаржыландыру", match: "қайта қаржыландыр", evidence: "corpus 8 (added with loan_refinance)"}
+  - {term: "ауыл шаруашылығы кәсіпорны (ЖШС)", match: "ауыл шаруашылығы кәсіпор", evidence: "0 hits ⚠ reviewer's suggestion, replaces «фермер қожалығы» as a CIT payer"}
+  - {term: "пайыздар мен салыққа дейінгі пайда (EBIT)", match: "пайыздар мен салыққа дейінгі", evidence: "0 hits ⚠ real-data coverage items; built like KazTransOil's «пайыздарға, салықтарға, тозу мен амортизацияға дейінгі пайда»"}
   - {term: "дисконтталған құн (in a paraphrase)", match: "дисконтталған құн", evidence: "§2 lists it as Acceptable for PV"}
 
 templates:
@@ -276,7 +279,7 @@ templates:
       - >-
         Бір жылда банк {interest_income} млрд теңге пайыздық кіріс алды, {interest_expense} млрд
         теңге пайыздық шығыс жұмсады, {fee_income} млрд теңге таза комиссиялық кіріс тапты және
-        {opex} млрд теңге операциялық шығысқа жол берді. Басқа кірістер мен шығыстар жоқ.
+        {opex} млрд теңге операциялық шығыс жұмсады. Басқа кірістер мен шығыстар жоқ.
         Корпоративтік табыс салығы салық салынғанға дейінгі пайдаға {bank_cit_rate}%
         мөлшерлемемен есептеледі деп алыңыз. Меншікті капитал жыл басында {equity_start} млрд
         теңге, жыл соңында {equity_end} млрд теңге болды. Банктің таза пайдасы орташа меншікті
@@ -313,12 +316,12 @@ templates:
     # §7.2 wordings 0 and 1; wording 2 is new (paraphrase, no «аннуитеттік» keyword).
     wordings:
       - >-
-        Банк {principal} теңге көлемінде несиені {months} ай мерзімге жылдық {rate}% номиналды
-        пайыздық мөлшерлемемен берді. Несие аннуитеттік әдіспен өтеледі, төлемдер әр айдың
+        Банк {months} ай мерзімге жылдық {rate}% номиналды пайыздық мөлшерлемемен {principal}
+        теңге несие берді. Несие аннуитеттік әдіспен өтеледі, төлемдер әр айдың
         соңында жасалады, комиссиялар есепке алынбайды. Ай сайынғы төлем сомасын есептеңіз.
         Жауапты теңгемен беріп, бүтін санға дейін дөңгелектеңіз.
       - >-
-        Қарыз алушы банктен {principal} теңге көлемінде несие алды. Несие мерзімі – {months} ай,
+        Қарыз алушы банктен {principal} теңге несие алды. Несие мерзімі – {months} ай,
         жылдық номиналды пайыздық мөлшерлемесі – {rate}%. Несие аннуитеттік әдіспен өтеледі,
         төлем әр айдың соңында жасалады, комиссиялар жоқ. Ай сайынғы төлем қанша теңгені
         құрайды? Жауапты бүтін санға дейін дөңгелектеңіз.
@@ -374,6 +377,46 @@ templates:
     round: 0
     tolerance: 0.5
     answer_range: [1000, 40000000]
+
+  - id: loan_refinance
+    topic: loans
+    difficulty: hard
+    # Hard (§6): the outstanding balance after k payments is an intermediate quantity; the new
+    # payment depends on it. Added after review.
+    solver: loan_refinance
+    wordings:
+      - >-
+        Қарыз алушы банктен {principal} теңге несие алды: мерзімі – {months} ай, жылдық
+        номиналды пайыздық мөлшерлеме – {rate}%. Несие аннуитеттік әдіспен өтеледі, төлемдер
+        әр айдың соңында жасалады, комиссиялар жоқ. {k} ай төлегеннен кейін қарыз алушы
+        негізгі борыштың қалдығын басқа банкте жылдық {new_rate}% номиналды мөлшерлемемен
+        қайта қаржыландырды. Жаңа несие де аннуитеттік әдіспен, бастапқы мерзімнің қалған {remaining}
+        айы ішінде өтеледі. Жаңа несие бойынша ай сайынғы төлемді есептеңіз. Аралық
+        есептеулерде дөңгелектемеңіз. Жауапты теңгемен беріп, бүтін санға дейін дөңгелектеңіз.
+      - >-
+        Отбасы {principal} теңге несие алды, мерзімі – {months} ай, жылдық номиналды пайыздық
+        мөлшерлеме – {rate}%. Несие бүкіл мерзім бойы ай сайын бірдей сомамен өтеледі, төлем
+        әр айдың соңында жасалады, комиссиялар жоқ. {k} ай төлегеннен кейін отбасы өтелмеген
+        негізгі борышты толығымен жаңа несиемен жапты: жаңа несие жылдық {new_rate}%
+        номиналды мөлшерлемемен қалған {remaining} айға берілді және ол да ай сайын бірдей
+        сомамен өтеледі. Жаңа несие бойынша бір айлық төлем қанша теңгені құрайды? Аралық
+        есептеулерде дөңгелектемеңіз. Жауапты бүтін санға дейін дөңгелектеңіз.
+    paraphrase_wordings: [1]
+    variables:
+      principal: {min: 1000000, max: 30000000, step: 100000, unit: теңге}
+      rate: {min: 18, max: 28, step: 0.5, unit: "%"}
+      new_rate: {min: 12, max: 22, step: 0.5, unit: "%"}
+      months: {choices: [36, 48, 60, 84, 120], unit: ай}
+      k: {choices: [6, 12, 18, 24, 30, 36], unit: ай}
+    derived:
+      remaining: {decimals: 0, note: "months − k"}
+    constraints:
+      - "new_rate < rate"
+      - "months - k >= 12"
+    unit: теңге
+    round: 0
+    tolerance: 0.5
+    answer_range: [5000, 3000000]
 
   - id: differentiated_payment
     topic: loans
@@ -723,7 +766,8 @@ templates:
 
   - id: ebitda_margin
     topic: corporate
-    difficulty: hard
+    difficulty: medium
+    # Medium (§6): EBITDA is one multi-term sum, then divided by revenue. Relabelled from hard after review.
     solver: ebitda_margin
     wordings:
       - |-
@@ -763,12 +807,12 @@ templates:
     topic: corporate
     difficulty: hard
     solver: npv_derived_cf_3_years
-    # §7.4 wording 0 (the CIT rate is now the {cit_rate} placeholder, same text); wording 1 is new.
+    # §7.4 wording 0 (the CIT rate is the {cit_rate} placeholder; «жою құны» → «тарату құны», as in §7.4 now); wording 1 is new.
     wordings:
       - |-
         Компания жаңа жабдық сатып алу жобасын қарастырып отыр. Жабдық бірінші жылдың басында {investment} млн теңгеге сатып алынады, жобада басқа инвестиция (қосымша күрделі шығын немесе айналым капиталына салым) жоқ.
         Жоба үш жыл бойы жыл сайын {revenue} млн теңге түсім әкеледі, жылдық операциялық шығыстар (амортизациясыз) – {opex} млн теңге. Түсім мен шығыстар әр жылдың соңында түседі және төленеді.
-        Жабдық үш жыл ішінде желілік әдіспен толық амортизацияланады, жою құны нөлге тең. Корпоративтік табыс салығы салық салынғанға дейінгі пайдаға {cit_rate}% мөлшерлемемен есептеледі. Жыл сайынғы таза ақша ағыны салық салынғаннан кейінгі пайда мен амортизацияның қосындысына тең.
+        Жабдық үш жыл ішінде желілік әдіспен толық амортизацияланады, тарату құны нөлге тең. Корпоративтік табыс салығы салық салынғанға дейінгі пайдаға {cit_rate}% мөлшерлемемен есептеледі. Жыл сайынғы таза ақша ағыны салық салынғаннан кейінгі пайда мен амортизацияның қосындысына тең.
         Жылдық дисконттау мөлшерлемесі {rate}% болса, жобаның таза келтірілген құнын (NPV) есептеңіз. Жауапты млн теңгемен беріп, жүздік үлеске дейін дөңгелектеңіз.
       - >-
         Алматыдағы наубайхана жаңа пеш сатып алуды жоспарлап отыр. Пеш бастапқы кезеңде
@@ -776,7 +820,7 @@ templates:
         немесе айналым капиталына салым) жоқ. Үш жыл бойы жылдық түсім – {revenue} млн теңге,
         амортизацияны қоспағандағы жылдық операциялық шығыстар – {opex} млн теңге; екеуі де
         жыл соңында түседі және төленеді. Пеш үш жылда желілік әдіспен толық
-        амортизацияланады, жою құны нөлге тең. Корпоративтік табыс салығы ({cit_rate}%)
+        амортизацияланады, тарату құны нөлге тең. Корпоративтік табыс салығы ({cit_rate}%)
         салық салынғанға дейінгі пайдаға есептеледі. Жыл сайынғы таза ақша ағыны салық
         салынғаннан кейінгі пайда мен амортизацияның қосындысына тең. Жылдық дисконттау
         мөлшерлемесі – {rate}%. Барлық ақша ағындарының бастапқы кезеңге дисконтталған
@@ -791,6 +835,8 @@ templates:
     derived: {}
     constraints:
       - "revenue - opex - investment / 3 > 0"
+      - "operating margin (revenue - opex) / revenue between 15% and 50%"
+      - "NPV between -60% and +60% of investment"
     unit: млн теңге
     round: 2
     tolerance: 0.005
@@ -971,13 +1017,13 @@ templates:
         {cit_rate}%. Компанияның осы жылғы КТС сомасын есептеңіз. Жауапты млн теңгемен беріп,
         жүздік үлеске дейін дөңгелектеңіз.
       - >-
-        Түркістан облысындағы фермер қожалығы (жалпы белгіленген тәртіппен салық төлейтін
-        заңды тұлға) бір жылда {revenue} млн теңге түсім алды, амортизациядан басқа
-        шегерілетін шығыстары {expenses} млн теңге болды. Жыл басында қожалық {equipment_cost}
+        Түркістан облысындағы ауыл шаруашылығы кәсіпорны (ЖШС, салықты жалпыға бірдей
+        белгіленген тәртіппен төлейді) бір жылда {revenue} млн теңге түсім алды, амортизациядан
+        басқа шегерілетін шығыстары {expenses} млн теңге болды. Жыл басында кәсіпорын {equipment_cost}
         млн теңгеге техника сатып алды, ол {life} жыл ішінде желілік әдіспен нөлге дейін
         амортизацияланады; салық мақсатында да амортизация осылай шегеріледі деп алыңыз.
         Басқа түзетулер жоқ. Түсімнен шығыстар мен жылдық амортизацияны шегергендегі соманың
-        {cit_rate}%-ы корпоративтік табыс салығы ретінде бюджетке төленеді. Қожалық осы жылы
+        {cit_rate}%-ы корпоративтік табыс салығы ретінде бюджетке төленеді. Кәсіпорын осы жылы
         бюджетке қанша млн теңге салық төлейді? Жауапты жүздік үлеске дейін дөңгелектеңіз.
     paraphrase_wordings: [1]
     variables:
@@ -993,6 +1039,46 @@ templates:
     round: 2
     tolerance: 0.005
     answer_range: [0.01, 400]
+
+  - id: cit_then_roe
+    topic: tax
+    difficulty: hard
+    # Hard (§6 example): pre-tax profit, then CIT, then ROE on average equity. Added after review.
+    solver: cit_then_roe
+    wordings:
+      - >-
+        Компанияның (банк емес) бір жылдағы түсімі – {revenue} млн теңге, шегерілетін
+        шығыстары – {expenses} млн теңге; басқа кірістер, шығыстар мен салықтық түзетулер жоқ.
+        Корпоративтік табыс салығы (КТС) салық салынғанға дейінгі пайдаға {cit_rate}%
+        мөлшерлемемен есептеледі. Компанияның меншікті капиталы жыл басында {equity_start} млн
+        теңге, жыл соңында {equity_end} млн теңге болды; орташа меншікті капитал – осы екі
+        мәннің орташа арифметикалық мәні. Меншікті капиталдың рентабельділігін (ROE)
+        есептеңіз. Жауапты пайызбен беріп, ондық үлеске дейін дөңгелектеңіз.
+      - >-
+        Шымкенттегі құрылыс материалдарын шығаратын ЖШС бір жылда {revenue} млн теңге түсім
+        алып, {expenses} млн теңге шегерілетін шығыс жұмсады; басқа кірістер, шығыстар мен
+        салықтық түзетулер жоқ. Түсім мен шығыстың айырмасынан {cit_rate}% корпоративтік табыс
+        салығы төленеді. Серіктестіктің меншікті капиталы жыл басында {equity_start} млн
+        теңге, жыл соңында {equity_end} млн теңге болды. Салық төленгеннен кейінгі пайда
+        орташа меншікті капиталдың (жыл басы мен соңындағы мәндердің орташа арифметикалық
+        мәнінің) қанша пайызын құрайды? Жауапты ондық үлеске дейін дөңгелектеңіз.
+    paraphrase_wordings: [1]
+    variables:
+      equity_start: {min: 100, max: 20000, step: 10, unit: млн теңге}
+      growth: {min: 0, max: 25, step: 1, hidden: true, unit: "%"}
+      roe_target: {min: 5, max: 30, step: 0.1, hidden: true, unit: "%"}
+      margin: {min: 5, max: 30, step: 1, hidden: true, unit: "% pre-tax profit / revenue"}
+    derived:
+      equity_end: {decimals: 0, note: "equity_start × (1 + growth / 100)"}
+      revenue: {decimals: 0, note: "pre-tax profit / (margin / 100), where pre-tax profit = average equity × roe_target / 100 / (1 − cit_rate / 100)"}
+      expenses: {decimals: 0, note: "revenue − pre-tax profit (rounded)"}
+    constraints:
+      - "equity_end != equity_start"
+      - "revenue > expenses"
+    unit: "%"
+    round: 1
+    tolerance: 0.05
+    answer_range: [3, 35]
 
   # =========================================================================== depreciation
 
@@ -1100,6 +1186,8 @@ templates:
   - id: asset_sale_result
     topic: depreciation
     difficulty: hard
+    # Hard (§6), kept after review: the book value after n years is an intermediate financial
+    # quantity (n rounds of declining-balance depreciation) that the gain or loss depends on.
     solver: asset_sale_result
     wordings:
       - >-
@@ -1200,7 +1288,8 @@ templates:
 
   - id: pension_fv_contributions
     topic: pensions
-    difficulty: hard
+    difficulty: medium
+    # Medium (§6): 10% of salary is a conversion, then one FV-of-annuity formula. Relabelled from hard after review.
     solver: pension_fv_contributions
     wordings:
       - >-
@@ -1230,7 +1319,8 @@ templates:
 
   - id: pension_fv_total
     topic: pensions
-    difficulty: hard
+    difficulty: medium
+    # Medium (§6): the sum of two independent future values; neither depends on the other. Relabelled from hard.
     solver: pension_fv_total
     wordings:
       - >-
@@ -1260,6 +1350,41 @@ templates:
     round: 2
     tolerance: 0.005
     answer_range: [0.5, 3000]
+
+  - id: pension_real_value
+    topic: pensions
+    difficulty: hard
+    # Hard (§6): the nominal future value of the МЗЖ is an intermediate quantity, then it is
+    # deflated to today's prices. Added after review.
+    solver: pension_real_value
+    wordings:
+      - >-
+        Қызметкердің айлық жалақысы – {salary} теңге, ол {years} жыл бойы өзгермейді. Әр айдың
+        соңында жалақының {pension_rate}%-ы міндетті зейнетақы жарналары (МЗЖ) ретінде
+        бірыңғай жинақтаушы зейнетақы қорына (БЖЗҚ) аударылады; шотта бұрын жинақ болмаған.
+        Зейнетақы активтерінің жылдық номиналды кірістілігі – {return_rate}%, кіріс ай сайын
+        капиталдандырылады. Инфляция деңгейі {years} жыл бойы жылына {inflation}% болады деп
+        алыңыз. {years} жылдан кейін жиналған зейнетақы жинақтары бүгінгі бағамен қанша млн
+        теңгеге тең болады? Жауапты жүздік үлеске дейін дөңгелектеңіз.
+      - >-
+        Жас маманның айлық жалақысы {salary} теңге және {years} жыл бойы өзгермейді деп
+        алыңыз. Әр ай соңында жалақының {pension_rate}%-ы оның бос зейнетақы шотына
+        аударылады, шоттағы қаражат жылдық {return_rate}% номиналды кірістілікпен өседі, кіріс
+        ай сайын капиталдандырылады. Осы жылдардың әрқайсысында бағалар {inflation}%-ға өседі
+        деп күтіледі. {years} жылдан кейін шоттағы соманың сатып алу қабілеті бүгінгі бағамен
+        есептегенде қанша млн теңгеге тең? Жауапты жүздік үлеске дейін дөңгелектеңіз.
+    paraphrase_wordings: [1]
+    variables:
+      salary: {min: 150000, max: 1500000, step: 1000, unit: теңге}
+      return_rate: {min: 8, max: 16, step: 0.5, unit: "%"}
+      inflation: {min: 5, max: 12, step: 0.1, unit: "%"}
+      years: {min: 5, max: 30, step: 1, unit: жыл}
+    derived: {}
+    constraints: []
+    unit: млн теңге
+    round: 2
+    tolerance: 0.005
+    answer_range: [0.3, 1500]
 
   # =========================================================================== personal finance
 

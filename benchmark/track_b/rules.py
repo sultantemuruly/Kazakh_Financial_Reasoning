@@ -15,7 +15,7 @@ import math
 from typing import Callable
 
 from numfmt import round_half_up
-from solvers import BANK_CIT_RATE, CIT_RATE
+from solvers import BANK_CIT_RATE, CIT_RATE, SOLVERS
 
 
 def q(x, decimals: int = 0):
@@ -140,6 +140,17 @@ def _asset_sale(v):
     return {"sale_price": q_thousands(_sale_book_value(v) * v["sale_ratio"] / 100)}
 
 
+def _loan_refinance(v):
+    return {"remaining": v["months"] - v["k"]}
+
+
+def _cit_then_roe(v):
+    end = q(v["equity_start"] * (1 + v["growth"] / 100))
+    pbt = q(_avg(v["equity_start"], end) * v["roe_target"] / 100 / (1 - CIT_RATE / 100))
+    revenue = q(pbt / (v["margin"] / 100))
+    return {"equity_end": end, "revenue": revenue, "expenses": revenue - pbt}
+
+
 DERIVE: dict[str, Callable[[dict], dict]] = {
     "roe": _roe,
     "roe_avg_equity": _roe_avg_equity,
@@ -156,6 +167,8 @@ DERIVE: dict[str, Callable[[dict], dict]] = {
     "ebitda_margin": _ebitda,
     "vat_payable": _vat_payable,
     "cit_with_depreciation": _cit_dep,
+    "cit_then_roe": _cit_then_roe,
+    "loan_refinance": _loan_refinance,
     "depreciation_straight_line": _residual,
     "book_value_straight_line": _book_value_sl,
     "asset_sale_result": _asset_sale,
@@ -163,6 +176,10 @@ DERIVE: dict[str, Callable[[dict], dict]] = {
 
 
 # ---------------------------------------------------------------- constraints
+
+
+def _npv_derived(v):
+    return SOLVERS["npv_derived_cf_3_years"].raw(v)[0]
 
 
 def _cf_sum(v, n):
@@ -195,6 +212,14 @@ CONSTRAINTS: dict[str, list[tuple[str, Callable[[dict], bool]]]] = {
         ),
         ("interest_expense > 0", lambda v: v["interest_expense"] > 0),
     ],
+    "loan_refinance": [
+        ("new_rate < rate", lambda v: v["new_rate"] < v["rate"]),
+        ("months - k >= 12", lambda v: v["months"] - v["k"] >= 12),
+    ],
+    "cit_then_roe": [
+        ("equity_end != equity_start", lambda v: v["equity_end"] != v["equity_start"]),
+        ("revenue > expenses", lambda v: v["revenue"] > v["expenses"]),
+    ],
     "differentiated_payment": [("2 <= k <= months", lambda v: 2 <= v["k"] <= v["months"])],
     "npv_3_years": [("cf1 + cf2 + cf3 between 0.8 * investment and 1.8 * investment", _sum_between(3, 0.8, 1.8))],
     "npv_4_years": [
@@ -213,7 +238,15 @@ CONSTRAINTS: dict[str, list[tuple[str, Callable[[dict], bool]]]] = {
     ],
     "ebitda_margin": [("net_income > 0 and tax > 0", lambda v: v["net_income"] > 0 and v["tax"] > 0)],
     "npv_derived_cf_3_years": [
-        ("revenue - opex - investment / 3 > 0", lambda v: v["revenue"] - v["opex"] - v["investment"] / 3 > 0)
+        ("revenue - opex - investment / 3 > 0", lambda v: v["revenue"] - v["opex"] - v["investment"] / 3 > 0),
+        (
+            "operating margin (revenue - opex) / revenue between 15% and 50%",
+            lambda v: 0.15 <= (v["revenue"] - v["opex"]) / v["revenue"] <= 0.50,
+        ),
+        (
+            "NPV between -60% and +60% of investment",
+            lambda v: abs(_npv_derived(v)) <= 0.6 * v["investment"],
+        ),
     ],
     "vat_payable": [("purchases_gross < sales_gross", lambda v: v["purchases_gross"] < v["sales_gross"])],
     "cit_with_depreciation": [

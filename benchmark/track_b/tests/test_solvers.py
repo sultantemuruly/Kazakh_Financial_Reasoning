@@ -243,6 +243,34 @@ def test_savings_goal_monthly():
     assert solve("savings_goal_monthly", goal=1_268_250, rate=12, years=1) == 100_000
 
 
+def test_loan_refinance():
+    # payment 1 000 000 × 0.01 / (1 − 1.01^−2) = 507 512.44; balance after 1 month
+    # 1 010 000 − 507 512.44 = 502 487.56; refinanced at 24% for 1 month: × 1.02 = 512 537.31
+    assert solve("loan_refinance", principal=1_000_000, rate=12, months=2, k=1, new_rate=24) == 512_537
+    # same rate: the new payment equals the old one
+    old = raw("annuity_payment", principal=2_000_000, rate=18, months=48)
+    assert raw("loan_refinance", principal=2_000_000, rate=18, months=48, k=12, new_rate=18) == pytest.approx(old)
+
+
+def test_cit_then_roe():
+    # pre-tax 500 − 400 = 100; net 80; avg equity (300 + 500) / 2 = 400; 80 / 400 = 20%
+    assert solve("cit_then_roe", revenue=500, expenses=400, equity_start=300, equity_end=500) == 20.0
+
+
+def test_pension_real_value():
+    # FV of 10 000 a month for 12 months at 1% = 126 825.03; / 1.10 = 115 295.48 → 0.12 млн
+    assert raw("pension_real_value", salary=100_000, return_rate=12, years=1, inflation=10) == pytest.approx(
+        0.11529548, abs=1e-8
+    )
+    assert solve("pension_real_value", salary=100_000, return_rate=12, years=1, inflation=10) == 0.12
+
+
+def test_equity_to_assets_and_interest_coverage():
+    # 150 / 1 000 = 15%;  (50 + 10) / 10 = 6
+    assert solve("equity_to_assets", equity=150, assets=1000) == 15.0
+    assert solve("interest_coverage", profit_before_tax=50, finance_costs=10) == 6.00
+
+
 def test_every_solver_has_a_test():
     tested = {
         "roe", "roe_avg_equity", "roa", "capital_adequacy", "loan_to_deposit", "net_interest_margin",
@@ -254,6 +282,7 @@ def test_every_solver_has_a_test():
         "asset_sale_result", "pension_contributions_total", "pension_savings_growth",
         "pension_fv_contributions", "pension_fv_total", "compound_interest", "present_value",
         "compound_vs_simple", "real_return", "deposit_real_value", "savings_goal_monthly",
+        "loan_refinance", "cit_then_roe", "pension_real_value", "equity_to_assets", "interest_coverage",
     }  # fmt: skip
     assert tested == set(SOLVERS)
 
