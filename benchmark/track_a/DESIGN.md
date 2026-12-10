@@ -1,6 +1,6 @@
 # Track A: MCQ generation pipeline (design)
 
-**Status:** design for review, 2026-12-10 (models and cost revised the same day for a smaller budget). Nothing here is built yet. Decisions still open are in §13.
+**Status:** design for review, 2026-12-10. Models decided by Sultan the same day for a hard $20 budget: Gemini 3.1 Pro (Flex) writes, DeepSeek V4.1 Flash and GPT-6 Luna review, all through OpenRouter (§8, §10, [MODEL_RESEARCH.md](MODEL_RESEARCH.md)). Nothing here is built yet. Decisions still open are in §13.
 
 Track A is about 150 four-option multiple-choice questions (MCQs) in Kazakh. Each one tests a financial term or concept, and each is grounded in a real passage from the extracted Kazakh sources (`benchmark/extract/passages.jsonl`). This document explains how a LangGraph pipeline makes those questions: one agent writes a question, two independent critics from other model families check it against the passage, and a feedback loop lets the writer fix it or give up after three attempts.
 
@@ -449,7 +449,7 @@ Generator tool calls are capped (4 per attempt). Tool results are truncated to ~
 
 ## 7. Prompts (drafts)
 
-Instructions are in English (models follow them more reliably, and the plan allows it). All Kazakh content (passages, items, style-guide blocks) is passed as-is. The **[prompt]** sections of the style guide are pasted in by code, not retyped, so the prompts and the guide never drift apart. On implementation, each prompt moves to `docs/prompts/track_a/<name>.md` with a version header, as `CLAUDE.md` requires.
+**Language rule (decided by Sultan, 2026-12-10):** every prompt's instructions are in English, for every model (models follow them more reliably, and DeepSeek in particular scored 31 KazMMLU points lower with Kazakh instructions, MODEL_RESEARCH.md §2). All Kazakh content (passages, questions, options, style-guide blocks) is passed as-is, and every model output that becomes part of an item stays in Kazakh. The generator prompt also includes 2–3 short Kazakh example questions (reviewed ones once the pilot has them; the §2.3 example until then) and the style guide's preferred terms for the concept's topic. The **[prompt]** sections of the style guide are pasted in by code, not retyped, so the prompts and the guide never drift apart. On implementation, each prompt moves to `docs/prompts/track_a/<name>.md` with a version header, as `CLAUDE.md` requires.
 
 ### 7.1 Concept miner (`mine_v1`)
 
@@ -632,29 +632,34 @@ Your blind answer: {blind.answer}, because {blind.reason}
 
 ## 8. Models
 
-Budget-first setup (revised 2026-12-10): a frontier model only where quality matters most, the generator, because it writes the Kazakh. The critics and the concept step use cheap models from two other families. Prices are per 1M tokens, input / output, from the vendors' pricing pages on 2026-12-10, and they change often: check them again before the full run.
+**Decided by Sultan, 2026-12-10.** Hard limit: **$20 for the whole Track A run, pilot included**, bought as OpenRouter credits. All three roles go through **OpenRouter**, one API key and one client (`langchain-openai` pointed at OpenRouter's OpenAI-compatible endpoint). The evidence and prices behind the choice are in [MODEL_RESEARCH.md](MODEL_RESEARCH.md). In short: every published Kazakh measurement puts the US families (Claude, GPT, Gemini) ahead of DeepSeek and Qwen, and Gemini's Pro tier ~10 points ahead of its Flash tier in Kazakh; no current (late-2026) model has a published Kazakh score, so the pilot has to confirm the choice. Prices are OpenRouter's, per 1M tokens, input / output, checked 2026-12-10; check them again before the full run.
 
 ### 8.1 Roles
 
-| Role | Model | Price (in / out) | Why |
+| Role | Model (OpenRouter ID) | Price (in / out) | Why |
 |---|---|---|---|
-| Generator | **Claude Opus 5.5** (`claude-opus-5-5`), effort `medium` | $4 / $20, cached input $0.20 | Best Kazakh writing and tool use of the options; most of the item's quality comes from here. Cheaper alternative: **GPT-6.2 Sol** (`gpt-6.2-sol`, $2 / $10) or **Claude Sonnet 5.5** (`claude-sonnet-5-5`, $2 / $10), about half the generator cost |
-| Critic A | **DeepSeek V4 Pro** (`deepseek-v4-pro`), thinking mode | $0.66 / $1.98 off-peak, $1.32 / $3.96 peak | A real reasoning model at a fraction of flagship prices; a different family from the generator |
-| Critic B | **Gemini 3.8 Flash** (`gemini-3.8-flash`) | $0.75 / $3.75 until 31 Dec 2026, then $1.50 / $7.50 | Google's current Flash. Cheaper fallback: **Gemini 3.1 Flash-Lite** (`gemini-3.1-flash-lite`, $0.25 / $1.50) |
-| Concept miner | **DeepSeek Flash** (`deepseek-flash`) | $0.15 / $0.60 off-peak | Extraction task: read one passage, list terms with quotes. Code checks every quote |
-| Masked-term probe (optional) | DeepSeek Flash, non-thinking | same | Tiny calls |
+| Generator | **Gemini 3.1 Pro**, **Flex** tier (`google/gemini-3.1-pro-preview`, `service_tier: "flex"`), thinking level `medium` | $1 / $6 on Flex (standard $2 / $12), cache read ~$0.10 | Google's Pro tier: the best Kazakh evidence of the models that fit $20 at full scale. Flex halves the price; requests are slower and can be queued, which a batch pipeline tolerates |
+| Critic A | **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash`), thinking mode, **one pinned host** (DeepInfra, $0.14 / $0.42) | $0.14 / $0.42 | Different family, very cheap. Pin the host (`provider.order` + `allow_fallbacks: false`) so the reviewer can't silently change between hosts or quantisations mid-run |
+| Critic B | **GPT-6 Luna** (`openai/gpt-6-luna`) | $0.10 / $0.50 | Third family. OpenAI's previous small tier was the best small-tier Kazakh judge measured (GPT-5-Nano 71.2) |
+| Concept miner | DeepSeek V4.1 Flash, same pinned host | $0.14 / $0.42 | Extraction task: read one passage, list terms with quotes. Code checks every quote |
+| Masked-term probe (optional) | DeepSeek V4.1 Flash, non-thinking | same | Tiny calls |
+| Pilot only: reference critic | **Claude Sonnet 5.5** (`anthropic/claude-sonnet-5.5`) | $2 / $10 | One flagship check of the cheap critics' verdicts (§8.2), from a fourth family |
 
-Rules that still hold: the generator and the two critics come from three different families (Anthropic, DeepSeek, Google), so no model judges its own family's work; the evaluated models (KazLLM, Qwen variants) are never used here.
+**OpenRouter specifics.** No markup on tokens, but buying credits by card costs 5.5% ($0.80 minimum), so $20 buys ~$18.96 of credits. Prompt caching passes through (Gemini and OpenAI cache implicitly). DeepSeek's own off-peak discount does **not** apply: OpenRouter serves DeepSeek through other hosts, and the pinned host's price is already at or below DeepSeek's off-peak price, so the run can go at any hour. If a Flex request fails, `run.py` retries on Flex with back-off and never falls back to the standard tier, which would double the generator cost.
 
-**DeepSeek off-peak.** DeepSeek charges half price outside 01:00–04:00 and 06:00–10:00 UTC on weekdays. In Almaty time (UTC+5) the peak hours are 06:00–09:00 and 11:00–15:00 on weekdays; evenings, nights and weekends are off-peak. `run.py` can refuse to start during peak hours.
+Not used, and why: Opus 5.5, Sonnet 5.5 and GPT-6.2 Sol as the generator (Sonnet 5.5 fits only ~180 concepts; Opus far less); Gemini 3.1 Pro on the standard tier (~160 concepts); Gemini 4 Argon (~$28 even on Flex); Gemini Flash-Lite (Gemini 2.5 Flash-Lite scored 37.9 as a Kazakh judge); Kimi, GLM, MiniMax (no Kazakh evidence at all). **Local Kazakh models (KazLLM, Sherkala, AlemLLM, Oylan) are not used to build the benchmark**, because they are evaluation targets, and none has a cheap API anyway.
 
-**Structured output.** Claude and Gemini enforce a JSON schema. DeepSeek's JSON mode returns valid JSON but does not enforce our schema, so its replies are validated with Pydantic and retried once on failure (logged).
+Fallback, only if Flex turns out unusable in the pilot (constant queuing or failures): **Gemini 4 Hydrogen** on Flex ($0.75 / $3.75), same critics, ~$13 for 300 concepts.
 
-**Data.** The sources are public reports and laws, so sending passages to any of these APIs is fine for licensing, but note that DeepSeek's API is operated in China and Gemini's free tier may use inputs to improve Google's products. Use paid tiers for the full run.
+Rules that still hold: the generator (Google) and the two critics (DeepSeek, OpenAI) come from three different families, so no model judges its own family's work; the reference critic comes from a fourth (Anthropic); the evaluated models are never used here.
+
+**Structured output.** Request `response_format: json_schema` through OpenRouter for every model and set `provider.require_parameters: true` so a request is only routed to a host that supports it. Whatever the host does, every reply is validated with Pydantic and retried once on failure (logged). Check in the pilot that Gemini on Flex keeps tool calling and structured output (OpenRouter notes that multi-turn tool calling with Gemini 3.1 Pro needs the reasoning details passed back each turn).
+
+**Data.** The sources are public reports and laws, so sending passages to any of these APIs is fine for licensing, but note that OpenRouter passes prompts to the chosen hosts. Leave OpenRouter's prompt-logging opt-in (1% discount) off, and pin DeepSeek to a host whose data policy you accept.
 
 ### 8.2 The risk of cheap critics, and how the pilot measures it
 
-Cheap critics are the main quality risk of this setup. I have no measurements of DeepSeek or Gemini Flash on Kazakh financial text, and smaller or cheaper models usually do worse on lower-resource languages. Two things can go wrong:
+Cheap critics are the main quality risk of this setup. Nobody has measured DeepSeek V4 Flash or GPT-6 Luna on Kazakh, and the smallest tiers of earlier families did clearly worse in Kazakh than their big siblings (MODEL_RESEARCH.md §2–3). One thing works in their favour: answering a question *with its passage* is much easier than answering from memory (an 8B Kazakh model matched GPT-4o on Kazakh QA once given the gold passage), so blind-solving should hold up better than spotting subtle grammar errors. A 2026 survey of LLM judges in low-resource languages also recommends exactly what this design does: two judges, validated against a human in the target language. Two things can go wrong:
 
 - **Missed flaws** (a wrong key, two defensible answers, bad Kazakh slips through). This is the dangerous one.
 - **False alarms** (good items sent back for revision). This only costs money and attempts.
@@ -664,17 +669,18 @@ Native-speaker review of every item is the safety net for the first problem: a f
 1. **Planted flaws.** Take 10 pilot items the reviewer accepted and make a flawed copy of each: the key swapped to a distractor (code), a distractor rewritten to also be correct, a Kazakh grammar or suffix error, a term used with the wrong meaning (the last three written by Sultan or the reviewer). Run both critics on all 20. Each critic should flag at least 8 of the 10 flawed copies and pass at least 8 of the 10 good ones.
 2. **Blind-solve accuracy** on reviewer-accepted items: at least 90% correct. A critic that can't answer good items can't judge them.
 3. **Agreement with the native reviewer** on the ~20 pilot items: how often a critic's ERROR matches the reviewer's reject or edit, and how often the reviewer rejects an item both critics passed. Target: the critics' pass/revise call matches the reviewer on at least 75% of items.
-4. **Reference check (about $1).** Run one flagship critic (Gemini 3.1 Pro, `gemini-3.1-pro-preview`, $2 / $12) once on the pilot items and compare its verdicts with the cheap critics'.
+4. **Reference check (about $1).** Run one flagship critic from a fourth family (Claude Sonnet 5.5) once on the pilot items and compare its verdicts with the cheap critics'.
+5. **Generator check.** Sultan or the reviewer reads all 20 pilot items for natural Kazakh, correct terms and plausible distractors. The pilot also measures Gemini 3.1 Pro's real reasoning-token use, which is the main cost risk (§10).
 
-If a cheap critic misses the targets, upgrade **only that slot**: DeepSeek V4 Pro → GPT-6.2 Sol, or Gemini 3.8 Flash → Gemini 3.1 Pro. Each upgraded critic adds roughly $15–25 to the full run (§10).
+If a cheap critic misses the targets, upgrade **only that slot**, cheapest first: GPT-6 Luna → Claude Haiku 5.5 (same price, different family, so test it on the same pilot items) or DeepSeek V4.1 Flash → DeepSeek V4 Pro (about +$5 on the full run at DeepSeek's own off-peak price; check its OpenRouter price first). An upgrade that costs money is paid for by cutting concepts (§10), not by going over $20. If a critic still fails, cut concepts rather than ship with a critic that misses flaws.
 
 ### 8.3 Reproducibility
 
-Current reasoning models reject or ignore `temperature` (Claude Opus 5.5 rejects it outright; DeepSeek ignores it in thinking mode), so "temperature 0 for critics" from the plan is not available. Instead: pin exact model IDs in `config.yaml`, log every request and response in `llm_calls.jsonl` keyed by a hash of (model, prompt version, inputs), and replay from that cache on reruns. The cache, not resampling, is what makes a run reproducible.
+Current reasoning models reject or ignore `temperature` (current Claude models reject it outright; DeepSeek ignores it in thinking mode), so "temperature 0 for critics" from the plan is not available. Instead: pin exact model IDs in `config.yaml`, log every request and response in `llm_calls.jsonl` keyed by a hash of (model, prompt version, inputs), and replay from that cache on reruns. The cache, not resampling, is what makes a run reproducible.
 
 ### 8.4 One generator, so report it
 
-With one generator model, every item has the same writer, so the benchmark may suit that model family's style. This is cheaper and simpler than the plan's three-way rotation, and it's a limitation to state in the paper. A cheap middle ground: alternate the generator between Claude Opus 5.5 and GPT-6.2 Sol by concept (`RoleAssignment`, no graph change). Both differ from the critics' families, and it cuts generator cost by about a quarter.
+With one generator model, every item has the same writer, so the benchmark may suit that model family's style (here Google's, which also matters if a Gemini model is ever evaluated on it). This is cheaper and simpler than the plan's three-way rotation, and it's a limitation to state in the paper. Alternating generators by concept (`RoleAssignment`, no graph change) is possible but each second generator must come from a family not used as a critic, and within $20 it isn't planned.
 
 ---
 
@@ -706,7 +712,7 @@ uv run python track_a/run.py  --run pilot-01 --limit 20
 uv run python track_a/postprocess.py --run pilot-01
 ```
 
-New dependencies: `langchain-anthropic`, `langchain-deepseek`, `langchain-google-genai` (plus `langchain-openai` if a GPT model is used) (structured output and tool calling for each vendor through one interface), `pydantic`, `rank-bm25`. `langgraph` is already in `pyproject.toml`. API keys come from environment variables, never from files in the repo.
+New dependencies: `langchain-openai` (pointed at OpenRouter's OpenAI-compatible endpoint, for every model), `pydantic`, `rank-bm25`. `langgraph` is already in `pyproject.toml`. The OpenRouter API key comes from an environment variable (`OPENROUTER_API_KEY`), never from a file in the repo.
 
 **Provenance in every accepted item:** run id, concept id, passage id and SHA-256 of its text, source id, pages, URL and license from `sources.yaml`, the evidence quote, generator and critic model IDs, prompt versions, attempt count, each critic's scores and warnings, the git commit of the pipeline code, and timestamps. Anyone with the sources can rebuild the passage and check the quote.
 
@@ -716,7 +722,7 @@ New dependencies: `langchain-anthropic`, `langchain-deepseek`, `langchain-google
 
 ## 10. Cost estimate
 
-Assumptions, to be replaced by pilot measurements: a Kazakh passage of ~300 words is ~1,200 tokens; the generator's system prompt includes only the style-guide entries for the concept's topic; reasoning tokens are billed as output; an average of 1.8 attempts per concept; 300 concepts in the queue (→ ~200 accepted → 150 after review and balancing).
+Assumptions, to be replaced by pilot measurements: a Kazakh passage of ~300 words is ~1,200 tokens; the generator's system prompt includes only the style-guide entries for the concept's topic and 2–3 Kazakh example questions; reasoning tokens are billed as output; an average of 1.8 attempts per concept; about two thirds of concepts accepted and three quarters of those kept after review and balancing (300 concepts → ~200 accepted → ~150 final).
 
 | Call | Input tokens | Output tokens (incl. reasoning) |
 |---|---|---|
@@ -724,35 +730,38 @@ Assumptions, to be replaced by pilot measurements: a Kazakh passage of ~300 word
 | Generator, per attempt (≤ 4 tool calls) | 12,000, of which ~8,000 cached | 3,000 |
 | Each critic, per attempt (blind solve + review) | 11,000 | 3,500 |
 
-Full run (540 attempts):
+Prices: OpenRouter, §8.1. Plan for **270 concepts** (≈ 486 attempts → ~180 accepted → ~135 final items); 300 fits only without any buffer.
 
-| Part | Model | Cost |
-|---|---|---|
-| Concept mining, 800 passages | DeepSeek Flash, off-peak | ~$1 |
-| Generator | Claude Opus 5.5 | ~$42 |
-| Critic A | DeepSeek V4 Pro, off-peak | ~$8 |
-| Critic B | Gemini 3.8 Flash (2026 price) | ~$12 |
-| Masked-term probe | DeepSeek Flash | < $1 |
-| **Total** | | **~$63** |
+| Part | Model | 270 concepts | 300 concepts |
+|---|---|---|---|
+| Concept mining (~720 / 800 passages) | DeepSeek V4.1 Flash, pinned host | $0.49 | $0.55 |
+| Generator | Gemini 3.1 Pro, Flex | $11.08 | $12.31 |
+| Critic A | DeepSeek V4.1 Flash | $1.46 | $1.63 |
+| Critic B | GPT-6 Luna | $1.39 | $1.54 |
+| Masked-term probe | DeepSeek V4.1 Flash | < $0.1 | < $0.1 |
+| **Full run** | | **$14.42** | **$16.03** |
+| Pilot (20 concepts, 36 attempts) | same models | $1.07 | $1.07 |
+| Pilot reference check (§8.2) | Claude Sonnet 5.5 on 20 items | $1.14 | $1.14 |
+| **Model spend** | | **$16.64** | **$18.24** |
+| **Paid by card, incl. OpenRouter's 5.5% fee** | | **$17.55** | **$19.24** |
 
-Variants:
+$20 by card buys $18.96 of credits, so 270 concepts leaves ~$2.30 of credits as buffer; 300 leaves ~$0.70.
 
-| Setup | Full run | Pilot (20 concepts) |
-|---|---|---|
-| Opus 5.5 generator + DeepSeek V4 Pro + Gemini 3.8 Flash (recommended) | ~$63 | ~$5 |
-| GPT-6.2 Sol or Sonnet 5.5 generator, same critics | ~$42 | ~$3 |
-| Cheapest: GPT-6.2 Sol + DeepSeek V4 Pro + Gemini 3.1 Flash-Lite | ~$34 | ~$3 |
-| Previous design (three flagships, rotation) | ~$140 | ~$10 |
+**The main risk is the generator's reasoning tokens.** A Pro model may think longer than the 3,000 output tokens assumed per attempt. At 4,500, 270 concepts would cost ~$21. So the concept count is set **after** the pilot:
 
-The pilot figure includes the ~$1 reference check in §8.2. The generator is now about two thirds of the cost, and almost all of that is output (reasoning plus the item), so the levers that matter are:
+1. Buy $20 of OpenRouter credits (≈ $18.96). Credits are a hard ceiling: OpenRouter stops serving when they run out.
+2. Run the pilot and read the real cost per concept from `llm_calls.jsonl`.
+3. Set `concepts = floor((credits left − $1.50 buffer) / measured cost per concept)`, at most 300.
+4. `config.yaml` gets `max_spend_usd` = credits left − $1.00; `run.py` sums logged usage and stops cleanly at the cap, between concepts, so the run never dies mid-item when credits run out.
 
-- **Prompt caching** (already counted): the system prompt and style-guide block are identical across calls, and each tool-loop turn re-sends the previous turns, so most generator input is read from cache at 5% of the price. Gemini and DeepSeek cache repeated prefixes automatically.
-- **DeepSeek off-peak** (already counted): run in the evening or at the weekend, Almaty time. At peak prices critic A costs ~$15.
-- **Gemini price rise:** Gemini 3.8 Flash doubles on 1 January 2027 (critic B ~$24). Running before then, or using Flash-Lite, avoids it.
-- **Stop early:** the driver stops filling a topic × subtype cell once it has enough accepted items, so a good acceptance rate shortens the run. Each extra 10 percentage points of first-attempt acceptance saves roughly $5.
+Other levers if the pilot comes in expensive, in order (details in MODEL_RESEARCH.md §6):
+
+- **Thinking level `low`** for the generator's first attempt, `medium` for revisions, if the reviewer sees no quality drop on the pilot.
+- **Conditional critic B.** Run critic A first and call critic B only if A passes (B still never sees A's verdict).
+- **Cache the critics' shared prefix** (system prompt and style-guide block, ~4,000 tokens; not counted above).
+- **Stop early:** the driver stops filling a topic × subtype cell once it has enough accepted items.
+- **Fewer concepts**, then **two attempts instead of three** (saves ~10%, loses some fixable items).
 - **Cap tool calls at 4** and send only the topic's style-guide entries (counted above).
-- **Batch APIs** (50% off) are not worth it here: the loop needs each critique before the next step, and the critics now cost ~$20 in total.
-- **Fewer attempts.** Dropping the cap from 3 to 2 would save ~10%, but it gives up items that the third attempt would fix. I'd keep 3.
 
 ---
 
@@ -784,7 +793,7 @@ Critic issues that reviewers confirm or overrule are also the data for tuning th
 
 1. `schemas.py`, `tools/` and their tests (no LLM). Stage 1 code steps.
 2. Graph with fake LLMs: tests for routing (accept, revise, give up at 3, concept_unusable, validation failure).
-3. Real models, 20-concept pilot (~$5). Measure cost, acceptance rate and attempts; have Sultan or the reviewer look at all 20 items and the gave-ups; run the critic checks in §8.2 and upgrade a critic slot only if it misses the targets.
+3. Real models, 20-concept pilot (~$2.20 with the reference check). Measure cost per concept, tokens, acceptance rate and attempts; have Sultan or the reviewer look at all 20 items and the gave-ups; run the critic checks in §8.2 and upgrade a critic slot only if it misses the targets; set the full run's concept count and spend cap from the measured cost (§10).
 4. Tune prompts; save the final versions to `docs/prompts/track_a/` with version headers.
 5. Full run, postprocess, review sheet.
 
@@ -794,9 +803,9 @@ Critic issues that reviewers confirm or overrule are also the data for tuning th
 
 1. **Which sources Track A may use.** Every document used in an item goes on the training blocklist. Track B already blocklisted Halyk, Otbasy, KazTransOil and ENPF, so reusing those costs the training corpus nothing extra. Adding the Tax Code (a third of all Kazakh text) would remove it from training entirely. *Recommendation:* the four already blocklisted + the NBK monetary policy reports + the ARDFM insurance texts + KASE, and keep the Tax Code, KMG, KEGOC and KDIF for training. Tax topics then come from the NBK/ARDFM texts or are dropped from Track A.
 2. **Target size.** 150 final items (from ~300 concepts, ~200 accepted). *Recommendation:* yes, matching Track B's 150.
-3. **Generator model.** Claude Opus 5.5 (~$63 full run) or GPT-6.2 Sol / Sonnet 5.5 (~$42). *Recommendation:* Opus 5.5, since the generator writes the Kazakh and most of the quality comes from it. Optionally alternate Opus and Sol by concept (style guide §8, rule 4).
-4. **Cheap critics.** DeepSeek V4 Pro and Gemini 3.8 Flash, kept only if they pass the pilot checks in §8.2. *Recommendation:* yes, and run the full run before 1 January 2027 (Gemini Flash price rise) in DeepSeek off-peak hours.
+3. ~~Generator model~~ **Decided 2026-12-10:** Gemini 3.1 Pro on OpenRouter's Flex tier, $20 hard budget, ~270 concepts, final count set after the pilot (§8.1, §10).
+4. ~~Cheap critics~~ **Decided 2026-12-10:** DeepSeek V4.1 Flash (one pinned host) and GPT-6 Luna, kept only if they pass the pilot checks in §8.2; spend cap on.
 5. **Masked-term probe**: warning (recommended) or hard error.
-6. **Language of internal fields** (rationale, issue explanations). *Recommendation:* English, so you and the critics can audit them; they are not part of the released items. The alternative is Kazakh throughout.
+6. **Language of internal fields** (rationale, issue explanations). *Recommendation:* English, so you and the critics can audit them; they are not part of the released items. The alternative is Kazakh throughout. (Already decided: all prompt *instructions* are English for every model, §7.)
 7. **Does `interpret_in_context` stay?** It is the only subtype that puts source text in the item, which needs short cited excerpts from `quote_with_citation` sources. *Recommendation:* keep it, with code-cut excerpts ≤ 60 words.
 8. **Reviewers.** Who reviews, and when. Review is on the critical path (plan §11).
