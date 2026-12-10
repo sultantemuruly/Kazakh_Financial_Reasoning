@@ -1,6 +1,26 @@
 # Track A: which models, for $20 or less
 
-**Status:** research note, 2026-12-10. Feeds §8 (models) and §10 (cost) of [DESIGN.md](DESIGN.md). Prices change often: check the vendor pages again on the day of the full run.
+**Status:** research note, 2026-12-10, with Sultan's decision in §0. Feeds §8 (models) and §10 (cost) of [DESIGN.md](DESIGN.md). Prices change often: check them again on the day of the full run.
+
+## 0. Decision (Sultan, 2026-12-10)
+
+After this research, Sultan chose to buy everything through **OpenRouter**, with a hard budget of **$20, pilot included**:
+
+| Role | Model | OpenRouter price (in / out per 1M) |
+|---|---|---|
+| Generator (writer) | **Gemini 3.1 Pro**, Flex tier, thinking `medium` | $1 / $6 |
+| Critic A (reviewer) | **DeepSeek V4.1 Flash**, one pinned host (DeepInfra) | $0.14 / $0.42 |
+| Critic B (reviewer) | **GPT-6 Luna** | $0.10 / $0.50 |
+| Concept miner | DeepSeek V4.1 Flash, same host | $0.14 / $0.42 |
+| Pilot reference check | Claude Sonnet 5.5 | $2 / $10 |
+
+Expected cost: **~$17.50 by card for ~270 concepts** (~135 final items), or ~$19.20 for 300 concepts with almost no buffer; the final count is set from the pilot's measured cost (DESIGN §10). Also agreed:
+
+- **Every prompt's instructions are in English**, for every model; passages, questions, options and the item outputs stay in Kazakh. The generator gets 2–3 Kazakh example questions and the style guide's preferred terms for the topic.
+- **Local Kazakh models (KazLLM, Sherkala, AlemLLM, Oylan) are not used to build the benchmark**: they are evaluation targets.
+- The hard spend cap and the pilot checks (DESIGN §8.2) stay.
+
+Sections 1–7 below are the research and the options as first proposed (direct vendor prices, Gemini 3.8 Flash as the recommended writer); §4.1 adds the OpenRouter prices the decision is based on. Correction to the first version: ~180 concepts gives ~90 final items, not ~120 (300 concepts → ~150 items).
 
 **Question.** Which current API models handle Kazakh well enough to write (generator) and check (critics) Track A questions, and which combination fits a hard budget of **$20 for everything, pilot included**?
 
@@ -11,7 +31,7 @@
 1. **$20 cannot buy a flagship generator (Opus 5.5, Sonnet 5.5, GPT-6.2 Sol) at the full 300-concept scale.** With the token counts in DESIGN.md §10, the generator alone costs ~$42 on Opus 5.5 and ~$21 on Sonnet 5.5 or Sol.
 2. **Every published Kazakh measurement puts US frontier families (Claude, GPT, Gemini) ahead of Chinese models (DeepSeek, Qwen)**, and puts the smallest tiers ("Lite", "Haiku", "Nano") well below the mid tiers. There are **no published Kazakh scores for any model released in late 2026** (Opus 5.5, GPT-6.x, Gemini 3.8 / 4, DeepSeek V4, Kimi K3, GLM-5, MiniMax M3), so every choice below extrapolates from older siblings, and the pilot has to check it.
 3. **Recommended setup (A, ~$14 all in, ~$6 left as buffer):** generator **Gemini 3.8 Flash**, critic A **DeepSeek V4 Flash**, critic B **GPT-6 Luna** (or Claude Haiku 5.5, whichever does better in the pilot), concept miner **DeepSeek V4 Flash**. It keeps the full 300 concepts, needs the full run **before 31 December 2026** (Gemini 3.8 Flash doubles in price on 1 January), and runs DeepSeek in off-peak hours.
-4. **Fallbacks:** (B) a stronger generator, **Claude Sonnet 5.5**, on a smaller run of ~180 concepts (~$18, about 120 final items instead of 150); (C) **GPT-6.1 Terra** as generator if the run slips into January (~$17, no date risk).
+4. **Fallbacks:** (B) a stronger generator, **Claude Sonnet 5.5**, on a smaller run of ~180 concepts (~$18, about 90 final items instead of 150); (C) **GPT-6.1 Terra** as generator if the run slips into January (~$17, no date risk).
 5. **In the pilot, test both generators (Gemini 3.8 Flash and Sonnet 5.5) on the same 20 concepts** (+$1.40) and let the native reviewer pick. That's the cheapest way to settle the generator question with Kazakh evidence instead of guesses.
 6. The Kazakh-focused models (ISSAI KazLLM, Sherkala, AlemLLM) have **no cheap hosted API**, and they are the models the benchmark will evaluate, so the pipeline must not use them anyway.
 
@@ -73,6 +93,31 @@ Sources: Anthropic model table and the Haiku 5.5 page [12]; OpenAI via CloudZero
 
 DeepSeek peak hours (double price): 01:00–04:00 and 06:00–10:00 UTC on weekdays, i.e. 06:00–09:00 and 11:00–15:00 Almaty time.
 
+### 4.1 OpenRouter prices (checked 2026-12-10)
+
+OpenRouter adds **no markup on tokens**, but charges **5.5% on card credit purchases** ($0.80 minimum; 5% for crypto), so $20 by card buys ~$18.96 of credits [18]. Prompt caching passes through. DeepSeek's off-peak discount does not apply, because OpenRouter serves DeepSeek V4.1 Flash through third-party hosts, priced from $0.05–0.09 to $0.58 input; pin one host so the reviewer stays the same model build for the whole run [19]. Gemini models have a **Flex** service tier at half price (slower, can be queued) [20].
+
+| Model (OpenRouter ID) | Standard in / out | Flex in / out | Cache read |
+|---|---|---|---|
+| Gemini 3.1 Pro (`google/gemini-3.1-pro-preview`) | $2 / $12 | **$1 / $6** | $0.20 (standard) |
+| Gemini 4 Hydrogen (`google/gemini-4-hydrogen`) | $1.50 / $7.50 | $0.75 / $3.75 | $0.075 |
+| Gemini 4 Argon (`google/gemini-4-argon`, flagship) | $4 / $20 | $2 / $10 | n/a |
+| Claude Sonnet 5.5 (`anthropic/claude-sonnet-5.5`) | $2 / $10 | none | $0.10 |
+| DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash`), DeepInfra | $0.14 / $0.42 | $0.112 / $0.336 | $0.0042 |
+| GPT-6 Luna (`openai/gpt-6-luna`) | $0.10 / $0.50 | cheaper Flex tier offered | $0.01 |
+
+Writer comparison with DeepSeek V4.1 Flash and GPT-6 Luna as critics, pilot and card fee included (§5 assumptions):
+
+| Writer | 300 concepts | What fits $20 |
+|---|---|---|
+| **Gemini 3.1 Pro, Flex** (chosen) | ~$19.2 with reference check (~$18.0 without) | 270 concepts with ~$2 buffer |
+| Gemini 3.1 Pro, standard | ~$31.9 | ~160 concepts |
+| Gemini 4 Hydrogen, Flex | ~$13.0 | 300 |
+| Gemini 4 Argon, Flex | ~$28.3 | ~190 |
+| Claude Sonnet 5.5 | ~$29.0 | ~180 |
+
+Kazakh evidence for the Pro tier (no Kazakh scores exist for Gemini 3.1 Pro itself): Gemini 1.5 Pro beat Gemini 1.5 Flash by ~10 points on TUMLU Kazakh (78.4 vs 68.6) [1]; Gemini 3 Pro had the top vendor-reported multilingual scores (MMMLU, INCLUDE, WMT24++) [9]; Gemini 2.5 Pro reached ~80% on KazCulture [6].
+
 **Kazakh-focused models.** ISSAI **KazLLM** (8B, 70B; Llama 3.1 based) and **Sherkala** (8B; Inception/MBZUAI) are open weights under research or non-commercial licences, with no paid API; **AlemLLM** (247B MoE, Astana Hub, Apache 2.0) is open but needs serious GPUs to host; ISSAI **Oylan** is a chat app without a public API [17]. None is cheaper than the API models above once hosting is counted, and KazLLM and Qwen variants are the models the benchmark evaluates (DESIGN §8.1 rule), so none is used in the pipeline.
 
 ---
@@ -85,7 +130,7 @@ Same assumptions as DESIGN §10: per generator attempt 12,000 input tokens (8,00
 |---|---|---|---|---|---|---|---|
 | **A (recommended)** | Gemini 3.8 Flash, $8.0 | DeepSeek V4 Flash, $2.0 | GPT-6 Luna or Claude Haiku 5.5, $1.5 | 300 | $12.3 | $0.8 + $1.1 (Sonnet 5.5) | **~$14.2** |
 | A + generator bake-off | + Sonnet 5.5 on the 20 pilot concepts | | | 300 | $12.3 | +$1.4 | **~$15.6** |
-| **B (stronger writer, smaller)** | Claude Sonnet 5.5, $12.6 | DeepSeek V4 Flash, $1.2 | GPT-6 Luna, $0.9 | 180 | $15.2 | $1.7 + $1.1 (GPT-6.2 Sol) | **~$18.0** |
+| **B (stronger writer, smaller)** | Claude Sonnet 5.5, $12.6 | DeepSeek V4 Flash, $1.2 | GPT-6 Luna, $0.9 | 180 (~90 items) | $15.2 | $1.7 + $1.1 (GPT-6.2 Sol) | **~$18.0** |
 | **C (no date risk)** | GPT-6.1 Terra, $10.5 | DeepSeek V4 Flash, $2.0 | Claude Haiku 5.5, $1.5 | 300 | $14.7 | $1.0 + $1.1 (Sonnet 5.5) | **~$16.9** |
 | Over budget, for reference | | | | | | | |
 | A with DeepSeek V4 Pro as critic A | Gemini 3.8 Flash | DeepSeek V4 Pro, $7.7 | GPT-6 Luna | 300 | $17.9 | $2.3 | ~$20.2 |
@@ -94,7 +139,7 @@ Same assumptions as DESIGN §10: per generator attempt 12,000 input tokens (8,00
 | Opus 5.5 generator, halved | $21.0 | DeepSeek V4 Flash | GPT-6 Luna | 150 | $23.1 | $4.2 | ~$27.3 |
 | Previous design (DESIGN.md before this note) | Opus 5.5 | DeepSeek V4 Pro | Gemini 3.8 Flash | 300 | ~$63 | ~$5 | ~$68 |
 
-Why A over B: A keeps the full queue (~150 final items, matching Track B) and leaves ~$6 of buffer for the unknowns (Kazakh tokenisation, acceptance rate, retries). Among the cheap tiers, Gemini Flash has the best measured Kazakh [3][5]. B buys a stronger writer at the cost of ~30 final items and almost no buffer. The bake-off in the pilot tells you whether the difference in Kazakh writing is worth that.
+Why A over B: A keeps the full queue (~150 final items, matching Track B) and leaves ~$6 of buffer for the unknowns (Kazakh tokenisation, acceptance rate, retries). Among the cheap tiers, Gemini Flash has the best measured Kazakh [3][5]. B buys a stronger writer at the cost of ~60 final items and almost no buffer. The bake-off in the pilot tells you whether the difference in Kazakh writing is worth that.
 
 Families: in A the generator is Google and the critics are DeepSeek and OpenAI (or Anthropic), so no model judges its own family. In B the generator is Anthropic, so critic B must be OpenAI (Luna), not Haiku. The reference check always uses a family not otherwise in the setup.
 
@@ -109,7 +154,7 @@ Levers, in the order I'd pull them (cost changes are for the full run of setup A
 1. **Make critic B conditional.** Run critic A first; call critic B only if critic A passes. The critics stay independent (B never sees A's verdict). Saves roughly a third to a half of critic B. Small saving in A, bigger if a critic is upgraded.
 2. **Cache the critic prompt prefix** (system prompt and style-guide block, ~4,000 tokens, identical for every call). DeepSeek and Gemini cache automatically at 10% or less of the input price; saves ~15% of critic cost.
 3. **Upgrade the weaker critic** if it misses the §8.2 targets: DeepSeek V4 Flash → DeepSeek V4 Pro (+$5.6, total ~$20 with lever 1 and 2 and without the reference check).
-4. **Fewer concepts.** 300 → 240 concepts saves ~20% of everything (~$2.5 in A, ~$3 in B) and gives ~120 final items. The plan originally had ~100 items per track.
+4. **Fewer concepts.** 300 → 240 concepts saves ~20% of everything (~$2.5 in A, ~$3 in B) and gives ~120 final items (×0.5 rule: concepts → final items). The plan originally had ~100 items per track.
 5. **Two attempts instead of three.** Saves ~10%; loses the items the third attempt would fix.
 6. **Lower generator effort** (shorter reasoning). Only if the pilot shows output tokens, not input, dominate and quality holds.
 7. **Batch APIs (50% off)** for Gemini, OpenAI and Anthropic, by running the graph in waves (all first attempts, then all critiques, then all revisions). This halves those costs and could fit Sonnet 5.5 at full scale, but each wave can take up to 24 hours and the driver gets more complex. Not worth it for setup A; worth considering only if B wins the bake-off and 150 items matter.
@@ -146,3 +191,6 @@ Whatever the setup, set a hard spend cap in `config.yaml` (`max_spend_usd: 18`):
 15. Morph, DeepSeek API pricing Dec 2026. https://www.morphllm.com/deepseek-api
 16. Morph, LLM API providers and pricing Dec 2026. https://www.morphllm.com/llm-api
 17. Raem.kz, Қазақша нейрожелілер: KazLLM, AlemLLM, Oylan және Sherkala. https://raem.kz/kz/qazaqsha-neirozheliler/ ; The Astana Times on OpenAI and Qazaq Tili, Sept 2026. https://astanatimes.com/2026/09/chatgpts-kazakh-language-push-shows-why-ai-must-go-beyond-english/
+18. OpenRouter, Simplifying our platform fee (updated 11 June 2026). https://openrouter.ai/blog/announcements/simplifying-our-platform-fee/ ; OpenRouter FAQ. https://openrouter.ai/docs/faq
+19. OpenRouter, DeepSeek V4.1 Flash providers. https://openrouter.ai/deepseek/deepseek-v4.1-flash ; GPT-6 Luna. https://openrouter.ai/models/openai/gpt-6-luna ; Claude Sonnet 5.5. https://openrouter.ai/anthropic/claude-sonnet-5.5
+20. OpenRouter, Gemini 3.1 Pro Preview. https://openrouter.ai/google/gemini-3.1-pro-preview ; Gemini 4 Hydrogen. https://openrouter.ai/models/google/gemini-4-hydrogen ; Gemini 4 Argon. https://openrouter.ai/google/gemini-4-argon
