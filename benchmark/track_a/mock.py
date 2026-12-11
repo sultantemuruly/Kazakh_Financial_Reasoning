@@ -36,12 +36,14 @@ def _draft(concept: dict, passage_text: str, bad_quote: bool) -> dict:
         sents = split_sentences(passage_text)
         ok = [i for i, s in enumerate(sents) if len(WORD.findall(s)) <= 60]
         span = {"start": ok[0], "end": ok[0]} if ok else {"start": 0, "end": 0}
+    # term_implication options state two effects, comma-separated (tools/checks.py)
+    tail = ", пайда өзгермейді" if concept["subtype"] == "term_implication" else ""
     return {
         "concept_id": concept["concept_id"],
         "subtype": concept["subtype"],
         "question_kk": f"«{concept['term_kk']}» ұғымы нені білдіреді?",
-        "correct_option_kk": f"{ORDINALS[0]} қаржылық түсіндірме",
-        "distractors": [{"text_kk": f"{o} қаржылық түсіндірме", "why_wrong": "mock distractor"} for o in ORDINALS[1:]],
+        "correct_option_kk": f"{ORDINALS[0]} қаржылық түсіндірме{tail}",
+        "distractors": [{"text_kk": f"{o} қаржылық түсіндірме{tail}", "why_wrong": "mock distractor"} for o in ORDINALS[1:]],
         "key_terms_kk": [concept["term_kk"]],
         "evidence_quote": "ойдан шығарылған дәйексөз" if bad_quote else concept["evidence_quote"],
         "excerpt_span": span,

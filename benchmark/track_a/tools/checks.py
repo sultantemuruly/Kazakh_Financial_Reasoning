@@ -85,11 +85,11 @@ def _same(a: str, b: str) -> bool:
     return min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a))
 
 
-def leaked_words(draft: MCQDraft) -> list[str]:
-    """Distinctive question words (>= 5 letters, not stopwords) repeated by the correct option
-    and by no distractor."""
+def leaked_words(draft: MCQDraft, source: str | None = None) -> list[str]:
+    """Distinctive words of `source` (the question by default; >= 5 letters, not stopwords)
+    repeated by the correct option and by no distractor."""
     stop = {term_stem(s) for s in STOPWORDS}
-    q = {w for w in _stems(draft.question_kk) if len(w) >= 5 and w not in stop}
+    q = {w for w in _stems(draft.question_kk if source is None else source) if len(w) >= 5 and w not in stop}
     correct = _stems(draft.correct_option_kk)
     others = set().union(*(_stems(d.text_kk) for d in draft.distractors))
     return sorted(
@@ -118,11 +118,11 @@ def run_checks(draft: MCQDraft, passage: dict, term_kk: str, style_guide: str) -
     if absolute:
         errors.append(f"an option uses absolute or extreme wording ({', '.join(absolute)}); reviewers read it as a giveaway")
     if draft.subtype == "term_implication":
-        short = [o for o in options if len(WORD.findall(o)) < MIN_IMPLICATION_WORDS]
+        short = [o for o in options if len(WORD.findall(o)) < MIN_IMPLICATION_WORDS or "," not in o]
         if short:
             errors.append(
-                f"term_implication options must state the effect on two related quantities "
-                f"(e.g. «ROE төмендейді, ROA өзгермейді»), not a single word: {' | '.join(short)}"
+                f"term_implication options must state the effect on two related quantities, as two "
+                f"comma-separated parts (e.g. «ROE төмендейді, ROA өзгермейді»), not a single word: {' | '.join(short)}"
             )
 
     for t in kazakh_text:
@@ -142,14 +142,23 @@ def run_checks(draft: MCQDraft, passage: dict, term_kk: str, style_guide: str) -
 
     if draft.subtype == "interpret_in_context":
         ex = excerpt_text(draft, passage["text"])
+        # No excerpt is allowed: the question then sets out a scenario that uses the term.
         if draft.excerpt_span is None:
-            errors.append("interpret_in_context needs excerpt_span")
+            pass
         elif ex is None:
             errors.append("excerpt_span is outside the passage's sentence list")
         elif len(WORD.findall(ex)) > MAX_EXCERPT_WORDS:
             errors.append(f"excerpt is over {MAX_EXCERPT_WORDS} words")
-        elif ex and LATIN_IN_CYRILLIC.search(ex):
-            warnings.append("the cited excerpt contains a Latin letter inside a Kazakh word (source text)")
+        else:
+            if LATIN_IN_CYRILLIC.search(ex):
+                warnings.append("the cited excerpt contains a Latin letter inside a Kazakh word (source text)")
+            term_stems = _stems(term_kk)
+            ex_leak = [w for w in leaked_words(draft, ex) if not any(_same(w, t) for t in term_stems)]
+            if ex_leak:
+                errors.append(
+                    f"only the correct option repeats excerpt word(s): {', '.join(ex_leak)}; the excerpt "
+                    f"must not state the key (drop the excerpt or use a scenario)"
+                )
     elif draft.excerpt_span is not None:
         warnings.append(f"excerpt_span ignored for subtype {draft.subtype}")
 

@@ -134,7 +134,7 @@ def test_coverage(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "version", ["mine_v1", "mine_v2", "gen_v1", "gen_v2", "critic_blind_v1", "critic_review_v1", "critic_review_v2", "critic_review_v3", "critic_review_v4"]
+    "version", ["mine_v1", "mine_v2", "gen_v1", "gen_v2", "gen_v3", "critic_blind_v1", "critic_review_v1", "critic_review_v2", "critic_review_v3", "critic_review_v4"]
 )
 def test_prompts_load(version):
     parts = load_prompt(str(BENCH / "../docs/prompts/track_a"), version)

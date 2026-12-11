@@ -58,6 +58,18 @@ def test_short_queue_is_balanced_across_subtypes(seed):
     assert len(st) == 4 and max(st.values()) == 2
 
 
+def test_queue_follows_subtype_weights():
+    subtypes = ["pick_instrument", "interpret_in_context", "term_implication", "near_synonyms"]
+    weights = {"near_synonyms": 0.4, "pick_instrument": 0.25, "interpret_in_context": 0.2, "term_implication": 0.15}
+    rows = [cand(f"s{t}.kk.p{i:05d}", 1, f"термин{t}{chr(1072 + i)}", topic=topic, source=f"s{t}")
+            for t, topic in enumerate(["banking", "pensions", "capital_markets", "mortgages", "insurance", "tax"])
+            for i in range(10)]
+    st = Counter(c.subtype for c in mine.build_concept_queue(rows, 20, subtypes, 1.0, 3, weights))
+    assert st == {"near_synonyms": 8, "pick_instrument": 5, "interpret_in_context": 4, "term_implication": 3}
+    st = Counter(c.subtype for c in mine.build_concept_queue(rows, 20, subtypes, 1.0, 3, {"near_synonyms": 1}))
+    assert set(st) == {"near_synonyms"}
+
+
 def test_queue_respects_suitable_subtypes():
     rows = [cand(f"h.kk.p{i}", 1, f"сөз{chr(1072 + i)}", subtypes=["near_synonyms"]) for i in range(5)]
     q = mine.build_concept_queue(rows, 5, ["pick_instrument", "near_synonyms"], 1.0, 1)

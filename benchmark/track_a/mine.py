@@ -108,10 +108,18 @@ def best_per_stem(rows: list[dict]) -> list[dict]:
     return best
 
 
-def build_concept_queue(rows: list[dict], n: int, subtypes: list[str], max_source_share: float, seed: int) -> list[Concept]:
+def build_concept_queue(
+    rows: list[dict], n: int, subtypes: list[str], max_source_share: float, seed: int,
+    weights: dict[str, float] | None = None,
+) -> list[Concept]:
     """Fill a topic x subtype grid round-robin with a fixed seed, no source above the share cap.
-    Each pick tries the subtypes used least so far in the whole queue first (then the topic's
-    rotation order), so even a short queue is balanced across subtypes."""
+    Each pick tries first the subtypes furthest below their target share of the whole queue
+    (`weights`, equal if None; then the topic's rotation order), so even a short queue follows
+    the target mix."""
+    w = {st: float((weights or {}).get(st, 1.0 if weights is None else 0.0)) for st in subtypes}
+    if any(v < 0 for v in w.values()) or not any(w.values()):
+        raise ValueError(f"subtype weights must be >= 0 and not all zero: {w}")
+    subtypes = [st for st in subtypes if w[st] > 0]
     kept = best_per_stem([r for r in rows if not r.get("drop_reason") and not r.get("error")])
     rng = random.Random(seed)
     pools: dict[str, list[dict]] = {}
@@ -130,7 +138,8 @@ def build_concept_queue(rows: list[dict], n: int, subtypes: list[str], max_sourc
             if len(queue) >= n:
                 break
             chosen = None
-            order = sorted(range(len(subtypes)), key=lambda k: (used[subtypes[(pointer[t] + k) % len(subtypes)]], k))
+            order = sorted(range(len(subtypes)), key=lambda k: (
+                (used[subtypes[(pointer[t] + k) % len(subtypes)]] + 1) / w[subtypes[(pointer[t] + k) % len(subtypes)]], k))
             for k in order:
                 st = subtypes[(pointer[t] + k) % len(subtypes)]
                 for r in pools[t]:
@@ -201,7 +210,8 @@ def main(argv=None) -> int:
     (rt.run_dir / "mined_candidates.jsonl").write_text(
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in mined), encoding="utf-8"
     )
-    queue = build_concept_queue(mined, a.concepts, cfg["subtypes"], cfg["mining"]["max_source_share"], cfg["seed"])
+    queue = build_concept_queue(mined, a.concepts, cfg["subtypes"], cfg["mining"]["max_source_share"], cfg["seed"],
+                                cfg.get("subtype_weights"))
     (rt.run_dir / "concept_queue.jsonl").write_text(
         "".join(json.dumps(c.model_dump(), ensure_ascii=False) + "\n" for c in queue), encoding="utf-8"
     )

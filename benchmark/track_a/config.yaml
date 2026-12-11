@@ -55,6 +55,10 @@ mining:
     - "комитет"
 
 subtypes: [pick_instrument, interpret_in_context, term_implication, near_synonyms]
+# Target share of each subtype in the concept queue (mine.py). In the blind GPT-6 labelling of
+# pilot-01 (2026-12-11), near_synonyms passed 4/4, pick_instrument 1/2, interpret_in_context 0/6
+# and term_implication 0/4, so near_synonyms is the main subtype.
+subtype_weights: {near_synonyms: 0.4, pick_instrument: 0.25, interpret_in_context: 0.2, term_implication: 0.15}
 
 # Style guide §2 subsections given to the writer, per topic.
 topic_terms:
@@ -69,7 +73,7 @@ topic_terms:
 
 prompts:
   mine: mine_v2
-  gen: gen_v2
+  gen: gen_v3
   critic_blind: critic_blind_v1
   critic_review: critic_review_v4
   # The reference critic uses the same rules as the pipeline critics (style guide §8, Track A

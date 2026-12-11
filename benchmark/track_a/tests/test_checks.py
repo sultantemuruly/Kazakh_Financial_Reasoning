@@ -67,6 +67,8 @@ def test_term_implication_needs_two_quantity_options():
                     "Өтімділік өседі, рентабельділік төмендейді", "Өтімділік те, рентабельділік те төмендейді",
                     "Өтімділік өзгермейді, рентабельділік өседі")])
     assert not any("single word" in e for e in errs(full)[0])
+    one_effect = full.model_copy(update={"correct_option_kk": "Өтімділік коэффициенті айтарлықтай төмендейді"})
+    assert any("single word" in e for e in errs(one_effect)[0])
 
 
 def test_latin_regex_matches_track_b():
@@ -110,7 +112,7 @@ def test_excerpt_checks():
     d = good(subtype="interpret_in_context", excerpt_span={"start": 0, "end": 1})
     assert errs(d)[0] == []
     assert checks.excerpt_text(d, PASSAGE["text"]) == S[0] + " " + S[1]
-    assert any("needs excerpt_span" in x for x in errs(good(subtype="interpret_in_context"))[0])
+    assert errs(good(subtype="interpret_in_context"))[0] == []  # no excerpt: a scenario question
     assert any("outside" in x for x in errs(good(subtype="interpret_in_context", excerpt_span={"start": 5, "end": 99}))[0])
     long_p = {"passage_id": "p", "text": " ".join(["Өтімділік маңызды көрсеткіш болып саналады"] * 20) + "."}
     e, _ = checks.run_checks(good(subtype="interpret_in_context", excerpt_span={"start": 0, "end": 0},
@@ -119,6 +121,13 @@ def test_excerpt_checks():
     assert any("over 60 words" in x for x in e)
     _, w = errs(good(excerpt_span={"start": 0, "end": 0}))
     assert any("ignored" in x for x in w)
+    # S[1] says the ratio is current assets over current liabilities: a key that restates it leaks.
+    leak = good(subtype="interpret_in_context", excerpt_span={"start": 1, "end": 1},
+                question_kk="Үзіндідегі «өтімділік коэффициенті» нені білдіреді?",
+                correct_option_kk="Ағымдағы активтердің міндеттемелерге қатынасы",
+                distractors=[{"text_kk": t, "why_wrong": "x"} for t in (
+                    "Таза пайданың капиталға қатынасы", "Несиенің депозитке қатынасы", "Табыстың шығынға қатынасы")])
+    assert any("repeats excerpt word" in x for x in errs(leak)[0])
 
 
 def test_warnings():
