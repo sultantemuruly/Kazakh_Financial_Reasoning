@@ -192,12 +192,12 @@ Hard budget: **$20 by card, pilot included**, all through **OpenRouter** (one ke
 | Role | Model (OpenRouter ID) | $ per 1M in / out |
 |---|---|---|
 | Generator | Gemini 3.1 Pro, **Flex** tier (`google/gemini-3.1-pro-preview`, `service_tier: "flex"`), thinking `medium` | 1 / 6 |
-| Critic A | DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash`), thinking, one pinned host (DeepInfra, `allow_fallbacks: false`) | 0.14 / 0.42 |
+| Critic A | Claude Haiku 5.5 (`anthropic/claude-haiku-5.5`), thinking capped at 4,000 tokens. Changed 2026-12-12 after the pilot: DeepSeek V4.1 Flash (pinned to DeepInfra) passed 30 of 32 reviews while the reference critic passed 3 of 16 items | 0.10 / 0.50 |
 | Critic B | GPT-6 Luna (`openai/gpt-6-luna`) | 0.10 / 0.50 |
 | Concept miner, masked-term probe | DeepSeek V4.1 Flash, same host | 0.14 / 0.42 |
 | Pilot reference critic | Claude Sonnet 5.5 (`anthropic/claude-sonnet-5.5`) | 2 / 10 |
 
-- The writer and the critics come from three different families. The evaluated models (KazLLM, Sherkala, AlemLLM, Qwen variants) are never used to build the benchmark.
+- The writer and the critics come from three different families. Critic A and the reference critic are both Anthropic models, so the reference critic is less independent of critic A than it was in `pilot-01`; read their agreement with that in mind. The evaluated models (KazLLM, Sherkala, AlemLLM, Qwen variants) are never used to build the benchmark.
 - **Every prompt's instructions are in English**; all Kazakh content stays in Kazakh. The generator also gets 2–3 Kazakh example questions and the style guide's preferred terms for the topic.
 - Structured output: `response_format: json_schema` with `provider.require_parameters: true`. Every reply is validated with Pydantic and retried once on failure.
 - Flex failures are retried on Flex and never fall back to the standard tier (2× price). If Flex is unusable, the fallback writer is Gemini 4 Hydrogen on Flex.

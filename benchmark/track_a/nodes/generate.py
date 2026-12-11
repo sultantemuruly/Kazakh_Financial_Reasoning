@@ -179,6 +179,7 @@ def first_user_message(rt: Runtime, concept: Concept, passage: dict) -> dict:
         text=passage["text"],
         numbered_sentences="\n".join(f"[{i}] {s}" for i, s in enumerate(sents)),
         evidence_quote=concept.evidence_quote,
+        confusable_terms=", ".join(f"«{t}»" for t in concept.confusable_terms_kk) or "(none given)",  # gen_v2+
     )
     return {"role": "user", "content": text}
 

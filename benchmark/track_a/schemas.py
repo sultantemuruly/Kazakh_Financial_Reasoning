@@ -46,6 +46,9 @@ class ConceptCandidate(Strict):
     term_kk: str
     concept_en: str
     evidence_quote: str = Field(description="Verbatim from the passage, at most 60 words.")
+    confusable_terms_kk: list[str] = Field(
+        default_factory=list, description="2-4 related Kazakh finance terms a learner could confuse with this one."
+    )
     suitable_subtypes: list[Subtype]
     why_testable: str
     is_company_specific: bool
@@ -72,6 +75,7 @@ class Concept(Strict):
     topic: Topic
     subtype: Subtype
     evidence_quote: str
+    confusable_terms_kk: list[str] = Field(default_factory=list)  # from mine_v2 on; empty for older queues
 
 
 # ---------------------------------------------------------------- writer

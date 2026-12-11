@@ -63,6 +63,40 @@ def test_check_candidate():
     assert mine.check_candidate(ok.model_copy(update={"term_kk": "фьючерс"}), p, 60) == "term not in passage"
 
 
+def test_check_candidate_v2_rules():
+    p = {"text": " ".join([S[0], S[1]])}
+    ok = ConceptCandidate(term_kk="өтімділігі", concept_en="liquidity", evidence_quote=S[0],
+                          confusable_terms_kk=["төлем қабілеттілігі", "рентабельділік"],
+                          suitable_subtypes=["near_synonyms"], why_testable="x", is_company_specific=False)
+    assert mine.check_candidate(ok, p, 60, ["кодекс"], 2) is None
+    assert mine.check_candidate(ok, p, 60, ["^өтімді"], 2) == "rejected term pattern: ^өтімді"
+    one = ok.model_copy(update={"confusable_terms_kk": ["рентабельділік", " "]})
+    assert mine.check_candidate(one, p, 60, [], 2) == "fewer than 2 confusable terms"
+    assert mine.check_candidate(one, p, 60) is None  # v1 behaviour when the config sets no minimum
+
+
+def test_writer_message_lists_confusable_terms(make_rt):
+    from mock import MockScript
+    from nodes.generate import first_user_message
+    from ta_helpers import concept
+
+    rt = make_rt(MockScript())
+    c = concept().model_copy(update={"confusable_terms_kk": ["төлем қабілеттілігі", "рентабельділік"]})
+    p = rt.index.get_passage(c.passage_id)
+    assert "«төлем қабілеттілігі», «рентабельділік»" in first_user_message(rt, c, p)["content"]
+    assert "(none given)" in first_user_message(rt, concept(), p)["content"]
+
+
+def test_reference_critic_keeps_v1_review_prompt(make_rt):
+    from mock import MockScript
+    from nodes.critic import review_system
+
+    rt = make_rt(MockScript())
+    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v2"
+    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v1"
+    assert "Common-sense test" in review_system(rt) and "Common-sense test" not in review_system(rt, "reference_review")
+
+
 def test_sample_is_seeded():
     ps = [{"passage_id": f"p{i:03d}", "topic": "banking" if i % 2 else "tax"} for i in range(50)]
     a = mine.sample_passages(ps, 5, 1)

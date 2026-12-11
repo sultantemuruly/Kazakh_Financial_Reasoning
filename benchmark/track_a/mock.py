@@ -40,8 +40,8 @@ def _draft(concept: dict, passage_text: str, bad_quote: bool) -> dict:
         "concept_id": concept["concept_id"],
         "subtype": concept["subtype"],
         "question_kk": f"«{concept['term_kk']}» ұғымы нені білдіреді?",
-        "correct_option_kk": f"{ORDINALS[0]} түсіндірме",
-        "distractors": [{"text_kk": f"{o} түсіндірме", "why_wrong": "mock distractor"} for o in ORDINALS[1:]],
+        "correct_option_kk": f"{ORDINALS[0]} қаржылық түсіндірме",
+        "distractors": [{"text_kk": f"{o} қаржылық түсіндірме", "why_wrong": "mock distractor"} for o in ORDINALS[1:]],
         "key_terms_kk": [concept["term_kk"]],
         "evidence_quote": "ойдан шығарылған дәйексөз" if bad_quote else concept["evidence_quote"],
         "excerpt_span": span,
@@ -70,6 +70,7 @@ def miner_output(text: str) -> dict:
     terms = sorted(dict.fromkeys(cyr), key=lambda w: (-len(w), w))[:2]
     return {"candidates": [
         {"term_kk": t, "concept_en": "mock concept", "evidence_quote": quote,
+         "confusable_terms_kk": ["таза пайда", "түсім"],
          "suitable_subtypes": ["pick_instrument", "interpret_in_context", "term_implication", "near_synonyms"],
          "why_testable": "mock", "is_company_specific": False}
         for t in terms

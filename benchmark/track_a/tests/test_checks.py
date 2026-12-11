@@ -45,6 +45,30 @@ def test_good_draft_passes():
     assert e == [] and w == []
 
 
+@pytest.mark.parametrize("bad", ["Тек басшылар үшін", "Жойылады", "Нөлге тең болады", "Барлығы өседі"])
+def test_absolute_wording_is_an_error(bad):
+    d = good(distractors=[{"text_kk": bad, "why_wrong": "x"}, {"text_kk": "Кірістілік", "why_wrong": "x"},
+                          {"text_kk": "Капиталдандыру", "why_wrong": "x"}])
+    assert any("absolute" in e for e in errs(d)[0])
+
+
+def test_absolute_regex_ignores_longer_words():
+    assert not checks.ABSOLUTE.search("Тексеру нәтижесі және барлау")
+
+
+def test_term_implication_needs_two_quantity_options():
+    q = "Банктің өтімділік қоры азайса, өтімділік коэффициенті мен рентабельділік қалай өзгереді?"
+    one_word = good(subtype="term_implication", question_kk=q, correct_option_kk="Төмендейді",
+                    distractors=[{"text_kk": t, "why_wrong": "x"} for t in ("Өседі", "Өзгермейді", "Екі есе өседі")])
+    assert any("single word" in e for e in errs(one_word)[0])
+    full = good(subtype="term_implication", question_kk=q,
+                correct_option_kk="Өтімділік төмендейді, рентабельділік өседі",
+                distractors=[{"text_kk": t, "why_wrong": "x"} for t in (
+                    "Өтімділік өседі, рентабельділік төмендейді", "Өтімділік те, рентабельділік те төмендейді",
+                    "Өтімділік өзгермейді, рентабельділік өседі")])
+    assert not any("single word" in e for e in errs(full)[0])
+
+
 def test_latin_regex_matches_track_b():
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "track_b"))
     import checks as track_b_checks  # track_b/checks.py

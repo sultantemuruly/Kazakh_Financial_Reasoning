@@ -26,22 +26,23 @@ def blind_messages(rt: Runtime, item: RenderedItem, passage: dict) -> list[dict]
     return [{"role": "system", "content": p["system"]}, {"role": "user", "content": user}]
 
 
-def review_system(rt: Runtime) -> str:
+def review_system(rt: Runtime, prompt: str = "critic_review") -> str:
     sg = rt.style_guide
     return fill(
-        rt.prompt("critic_review")["system"],
+        rt.prompt(prompt)["system"],
         style_guide_section_8_track_a_critic_block=terms.named_section(sg, "Track A critic prompt block"),
         style_guide_section_2_terms=terms.prompt_section(sg, "2"),
     )
 
 
 def review_messages(
-    rt: Runtime, item: RenderedItem, passage: dict, subtype: str, rationale: str, blind: BlindAnswer
+    rt: Runtime, item: RenderedItem, passage: dict, subtype: str, rationale: str, blind: BlindAnswer,
+    prompt: str = "critic_review",
 ) -> list[dict]:
     en = get_en_reference(passage, rt.alignment, rt.en_sections)
     notes = "\n".join(f"{k}: {v}" for k, v in sorted(item.distractor_notes.items()))
     user = fill(
-        rt.prompt("critic_review")["user"],
+        rt.prompt(prompt)["user"],
         text=passage["text"],
         en_text=truncate(en, rt.cfg["tool_result_chars"]) if en else "none",
         subtype=subtype,
@@ -54,13 +55,15 @@ def review_messages(
         blind_answer=blind.answer,
         blind_reason=blind.reason,
     )
-    return [{"role": "system", "content": review_system(rt)}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": review_system(rt, prompt)}, {"role": "user", "content": user}]
 
 
 def critique_item(
     rt: Runtime, role: str, item: RenderedItem, passage: dict, subtype: str, rationale: str,
-    concept_id: str, attempt: int, node_prefix: str | None = None,
+    concept_id: str, attempt: int, node_prefix: str | None = None, review_prompt: str = "critic_review",
 ) -> CritiqueVerdict:
+    """Blind answer, then review. `review_prompt` names a config `prompts` entry (the pilot
+    reference critic uses `reference_review` when the config sets one)."""
     prefix = node_prefix or role
     extra = {"answer": item.answer, "concept_id": concept_id}
     blind = rt.client.structured(
@@ -69,9 +72,9 @@ def critique_item(
                  prompt_version=rt.prompt_version("critic_blind"), extra=extra),
     )
     review = rt.client.structured(
-        role, review_messages(rt, item, passage, subtype, rationale, blind), CritiqueOutput,
+        role, review_messages(rt, item, passage, subtype, rationale, blind, review_prompt), CritiqueOutput,
         CallMeta(node=f"{prefix}_review", concept_id=concept_id, attempt=attempt,
-                 prompt_version=rt.prompt_version("critic_review"), extra=extra),
+                 prompt_version=rt.prompt_version(review_prompt), extra=extra),
     )
     return CritiqueVerdict(
         **review.model_dump(), critic=role, model_id=rt.cfg["models"][role]["id"], attempt=attempt, blind=blind

@@ -40,6 +40,19 @@ mining:
   max_candidates: 3
   max_quote_words: 60
   max_source_share: 0.20     # no source above 20% of the queue
+  min_confusable_terms: 2    # mine_v2: drop a candidate with fewer confusable terms
+  # Terms that only make trivia items (pilot-01: «лицензия», document titles, ethics code).
+  # Regexes, matched case-insensitively against term_kk.
+  reject_term_patterns:
+    - "^лицензия"
+    - "кодекс"
+    - "әдістеме"
+    - "саясат"
+    - "ереже"
+    - "стандарт"
+    - "ISO"
+    - "этика"
+    - "комитет"
 
 subtypes: [pick_instrument, interpret_in_context, term_implication, near_synonyms]
 
@@ -55,10 +68,13 @@ topic_terms:
   tax: ["2.5", "2.1"]
 
 prompts:
-  mine: mine_v1
-  gen: gen_v1
+  mine: mine_v2
+  gen: gen_v2
   critic_blind: critic_blind_v1
-  critic_review: critic_review_v1
+  critic_review: critic_review_v2
+  # The pilot reference critic keeps the v1 review prompt, so its pass rate stays comparable
+  # across pilots (pilot-01 used v1).
+  reference_review: critic_review_v1
 
 # All models go through OpenRouter with the openai SDK. `extra_body` is sent as-is.
 # Prices are $ per 1M tokens (standard OpenRouter list prices checked 2026-12-11), used only
@@ -74,13 +90,14 @@ models:
       provider: {data_collection: deny}
     price: {in: 1.0, cached_in: 0.1, out: 6.0}
   critic_a:
-    id: deepseek/deepseek-v4.1-flash
+    # pilot-01 used deepseek/deepseek-v4.1-flash here: it passed 30 of 32 reviews, while the
+    # reference critic passed 3 of 16 items. DESIGN §7 fallback: Claude Haiku 5.5.
+    id: anthropic/claude-haiku-5.5
     max_tokens: 12000
     extra_body:
-      # thinking on, capped: uncapped it sometimes spent all 12k tokens and returned no JSON
-      reasoning: {max_tokens: 6000}
-      provider: {order: [deepinfra/fp8], allow_fallbacks: false, require_parameters: true, data_collection: deny}
-    price: {in: 0.14, cached_in: 0.14, out: 0.42}
+      reasoning: {max_tokens: 4000}
+      provider: {require_parameters: true, data_collection: deny}
+    price: {in: 0.10, cached_in: 0.01, out: 0.50}
   critic_b:
     id: openai/gpt-6-luna
     max_tokens: 12000

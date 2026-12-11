@@ -20,6 +20,10 @@ ALL_NONE = re.compile(
     r"жоғарыда(ғы|ғылар)|барлығы дұрыс|бәрі дұрыс|барлық жауап|ешқайсысы|ешбірі дұрыс емес|дұрыс жауап жоқ",
     re.I,
 )
+# Absolute or extreme words that mark an option as wrong (gen_v2 distractor rules; the pilot's
+# reference critic flagged «тек», «барлық», «жойылады», «нөлге тең» as giveaways).
+ABSOLUTE = re.compile(r"(?<!\w)(тек|барлы[қғ]\w*|ешқашан|әрқашан|мүлдем|жойыл\w*|нөлге)(?!\w)", re.I)
+MIN_IMPLICATION_WORDS = 3  # term_implication options state effects on two quantities, never one word
 # Track A question ending: a question mark, or a polite imperative (style guide §3.6:
 # «… есептеңіз.», «… анықтаңыз.», «… табыңыз.», «… көрсетіңіз.»).
 GOOD_ENDING = re.compile(r"(\?|[а-яәғқңөұүһі]+(ңыз|ңіз)\.)$", re.I)
@@ -110,6 +114,16 @@ def run_checks(draft: MCQDraft, passage: dict, term_kk: str, style_guide: str) -
         errors.append("options are not four distinct non-empty texts")
     if any(ALL_NONE.search(o) for o in options):
         errors.append("an option is 'all of the above' / 'none of the above'")
+    absolute = sorted({m.group(1).lower() for o in options for m in ABSOLUTE.finditer(o)})
+    if absolute:
+        errors.append(f"an option uses absolute or extreme wording ({', '.join(absolute)}); reviewers read it as a giveaway")
+    if draft.subtype == "term_implication":
+        short = [o for o in options if len(WORD.findall(o)) < MIN_IMPLICATION_WORDS]
+        if short:
+            errors.append(
+                f"term_implication options must state the effect on two related quantities "
+                f"(e.g. «ROE төмендейді, ROA өзгермейді»), not a single word: {' | '.join(short)}"
+            )
 
     for t in kazakh_text:
         m = LATIN_IN_CYRILLIC.search(t)

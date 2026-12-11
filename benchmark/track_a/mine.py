@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -48,12 +49,21 @@ def miner_messages(rt: Runtime, p: dict) -> list[dict]:
     return [{"role": "system", "content": pr["system"]}, {"role": "user", "content": user}]
 
 
-def check_candidate(c: ConceptCandidate, passage: dict, max_quote_words: int) -> str | None:
-    """Reason to drop a candidate, or None to keep it."""
+def check_candidate(
+    c: ConceptCandidate, passage: dict, max_quote_words: int,
+    reject_terms: list[str] | None = None, min_confusables: int = 0,
+) -> str | None:
+    """Reason to drop a candidate, or None to keep it. `reject_terms` are regexes matched
+    against the term (config mining.reject_term_patterns)."""
     if not c.term_kk.strip():
         return "empty term"
     if c.is_company_specific:
         return "company specific"
+    for pat in reject_terms or []:
+        if re.search(pat, c.term_kk, re.I):
+            return f"rejected term pattern: {pat}"
+    if len([t for t in c.confusable_terms_kk if t.strip()]) < min_confusables:
+        return f"fewer than {min_confusables} confusable terms"
     if not quote_in_passage(c.evidence_quote, passage["text"]):
         return "quote not in passage"
     if len(WORD.findall(c.evidence_quote)) > max_quote_words:
@@ -72,11 +82,14 @@ def mine_passage(rt: Runtime, p: dict) -> list[dict]:
         out = rt.client.structured("miner", miner_messages(rt, p), MinerOutput, meta)
     except OutputValidationError as e:
         return [{"passage_id": p["passage_id"], "error": str(e)[:500]}]
-    rows = []
+    rows, m = [], rt.cfg["mining"]
     for i, c in enumerate(out.candidates, start=1):
         rows.append({
             "passage_id": p["passage_id"], "source_id": p["source_id"], "topic": p["topic"], "index": i,
-            "candidate": c.model_dump(), "drop_reason": check_candidate(c, p, rt.cfg["mining"]["max_quote_words"]),
+            "candidate": c.model_dump(),
+            "drop_reason": check_candidate(
+                c, p, m["max_quote_words"], m.get("reject_term_patterns"), m.get("min_confusable_terms", 0)
+            ),
             "passage_digit_share": round(digit_share(p["text"]), 4),
         })
     return rows
@@ -134,6 +147,7 @@ def build_concept_queue(rows: list[dict], n: int, subtypes: list[str], max_sourc
                 concept_id=f'{r["passage_id"]}.c{r["index"]}', term_kk=c["term_kk"], term_stem=r["term_stem"],
                 concept_en=c["concept_en"], passage_id=r["passage_id"], source_id=r["source_id"], topic=r["topic"],
                 subtype=st, evidence_quote=c["evidence_quote"],
+                confusable_terms_kk=c.get("confusable_terms_kk", []),
             ))
     return queue
 

@@ -131,7 +131,8 @@ def reference_critic(rt: Runtime) -> int:
         rendered = RenderedItem.model_validate(att["item"])
         passage = rt.index.get_passage(item["source"]["passage_id"])
         v = critique_item(rt, "reference", rendered, passage, item["subtype"], att["draft"]["rationale"], cid,
-                          att["attempt"], node_prefix="reference")
+                          att["attempt"], node_prefix="reference",
+                          review_prompt="reference_review" if "reference_review" in rt.cfg["prompts"] else "critic_review")
         rt.write_jsonl("reference_critiques.jsonl", {"id": item["id"], "gold": rendered.answer, **v.model_dump()}, key="id")
         n += 1
     return n
