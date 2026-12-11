@@ -7,7 +7,7 @@ from __future__ import annotations
 from llm import CallMeta
 from prompts import fill
 from runtime import Runtime
-from schemas import BlindAnswer, Concept, CritiqueOutput, CritiqueVerdict, RenderedItem
+from schemas import WARNING_CODES, BlindAnswer, Concept, CritiqueOutput, CritiqueVerdict, RenderedItem
 from tools import terms
 from tools.alignment import get_en_reference
 from tools.passages import truncate
@@ -58,6 +58,19 @@ def review_messages(
     return [{"role": "system", "content": review_system(rt, prompt)}, {"role": "user", "content": user}]
 
 
+def enforce_severity(review: CritiqueOutput) -> CritiqueOutput:
+    """Style guide §8 rules: WARNING codes are never ERRORs. Downgrade any that a critic marked
+    ERROR, and turn a `revise` verdict with no ERROR left into `pass`."""
+    issues = [
+        i.model_copy(update={"severity": "WARNING"}) if i.code in WARNING_CODES and i.severity == "ERROR" else i
+        for i in review.issues
+    ]
+    verdict = review.verdict
+    if verdict == "revise" and not any(i.severity == "ERROR" for i in issues):
+        verdict = "pass"
+    return review.model_copy(update={"issues": issues, "verdict": verdict})
+
+
 def critique_item(
     rt: Runtime, role: str, item: RenderedItem, passage: dict, subtype: str, rationale: str,
     concept_id: str, attempt: int, node_prefix: str | None = None, review_prompt: str = "critic_review",
@@ -76,6 +89,7 @@ def critique_item(
         CallMeta(node=f"{prefix}_review", concept_id=concept_id, attempt=attempt,
                  prompt_version=rt.prompt_version(review_prompt), extra=extra),
     )
+    review = enforce_severity(review)
     return CritiqueVerdict(
         **review.model_dump(), critic=role, model_id=rt.cfg["models"][role]["id"], attempt=attempt, blind=blind
     )

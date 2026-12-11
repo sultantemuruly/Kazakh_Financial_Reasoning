@@ -103,8 +103,8 @@ def test_all_critics_use_the_review_rules(make_rt):
     from nodes.critic import review_system
 
     rt = make_rt(MockScript())
-    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v3"
-    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v3"
+    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v4"
+    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v4"
     for role in ("critic_review", "reference_review"):
         system = review_system(rt, role)
         assert "Track A critic prompt block" in system and "You are strict" not in system
@@ -210,3 +210,26 @@ def test_dedup_and_balance():
 def test_near_duplicates_flagged():
     sims = postprocess.tfidf_cosine_pairs(["Банктің өтімділігі қалай өзгереді?", "Банктің өтімділігі қалай өзгереді ?", "Мүлде басқа"])
     assert sims[(0, 1)] > 0.8 and sims[(0, 2)] < 0.3
+
+
+def test_warning_codes_are_never_errors():
+    from nodes.critic import enforce_severity
+    from schemas import CritiqueOutput
+
+    def issue(code, severity):
+        return {"code": code, "severity": severity, "location": "item", "explanation": "x", "suggested_fix": None}
+
+    scores = {"correctness": 3, "single_answer": 3, "naturalness": 3, "term_dependence": 3}
+    only_other = CritiqueOutput(verdict="revise", term_dependent=True, issues=[issue("OTHER", "ERROR")], scores=scores)
+    fixed = enforce_severity(only_other)
+    assert fixed.verdict == "pass" and fixed.issues[0].severity == "WARNING"
+
+    mixed = CritiqueOutput(
+        verdict="revise", term_dependent=False,
+        issues=[issue("TOO_LONG", "ERROR"), issue("TERM_NOT_NEEDED", "ERROR")], scores=scores,
+    )
+    fixed = enforce_severity(mixed)
+    assert fixed.verdict == "revise" and [i.severity for i in fixed.issues] == ["WARNING", "ERROR"]
+
+    unusable = CritiqueOutput(verdict="concept_unusable", term_dependent=False, issues=[issue("OTHER", "ERROR")], scores=scores)
+    assert enforce_severity(unusable).verdict == "concept_unusable"
