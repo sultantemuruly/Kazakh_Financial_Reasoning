@@ -19,6 +19,7 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 | `benchmark/` | uv project for building the benchmark |
 | `benchmark/sources/` | `sources.yaml` (document list), `download.py`, `manifest.json`. See its README. |
 | `benchmark/extract/` | `extract.py`: raw files to passages, tables and kk-to-en alignment. See its README. |
+| `benchmark/track_a/` | Track A MCQ pipeline (LangGraph + OpenRouter via the `openai` SDK). See its README and DESIGN.md. `runs/` is gitignored. |
 | `docs/kazakh_style_guide.md` | Terminology, grammar, precision and QA rules for all Kazakh text |
 | `docs/prompts/` | Generation, critique and revision prompts (published with the dataset) |
 | `training/`, `eval/` | Planned: fine-tuning and evaluation code, each its own uv project |

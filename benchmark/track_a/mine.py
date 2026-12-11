@@ -1,0 +1,200 @@
+"""Stage 1: filter passages -> mine concept candidates -> build the concept queue (DESIGN §2).
+
+Run from benchmark/:
+    uv run python track_a/mine.py --run pilot-01 --per-topic 5 --concepts 20
+    uv run python track_a/mine.py --run mock-01 --mock          # no network
+    uv run python track_a/mine.py --run pilot-01 --dry-run      # planned calls and cost only
+
+Writes runs/<run>/mined_candidates.jsonl and runs/<run>/concept_queue.jsonl.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from llm import CallMeta, OutputValidationError  # noqa: E402
+from prompts import fill  # noqa: E402
+from runtime import Runtime, build_runtime, load_config  # noqa: E402
+from schemas import Concept, ConceptCandidate, MinerOutput  # noqa: E402
+from tools.checks import quote_in_passage, term_present  # noqa: E402
+from tools.passages import WORD, digit_share, filter_passages  # noqa: E402
+from tools.terms import term_stem  # noqa: E402
+
+
+def sample_passages(passages: list[dict], per_topic: int, seed: int) -> list[dict]:
+    """Seeded sample of up to `per_topic` filtered passages per topic, sorted by passage id."""
+    by_topic: dict[str, list[dict]] = {}
+    for p in sorted(passages, key=lambda p: p["passage_id"]):
+        by_topic.setdefault(p["topic"], []).append(p)
+    out = []
+    for topic in sorted(by_topic):
+        rows = by_topic[topic]
+        rng = random.Random(f"{seed}:{topic}")
+        out.extend(rows if len(rows) <= per_topic else rng.sample(rows, per_topic))
+    return sorted(out, key=lambda p: p["passage_id"])
+
+
+def miner_messages(rt: Runtime, p: dict) -> list[dict]:
+    pr = rt.prompt("mine")
+    user = fill(pr["user"], passage_id=p["passage_id"], source_id=p["source_id"],
+                section_title=p.get("section_title") or "", text=p["text"])
+    return [{"role": "system", "content": pr["system"]}, {"role": "user", "content": user}]
+
+
+def check_candidate(c: ConceptCandidate, passage: dict, max_quote_words: int) -> str | None:
+    """Reason to drop a candidate, or None to keep it."""
+    if not c.term_kk.strip():
+        return "empty term"
+    if c.is_company_specific:
+        return "company specific"
+    if not quote_in_passage(c.evidence_quote, passage["text"]):
+        return "quote not in passage"
+    if len(WORD.findall(c.evidence_quote)) > max_quote_words:
+        return "quote too long"
+    if not term_present(c.term_kk, passage["text"]):
+        return "term not in passage"
+    if not c.suitable_subtypes:
+        return "no subtype"
+    return None
+
+
+def mine_passage(rt: Runtime, p: dict) -> list[dict]:
+    meta = CallMeta(node="mine", concept_id=None, prompt_version=rt.prompt_version("mine"),
+                    extra={"passage_id": p["passage_id"]})
+    try:
+        out = rt.client.structured("miner", miner_messages(rt, p), MinerOutput, meta)
+    except OutputValidationError as e:
+        return [{"passage_id": p["passage_id"], "error": str(e)[:500]}]
+    rows = []
+    for i, c in enumerate(out.candidates, start=1):
+        rows.append({
+            "passage_id": p["passage_id"], "source_id": p["source_id"], "topic": p["topic"], "index": i,
+            "candidate": c.model_dump(), "drop_reason": check_candidate(c, p, rt.cfg["mining"]["max_quote_words"]),
+            "passage_digit_share": round(digit_share(p["text"]), 4),
+        })
+    return rows
+
+
+def best_per_stem(rows: list[dict]) -> list[dict]:
+    """One candidate per term stem: longest quote (<= 60 words), then fewest digits, then passage id."""
+    groups: dict[str, list[dict]] = {}
+    for r in rows:
+        groups.setdefault(term_stem(r["candidate"]["term_kk"]), []).append(r)
+    best = []
+    for stem in sorted(groups):
+        g = sorted(groups[stem], key=lambda r: (-len(WORD.findall(r["candidate"]["evidence_quote"])),
+                                                r["passage_digit_share"], r["passage_id"], r["index"]))
+        best.append({**g[0], "term_stem": stem})
+    return best
+
+
+def build_concept_queue(rows: list[dict], n: int, subtypes: list[str], max_source_share: float, seed: int) -> list[Concept]:
+    """Fill a topic x subtype grid round-robin with a fixed seed, no source above the share cap."""
+    kept = best_per_stem([r for r in rows if not r.get("drop_reason") and not r.get("error")])
+    rng = random.Random(seed)
+    pools: dict[str, list[dict]] = {}
+    for r in sorted(kept, key=lambda r: (r["passage_id"], r["index"])):
+        pools.setdefault(r["topic"], []).append(r)
+    for t in sorted(pools):
+        rng.shuffle(pools[t])
+    cap = max(1, int(max_source_share * n))
+    per_source: dict[str, int] = {}
+    pointer = {t: rng.randrange(len(subtypes)) for t in sorted(pools)}
+    queue: list[Concept] = []
+    active = sorted(pools)
+    while len(queue) < n and active:
+        for t in list(active):
+            if len(queue) >= n:
+                break
+            chosen = None
+            for k in range(len(subtypes)):
+                st = subtypes[(pointer[t] + k) % len(subtypes)]
+                for r in pools[t]:
+                    if st in r["candidate"]["suitable_subtypes"] and per_source.get(r["source_id"], 0) < cap:
+                        chosen = (r, st, k)
+                        break
+                if chosen:
+                    break
+            if not chosen:
+                active.remove(t)
+                continue
+            r, st, k = chosen
+            pools[t].remove(r)
+            pointer[t] = (pointer[t] + k + 1) % len(subtypes)
+            per_source[r["source_id"]] = per_source.get(r["source_id"], 0) + 1
+            c = r["candidate"]
+            queue.append(Concept(
+                concept_id=f'{r["passage_id"]}.c{r["index"]}', term_kk=c["term_kk"], term_stem=r["term_stem"],
+                concept_en=c["concept_en"], passage_id=r["passage_id"], source_id=r["source_id"], topic=r["topic"],
+                subtype=st, evidence_quote=c["evidence_quote"],
+            ))
+    return queue
+
+
+def estimate_mining(cfg: dict, n_passages: int) -> float:
+    e, price = cfg["estimate"], cfg["models"]["miner"]["price"]
+    return n_passages * (e["miner_in"] * price["in"] + e["miner_out"] * price["out"]) / 1e6
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--run", required=True)
+    ap.add_argument("--per-topic", type=int, default=None, help="passages sampled per topic")
+    ap.add_argument("--concepts", type=int, default=300, help="queue size")
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--mock", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--config", default=None)
+    ap.add_argument("--passages", default=None, help="override paths.passages")
+    a = ap.parse_args(argv)
+
+    cfg = load_config(a.config)
+    per_topic = a.per_topic or cfg["mining"]["per_topic"]
+    from mock import MockScript
+
+    rt = build_runtime(cfg, a.run, mock_script=MockScript() if a.mock else None, passages_path=a.passages) if not a.dry_run \
+        else None
+    if rt is None:
+        from runtime import bench_path
+        from tools.passages import load_passages
+
+        rows = load_passages(a.passages or bench_path(cfg, "passages"), ("kk",))
+    else:
+        rows = [r for r in rt.index.rows if r["lang"] == "kk"]
+    filtered = filter_passages(rows, cfg["source_pool"], cfg["filter"])
+    sample = sample_passages(filtered, per_topic, cfg["seed"])
+    topics = sorted({p["topic"] for p in sample})
+    print(f"filtered kk passages in pool: {len(filtered)}; sampled {len(sample)} across {len(topics)} topics ({', '.join(topics)})")
+    if a.dry_run:
+        print(f"planned miner calls: {len(sample)}; estimated cost ${estimate_mining(cfg, len(sample)):.3f}")
+        return 0
+
+    with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
+        results = list(ex.map(lambda p: mine_passage(rt, p), sample))
+    mined = [r for rs in results for r in rs]
+    (rt.run_dir / "mined_candidates.jsonl").write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in mined), encoding="utf-8"
+    )
+    queue = build_concept_queue(mined, a.concepts, cfg["subtypes"], cfg["mining"]["max_source_share"], cfg["seed"])
+    (rt.run_dir / "concept_queue.jsonl").write_text(
+        "".join(json.dumps(c.model_dump(), ensure_ascii=False) + "\n" for c in queue), encoding="utf-8"
+    )
+    drops: dict[str, int] = {}
+    for r in mined:
+        k = r.get("drop_reason") or ("error" if r.get("error") else "kept")
+        drops[k] = drops.get(k, 0) + 1
+    print(f"candidates: {len(mined)} {drops}")
+    print(f"queue: {len(queue)} concepts -> {rt.run_dir / 'concept_queue.jsonl'}")
+    print(f"mining cost so far: ${rt.client.log.spend():.4f}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

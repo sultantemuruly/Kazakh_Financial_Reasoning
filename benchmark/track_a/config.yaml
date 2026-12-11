@@ -1,0 +1,118 @@
+# Track A pipeline configuration. See DESIGN.md. Paths are relative to benchmark/.
+
+seed: 20261211
+max_attempts: 3
+max_tool_calls: 4          # writer tool calls before submit_draft is forced
+max_spend_usd: 3.0         # run.py stops between concepts before this would be exceeded
+cost_outlier_factor: 5     # stop if one concept costs more than this x the running average
+tool_result_chars: 6000    # ~1,500 tokens
+
+paths:
+  passages: extract/passages.jsonl
+  alignment: extract/alignment.jsonl
+  sources: sources/sources.yaml
+  style_guide: ../docs/kazakh_style_guide.md
+  prompts: ../docs/prompts/track_a
+  blocklist: sources/benchmark_blocklist.yaml
+  runs: track_a/runs
+
+# DESIGN §10.1 (recommended pool). Sultan may change it.
+source_pool:
+  - halyk_ar_2023
+  - otbasy_ar_2025
+  - kaztransoil_ar_2023
+  - enpf_ar_2025
+  - nbk_mpr_2026_08
+  - nbk_mpr_2025_11
+  - ardfm_insurance_market_reform_2026
+  - ardfm_insurance_guarantee_explainer_2022
+  - kase_ar_2025
+  - kase_results_q2_2026
+
+filter:
+  min_words: 80
+  max_words: 450
+  min_cyrillic_share: 0.70   # of letters
+  max_digit_share: 0.25      # of non-space characters
+
+mining:
+  per_topic: 120             # passages sampled per topic (mine.py --per-topic)
+  max_candidates: 3
+  max_quote_words: 60
+  max_source_share: 0.20     # no source above 20% of the queue
+
+subtypes: [pick_instrument, interpret_in_context, term_implication, near_synonyms]
+
+# Style guide §2 subsections given to the writer, per topic.
+topic_terms:
+  banking: ["2.3", "2.2"]
+  mortgages: ["2.3"]
+  accounting: ["2.1", "2.2"]
+  capital_markets: ["2.2", "2.4"]
+  monetary_policy: ["2.5", "2.3"]
+  pensions: ["2.2", "2.5"]
+  insurance: ["2.1", "2.5"]
+  tax: ["2.5", "2.1"]
+
+prompts:
+  mine: mine_v1
+  gen: gen_v1
+  critic_blind: critic_blind_v1
+  critic_review: critic_review_v1
+
+# All models go through OpenRouter with the openai SDK. `extra_body` is sent as-is.
+# Prices are $ per 1M tokens (standard OpenRouter list prices checked 2026-12-11), used only
+# for --dry-run estimates; the real cost is usage.cost from each response.
+models:
+  writer:
+    id: google/gemini-3.1-pro-preview
+    require_service_tier: flex       # stop the run if a response is served at another tier
+    max_tokens: 16000
+    extra_body:
+      service_tier: flex
+      reasoning: {effort: medium}
+      provider: {data_collection: deny}
+    price: {in: 1.0, cached_in: 0.1, out: 6.0}
+  critic_a:
+    id: deepseek/deepseek-v4.1-flash
+    max_tokens: 12000
+    extra_body:
+      # thinking on, capped: uncapped it sometimes spent all 12k tokens and returned no JSON
+      reasoning: {max_tokens: 6000}
+      provider: {order: [deepinfra/fp8], allow_fallbacks: false, require_parameters: true, data_collection: deny}
+    price: {in: 0.14, cached_in: 0.14, out: 0.42}
+  critic_b:
+    id: openai/gpt-6-luna
+    max_tokens: 12000
+    extra_body:
+      reasoning: {effort: medium}
+      provider: {require_parameters: true, data_collection: deny}
+    price: {in: 0.10, cached_in: 0.01, out: 0.50}
+  miner:
+    id: deepseek/deepseek-v4.1-flash
+    max_tokens: 4000
+    extra_body:
+      reasoning: {enabled: false}
+      provider: {order: [deepinfra/fp8], allow_fallbacks: false, require_parameters: true, data_collection: deny}
+    price: {in: 0.14, cached_in: 0.14, out: 0.42}
+  reference:
+    id: anthropic/claude-sonnet-5.5
+    max_tokens: 12000
+    extra_body:
+      reasoning: {effort: medium}
+      provider: {require_parameters: true, data_collection: deny}
+    price: {in: 2.0, cached_in: 0.2, out: 10.0}
+
+# DESIGN §6 token assumptions, for --dry-run and the expected cost of the first concept.
+estimate:
+  attempts_per_concept: 1.8
+  writer_in: 12000
+  writer_cached_in: 8000
+  writer_out: 3000
+  critic_in: 11000
+  critic_out: 3500
+  miner_in: 1500
+  miner_out: 600
+  fee: 0.055                 # OpenRouter card top-up fee, reported only
+  reserve_usd: 1.50          # DESIGN §6: concepts = floor((credits - reserve) / cost per concept)
+  max_concepts: 300

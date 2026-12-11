@@ -1,0 +1,149 @@
+"""Code checks run by `validate` (DESIGN §2). Errors send the draft back to the writer and count
+as an attempt; warnings travel with the item to the reviewer. The rules come from DESIGN §2 and
+style guide §3.1, §3.6 and §8; this module only implements them.
+"""
+
+from __future__ import annotations
+
+import re
+
+from schemas import MCQDraft
+from tools.passages import WORD, normalize_ws, split_sentences
+from tools.terms import lookup_term, term_stem
+
+KK = "а-яәғқңөұүһі"
+# Same pattern as track_b/checks.py LATIN_IN_CYRILLIC (style guide §8); a test keeps them equal.
+LATIN_IN_CYRILLIC = re.compile(rf"[{KK}][a-z]|[a-z][{KK}]", re.I)
+
+# "All / none of the above" in Kazakh.
+ALL_NONE = re.compile(
+    r"жоғарыда(ғы|ғылар)|барлығы дұрыс|бәрі дұрыс|барлық жауап|ешқайсысы|ешбірі дұрыс емес|дұрыс жауап жоқ",
+    re.I,
+)
+# Track A question ending: a question mark, or a polite imperative (style guide §3.6:
+# «… есептеңіз.», «… анықтаңыз.», «… табыңыз.», «… көрсетіңіз.»).
+GOOD_ENDING = re.compile(r"(\?|[а-яәғқңөұүһі]+(ңыз|ңіз)\.)$", re.I)
+
+MAX_EXCERPT_WORDS = 60
+MAX_QUOTE_WORDS = 60
+MAX_QUESTION_WORDS = 35
+LENGTH_RATIO = 1.30
+STOPWORDS = {
+    "және", "немесе", "бойынша", "үшін", "қандай", "қай", "қайсысы", "қалай", "қанша", "болып", "болса", "болады",
+    "жағдайда", "кезде", "осы", "сол", "бұл", "оның", "мен", "бен", "пен", "деген", "дегеніміз", "туралы",
+    "арқылы", "кейін", "дейін", "сияқты", "ретінде", "тиіс", "керек", "мүмкін", "өзгереді", "аталады",
+}
+
+
+def _norm_quote(s: str) -> str:
+    return normalize_ws(s).strip(" «»\"“”„")
+
+
+def quote_in_passage(quote: str, text: str) -> bool:
+    """The quote is an exact substring of the passage, ignoring whitespace differences and
+    surrounding quotation marks."""
+    q = _norm_quote(quote)
+    return bool(q) and q in normalize_ws(text)
+
+
+def _norm_option(s: str) -> str:
+    return re.sub(r"[^\w]+", " ", s.lower()).strip()
+
+
+def _stems(text: str) -> set[str]:
+    return {term_stem(w) for w in WORD.findall(text.lower()) if len(w) >= 3 and not w.isdigit()}
+
+
+def excerpt_text(draft: MCQDraft, passage_text: str) -> str | None:
+    """Cut the cited excerpt from the passage by sentence indices (code, not the writer)."""
+    if draft.excerpt_span is None:
+        return None
+    sents = split_sentences(passage_text)
+    s, e = draft.excerpt_span.start, draft.excerpt_span.end
+    if not (0 <= s <= e < len(sents)):
+        return None
+    return " ".join(sents[s : e + 1])
+
+
+def term_present(term: str, text: str) -> bool:
+    """At least half of the term's words appear (by stem) in the text."""
+    words = [w for w in term_stem(term).split() if len(w) >= 3]
+    if not words:
+        return False
+    have = _stems(text)
+    hits = sum(1 for w in words if any(_same(w, h) or w == h for h in have))
+    return hits * 2 >= len(words)
+
+
+def _same(a: str, b: str) -> bool:
+    """Two stems match if one is a prefix of the other (the stemmer is simple, so «қабілеті»
+    and «қабілетін» can stem one letter apart)."""
+    return min(len(a), len(b)) >= 4 and (a.startswith(b) or b.startswith(a))
+
+
+def leaked_words(draft: MCQDraft) -> list[str]:
+    """Distinctive question words (>= 5 letters, not stopwords) repeated by the correct option
+    and by no distractor."""
+    stop = {term_stem(s) for s in STOPWORDS}
+    q = {w for w in _stems(draft.question_kk) if len(w) >= 5 and w not in stop}
+    correct = _stems(draft.correct_option_kk)
+    others = set().union(*(_stems(d.text_kk) for d in draft.distractors))
+    return sorted(
+        w for w in q if any(_same(w, c) for c in correct) and not any(_same(w, o) for o in others)
+    )
+
+
+def run_checks(draft: MCQDraft, passage: dict, term_kk: str, style_guide: str) -> tuple[list[str], list[str]]:
+    """Return (errors, warnings) for a draft. Error and warning texts are English."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    options = [draft.correct_option_kk] + [d.text_kk for d in draft.distractors]
+    kazakh_text = [draft.question_kk, *options]
+
+    if not quote_in_passage(draft.evidence_quote, passage["text"]):
+        errors.append("evidence_quote is not an exact substring of the passage")
+    elif len(WORD.findall(draft.evidence_quote)) > MAX_QUOTE_WORDS:
+        errors.append(f"evidence_quote is over {MAX_QUOTE_WORDS} words")
+
+    normed = [_norm_option(o) for o in options]
+    if len(set(normed)) < 4 or any(not o for o in normed):
+        errors.append("options are not four distinct non-empty texts")
+    if any(ALL_NONE.search(o) for o in options):
+        errors.append("an option is 'all of the above' / 'none of the above'")
+
+    for t in kazakh_text:
+        m = LATIN_IN_CYRILLIC.search(t)
+        if m:
+            errors.append(f"Latin letter inside a Kazakh word near «{t[max(0, m.start() - 10) : m.end() + 10]}»")
+
+    if not GOOD_ENDING.search(draft.question_kk.strip()):
+        errors.append("question must end with '?' or a polite imperative such as «… анықтаңыз.» (style guide §3.6)")
+
+    if not term_present(term_kk, " ".join(kazakh_text)):
+        errors.append(f"the key term «{term_kk}» appears in neither the question nor the options")
+
+    leak = leaked_words(draft)
+    if leak:
+        errors.append(f"only the correct option repeats question word(s): {', '.join(leak)}")
+
+    if draft.subtype == "interpret_in_context":
+        ex = excerpt_text(draft, passage["text"])
+        if draft.excerpt_span is None:
+            errors.append("interpret_in_context needs excerpt_span")
+        elif ex is None:
+            errors.append("excerpt_span is outside the passage's sentence list")
+        elif len(WORD.findall(ex)) > MAX_EXCERPT_WORDS:
+            errors.append(f"excerpt is over {MAX_EXCERPT_WORDS} words")
+        elif ex and LATIN_IN_CYRILLIC.search(ex):
+            warnings.append("the cited excerpt contains a Latin letter inside a Kazakh word (source text)")
+    elif draft.excerpt_span is not None:
+        warnings.append(f"excerpt_span ignored for subtype {draft.subtype}")
+
+    others = [len(d.text_kk) for d in draft.distractors]
+    if others and len(draft.correct_option_kk) > LENGTH_RATIO * (sum(others) / len(others)):
+        warnings.append("the correct option is more than 30% longer than the distractors on average")
+    if len(WORD.findall(draft.question_kk)) > MAX_QUESTION_WORDS:
+        warnings.append(f"the question is over {MAX_QUESTION_WORDS} words")
+    if not lookup_term(style_guide, term_kk):
+        warnings.append(f"«{term_kk}» is not in style guide §2")
+    return errors, warnings
