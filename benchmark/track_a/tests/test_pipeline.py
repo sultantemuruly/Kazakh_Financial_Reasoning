@@ -1,3 +1,4 @@
+import pytest
 """Stage 1 queue building, postprocess, pilot checks and the CLIs in mock mode (no network)."""
 
 import csv
@@ -45,6 +46,16 @@ def test_queue_quotas_source_cap_and_subtypes():
     assert max(st.values()) - min(st.values()) <= 2
     assert len({c.concept_id for c in q}) == 20
     assert q == mine.build_concept_queue(rows, 20, ["pick_instrument", "interpret_in_context", "term_implication", "near_synonyms"], 0.2, 7)
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_short_queue_is_balanced_across_subtypes(seed):
+    subtypes = ["pick_instrument", "interpret_in_context", "term_implication", "near_synonyms"]
+    rows = [cand(f"s{t}.kk.p{i:05d}", 1, f"термин{t}{chr(1072 + i)}", topic=topic, source=f"s{t}")
+            for t, topic in enumerate(["banking", "pensions", "capital_markets", "mortgages", "insurance", "tax"])
+            for i in range(3)]
+    st = Counter(c.subtype for c in mine.build_concept_queue(rows, 6, subtypes, 1.0, seed))
+    assert len(st) == 4 and max(st.values()) == 2
 
 
 def test_queue_respects_suitable_subtypes():

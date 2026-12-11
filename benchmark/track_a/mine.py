@@ -109,7 +109,9 @@ def best_per_stem(rows: list[dict]) -> list[dict]:
 
 
 def build_concept_queue(rows: list[dict], n: int, subtypes: list[str], max_source_share: float, seed: int) -> list[Concept]:
-    """Fill a topic x subtype grid round-robin with a fixed seed, no source above the share cap."""
+    """Fill a topic x subtype grid round-robin with a fixed seed, no source above the share cap.
+    Each pick tries the subtypes used least so far in the whole queue first (then the topic's
+    rotation order), so even a short queue is balanced across subtypes."""
     kept = best_per_stem([r for r in rows if not r.get("drop_reason") and not r.get("error")])
     rng = random.Random(seed)
     pools: dict[str, list[dict]] = {}
@@ -121,13 +123,15 @@ def build_concept_queue(rows: list[dict], n: int, subtypes: list[str], max_sourc
     per_source: dict[str, int] = {}
     pointer = {t: rng.randrange(len(subtypes)) for t in sorted(pools)}
     queue: list[Concept] = []
+    used = {st: 0 for st in subtypes}
     active = sorted(pools)
     while len(queue) < n and active:
         for t in list(active):
             if len(queue) >= n:
                 break
             chosen = None
-            for k in range(len(subtypes)):
+            order = sorted(range(len(subtypes)), key=lambda k: (used[subtypes[(pointer[t] + k) % len(subtypes)]], k))
+            for k in order:
                 st = subtypes[(pointer[t] + k) % len(subtypes)]
                 for r in pools[t]:
                     if st in r["candidate"]["suitable_subtypes"] and per_source.get(r["source_id"], 0) < cap:
@@ -142,6 +146,7 @@ def build_concept_queue(rows: list[dict], n: int, subtypes: list[str], max_sourc
             pools[t].remove(r)
             pointer[t] = (pointer[t] + k + 1) % len(subtypes)
             per_source[r["source_id"]] = per_source.get(r["source_id"], 0) + 1
+            used[st] += 1
             c = r["candidate"]
             queue.append(Concept(
                 concept_id=f'{r["passage_id"]}.c{r["index"]}', term_kk=c["term_kk"], term_stem=r["term_stem"],
