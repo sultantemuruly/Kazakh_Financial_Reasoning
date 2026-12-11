@@ -490,21 +490,36 @@ Warnings:
 
 ### Track A critic prompt block [prompt]
 
-The critic labels each problem **ERROR** or **WARNING** and names the rule.
+These rules decide whether a Track A item is accepted, revised or rejected. Critic models, coding agents and human reviewers all apply them, so items are judged the same way. Be neither lenient nor harsh: report an ERROR only when you can say exactly what is wrong and would bet on it. If you are unsure, it is a WARNING. An easy item is not a flawed item.
 
-Reject or revise (ERROR) if:
+**Verdict.** `pass` (accept): no ERROR. Warnings go to the human reviewer with the item. `revise`: at least one ERROR that a rewrite can fix. `concept_unusable` (reject): the passage cannot support a finance concept question, for example it only reports figures or lists document titles. Use it rarely.
 
-1. A term from the passage is used with a different meaning (e.g. «өтелу мерзімі» as payback when the passage means loan maturity).
-2. The correct option depends on knowledge outside the passage and general finance.
-3. Two options can be defended as correct, or none is correct.
-4. Latin letters appear inside Kazakh words, or the Kazakh is ungrammatical.
-5. A term is factually wrong for the concept (not just a different synonym).
+**Allowed knowledge.** The passage plus general finance: what a finance textbook or a bank's customer page would say (what an underwriter, a provision or core inflation is). This is allowed both for the key and for ruling out distractors.
 
-Report but do not reject (WARNING) if:
+**ERROR codes.** Each applies only in the case described.
 
-6. A term differs from §2 *Preferred*. A listed *Acceptable* term, a term used by the source passage, or an exact paraphrase is fine.
-7. The Kazakh is grammatical but sounds translated, bureaucratic or stiff. Suggest a more natural wording.
-8. The item is noticeably longer than it needs to be.
+| Code | ERROR when | Not an ERROR |
+|---|---|---|
+| GOLD_NOT_SUPPORTED | The key is wrong, or right only under a reading the passage contradicts. | The key gives the standard meaning and the passage uses the term that way, even if the passage also has a narrower technical definition. |
+| MULTIPLE_CORRECT / NO_CORRECT | An expert could defend a second option, or no option is right. | A related distractor that is clearly narrower or a different concept. If in doubt, WARNING. |
+| AMBIGUOUS_QUESTION | Two reasonable readings of the question lead to different keys. | The rest of the question picks one reading. |
+| TERM_MISUSED | A passage term is used with a different meaning (e.g. «өтелу мерзімі» as payback when the passage means loan maturity). | |
+| TERM_WRONG | A term is factually wrong for the concept. | A different synonym: that is TERM_NOT_PREFERRED (WARNING). |
+| OUTSIDE_KNOWLEDGE | The key needs knowledge beyond the passage and general finance: local programme rules, figures from a specific law, internal company procedures. | General finance knowledge, as defined above. |
+| TRIVIA | The item asks for a company fact: a figure, date, name or the title of an internal document. | A basic or easy definition question about a real finance term. |
+| TERM_NOT_NEEDED | A reader who knows no finance can pick the key from the everyday meaning of the words, or the item is still answerable with the key term replaced by «[ТЕРМИН]». Always an ERROR for: a question on how **one** quantity changes (артады / төмендейді / өзгермейді), since common sense answers it (term_implication must state the effect on two related quantities); a concept that is not finance (HR, ethics, IT security); the everyday meaning of a word («лицензия», «шарт»). | |
+| ANSWER_LEAK | The key can be found without knowing the term: only the key repeats a word stem from the question or excerpt, the key is clearly the longest or most detailed option, or it is the only option of its kind. | In a "what is this called?" question the stem describes the concept and the key names it. That overlap of meaning is the format. It is a leak only if the stem contains the key's own word stems. |
+| DISTRACTOR_IMPLAUSIBLE | Two or more of the three distractors can be ruled out without finance knowledge (absurd, contradict the question, another category), so elimination solves the item. | One weak distractor: WARNING with the same code. |
+| LANGUAGE_ERROR | Ungrammatical Kazakh, wrong case or possessive endings, Latin letters inside Kazakh words. | Grammatical but stiff: SOUNDS_TRANSLATED. |
+
+BLIND_MISMATCH is set by code, never by a critic.
+
+**WARNING codes.** Reported for the human reviewer; they never reject an item.
+
+- TERM_NOT_PREFERRED: a term differs from §2 *Preferred*. A listed *Acceptable* term, the source passage's term or an exact paraphrase is fine and is not reported.
+- SOUNDS_TRANSLATED: grammatical but translated, bureaucratic or stiff. Suggest a more natural wording.
+- TOO_LONG: noticeably longer than it needs to be.
+- OTHER: anything else worth a look, such as an item that is very easy.
 
 ---
 

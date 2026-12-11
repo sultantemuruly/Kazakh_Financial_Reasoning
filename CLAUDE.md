@@ -40,7 +40,7 @@ uv run pytest                       # tests
 ## Rules
 
 - **Kazakh only.** Benchmark items and training data are in Kazakh. English sources are reference only, for checking facts and terms. Never translate English or Russian text into items.
-- **Follow [docs/kazakh_style_guide.md](docs/kazakh_style_guide.md)** for any Kazakh text: terms, suffixes after placeholders, rounding wording, question endings. Check every new item or template against its QA checklist (§8).
+- **Follow [docs/kazakh_style_guide.md](docs/kazakh_style_guide.md)** for any Kazakh text: terms, suffixes after placeholders, rounding wording, question endings. Check every new item or template against its QA checklist (§8). Accept, revise or reject Track A items only by the rules in §8's Track A critic block, whether you are a critic model, a coding agent or a reviewer.
 - **Code computes all Track B answers.** Never write a numeric answer by hand or take it from an LLM.
 - **Never commit raw or extracted data.** `sources/raw/`, `extract/out/` (except `report.md`), `passages.jsonl` and `tables.jsonl` are gitignored because many sources allow only short quotes. They are rebuilt from `sources.yaml` and the scripts.
 - **Save every prompt used to generate or judge data under `docs/prompts/`**, so the pipeline can be reproduced and disclosed.

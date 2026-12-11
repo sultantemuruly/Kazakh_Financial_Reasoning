@@ -98,14 +98,16 @@ def test_writer_message_lists_confusable_terms(make_rt):
     assert "(none given)" in first_user_message(rt, concept(), p)["content"]
 
 
-def test_reference_critic_keeps_v1_review_prompt(make_rt):
+def test_all_critics_use_the_review_rules(make_rt):
     from mock import MockScript
     from nodes.critic import review_system
 
     rt = make_rt(MockScript())
-    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v2"
-    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v1"
-    assert "Common-sense test" in review_system(rt) and "Common-sense test" not in review_system(rt, "reference_review")
+    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v3"
+    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v3"
+    for role in ("critic_review", "reference_review"):
+        system = review_system(rt, role)
+        assert "Track A critic prompt block" in system and "You are strict" not in system
 
 
 def test_sample_is_seeded():

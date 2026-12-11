@@ -35,7 +35,7 @@ flowchart TD
 
 Concepts are chosen **before** any question is written. That makes balancing a quota problem and makes "give up on a concept" a clear rule. Only the generator chooses its own steps. Every pass/fail decision is made by code or by a single structured LLM call with fixed inputs, so runs are reproducible and the critics stay independent: a critic never sees the other critic, earlier attempts, or which model wrote the item.
 
-**The passage is evidence, not the question.** The evaluated model sees only the question and options (plus a short cited excerpt for `interpret_in_context`). Items must test the concept, never a company fact ("Halyk's 2023 ROE" is rejected as `TRIVIA`). Every item must also be term-dependent: replacing the key term with «[ТЕРМИН]» should make it unanswerable.
+**The passage is evidence, not the question.** The evaluated model sees only the question and options (plus a short cited excerpt for `interpret_in_context`). Items must test the concept, never a company fact ("Halyk's 2023 ROE" is rejected as `TRIVIA`). Every item must also be term-dependent: replacing the key term with «[ТЕРМИН]» should make it unanswerable. When an issue is an ERROR or a WARNING is defined once, in the Track A critic block of `docs/kazakh_style_guide.md` §8.
 
 | Subtype (~25% each) | Asks | Passage text in item? |
 |---|---|---|

@@ -71,10 +71,10 @@ prompts:
   mine: mine_v2
   gen: gen_v2
   critic_blind: critic_blind_v1
-  critic_review: critic_review_v2
-  # The pilot reference critic keeps the v1 review prompt, so its pass rate stays comparable
-  # across pilots (pilot-01 used v1).
-  reference_review: critic_review_v1
+  critic_review: critic_review_v3
+  # The reference critic uses the same rules as the pipeline critics (style guide §8, Track A
+  # critic block). pilot-01 and pilot-02 used critic_review_v1 for it.
+  reference_review: critic_review_v3
 
 # All models go through OpenRouter with the openai SDK. `extra_body` is sent as-is.
 # Prices are $ per 1M tokens (standard OpenRouter list prices checked 2026-12-11), used only

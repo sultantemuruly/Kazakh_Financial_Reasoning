@@ -105,6 +105,15 @@ def test_style_guide_sections(style_guide):
         terms.prompt_section(style_guide, "9.9")
 
 
+def test_review_rules_cover_every_issue_code(style_guide):
+    """Every ERROR and WARNING code the critics can return is defined in the review rules."""
+    from schemas import ERROR_CODES, WARNING_CODES
+
+    rules = terms.named_section(style_guide, "Track A critic prompt block")
+    missing = [c for c in ERROR_CODES + WARNING_CODES if c not in rules]
+    assert not missing, f"codes missing from style guide §8 Track A critic block: {missing}"
+
+
 def test_alignment_reference(passages_file, alignment_file):
     rows = load_passages(passages_file)
     al = load_alignment(alignment_file)
@@ -125,7 +134,7 @@ def test_coverage(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "version", ["mine_v1", "mine_v2", "gen_v1", "gen_v2", "critic_blind_v1", "critic_review_v1", "critic_review_v2"]
+    "version", ["mine_v1", "mine_v2", "gen_v1", "gen_v2", "critic_blind_v1", "critic_review_v1", "critic_review_v2", "critic_review_v3"]
 )
 def test_prompts_load(version):
     parts = load_prompt(str(BENCH / "../docs/prompts/track_a"), version)
