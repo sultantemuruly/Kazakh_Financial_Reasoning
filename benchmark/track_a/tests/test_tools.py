@@ -134,7 +134,7 @@ def test_coverage(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "version", ["mine_v1", "mine_v2", "gen_v1", "gen_v2", "gen_v3", "critic_blind_v1", "critic_review_v1", "critic_review_v2", "critic_review_v3", "critic_review_v4"]
+    "version", ["mine_v1", "mine_v2", "gen_v1", "gen_v2", "gen_v3", "gen_v4", "critic_blind_v1", "critic_review_v1", "critic_review_v2", "critic_review_v3", "critic_review_v4", "critic_review_v5"]
 )
 def test_prompts_load(version):
     parts = load_prompt(str(BENCH / "../docs/prompts/track_a"), version)
@@ -146,3 +146,16 @@ def test_fill_requires_every_field_and_keeps_values():
     with pytest.raises(KeyError):
         fill("{a} {B}", a=1)
     assert fill('{"start": i}') == '{"start": i}'
+
+
+def test_label_pack_has_rules_terms_and_no_verdicts(style_guide):
+    from label_pack import build_pack
+
+    item = {"id": "A.x.kk.p00001.c1", "subtype": "near_synonyms", "topic": "banking", "key_terms_kk": ["өтімділік"],
+            "source": {"passage_id": "x.kk.p00001"}, "context_kk": None,
+            "question_kk": "Сұрақ?", "options_kk": {"B": "Екі", "A": "Бір", "C": "Үш", "D": "Төрт"}, "answer": "A",
+            "critic_warnings": ["secret verdict"]}
+    pack = build_pack([item], {"x.kk.p00001": "Үзінді мәтіні."}, style_guide, "pilot-x")
+    assert "Track A critic prompt block" in pack and "Preferred" in pack
+    assert "Үзінді мәтіні." in pack and pack.index("A) Бір") < pack.index("B) Екі")
+    assert "secret verdict" not in pack

@@ -70,6 +70,24 @@ def test_queue_follows_subtype_weights():
     assert set(st) == {"near_synonyms"}
 
 
+def test_queue_skips_repeated_concepts(tmp_path):
+    rows = [cand("a.kk.p00001", 1, "мемлекеттік бюджет балансы", source="a"),
+            cand("b.kk.p00001", 1, "мемлекеттік бюджет тапшылығы", source="b"),
+            cand("c.kk.p00001", 1, "таза комиссиялық табыс", source="c")]
+    subtypes = ["near_synonyms"]
+    terms = [c.term_kk for c in mine.build_concept_queue(rows, 3, subtypes, 1.0, 1)]
+    assert len(terms) == 2 and "таза комиссиялық табыс" in terms
+    run = tmp_path / "pilot-01"
+    run.mkdir()
+    (run / "concept_queue.jsonl").write_text(json.dumps({"term_kk": "бюджет тапшылығы мемлекеттік"}, ensure_ascii=False) + "\n",
+                                             encoding="utf-8")
+    exclude = mine.earlier_terms(tmp_path, ["pilot-01"])
+    terms = [c.term_kk for c in mine.build_concept_queue(rows, 3, subtypes, 1.0, 1, exclude_terms=exclude)]
+    assert terms == ["таза комиссиялық табыс"]
+    with pytest.raises(FileNotFoundError):
+        mine.earlier_terms(tmp_path, ["pilot-99"])
+
+
 def test_queue_respects_suitable_subtypes():
     rows = [cand(f"h.kk.p{i}", 1, f"сөз{chr(1072 + i)}", subtypes=["near_synonyms"]) for i in range(5)]
     q = mine.build_concept_queue(rows, 5, ["pick_instrument", "near_synonyms"], 1.0, 1)
@@ -115,8 +133,8 @@ def test_all_critics_use_the_review_rules(make_rt):
     from nodes.critic import review_system
 
     rt = make_rt(MockScript())
-    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v4"
-    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v4"
+    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v5"
+    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v5"
     for role in ("critic_review", "reference_review"):
         system = review_system(rt, role)
         assert "Track A critic prompt block" in system and "You are strict" not in system

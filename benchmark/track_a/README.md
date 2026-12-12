@@ -11,10 +11,12 @@ From `benchmark/`:
 ```bash
 uv run pytest track_a                                               # tests, no network
 uv run python track_a/mine.py --run pilot-01 --per-topic 5 --concepts 20   # Stage 1: concept queue
+uv run python track_a/mine.py --run full-01 --exclude-runs pilot-01 pilot-04  # skip concepts earlier runs used
 uv run python track_a/run.py  --run pilot-01 --limit 20 --max-spend 3      # Stage 2: item graph
 uv run python track_a/run.py  --run pilot-01 --reference-critic            # Claude Sonnet 5.5 reviews accepted items
 uv run python track_a/postprocess.py --run pilot-01                        # dedup, letters, review sheet, blocklist
 uv run python track_a/pilot_checks.py --run pilot-01 --flawed <file>       # DESIGN §7, after the review
+uv run python track_a/label_pack.py --run pilot-01                        # blind-labelling pack: items, passages, §8 rules, §2 terms
 ```
 
 - `--mock` (mine, run, pilot_checks) uses a scripted fake LLM: no network, no key.

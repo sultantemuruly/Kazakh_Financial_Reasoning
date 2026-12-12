@@ -32,6 +32,7 @@ MAX_EXCERPT_WORDS = 60
 MAX_QUOTE_WORDS = 60
 MAX_QUESTION_WORDS = 35
 LENGTH_RATIO = 1.30
+LONGEST_RATIO = 1.20
 STOPWORDS = {
     "және", "немесе", "бойынша", "үшін", "қандай", "қай", "қайсысы", "қалай", "қанша", "болып", "болса", "болады",
     "жағдайда", "кезде", "осы", "сол", "бұл", "оның", "мен", "бен", "пен", "деген", "дегеніміз", "туралы",
@@ -65,6 +66,14 @@ MIN_ROOT = 4        # «банк» is a root
 MIN_INFIX_ROOT = 5  # a root found inside a compound («мерзім» in «ұзақмерзімді»)
 
 
+# Generic and auxiliary roots that say nothing about the answer (pilot-04 false positives:
+# «бағалағысы келеді» vs «болып келетін», and «қаржы» in every finance item). Matched by root.
+GENERIC_ROOT_WORDS = (
+    "келеді", "келетін", "болып", "болады", "болатын", "етеді", "ететін", "жасайды", "береді", "алады",
+    "тұрады", "қаржы", "қаржылық", "қаражат", "көрсетеді", "мүмкіндік", "негізгі", "жалпы", "белгілі",
+)
+
+
 def _root(w: str) -> str:
     r = term_stem(w)
     for suf in DERIVATIONAL:
@@ -75,6 +84,26 @@ def _root(w: str) -> str:
 
 def _roots(text: str) -> set[str]:
     return {_root(w) for w in WORD.findall(text.lower()) if len(w) >= MIN_ROOT and not w.isdigit()}
+
+
+def term_roots(text: str) -> set[str]:
+    """Content roots of a term or text, without generic and auxiliary roots."""
+    generic = {_root(g) for g in GENERIC_ROOT_WORDS}
+    return {r for r in _roots(text) if not any(_root_same(r, g) for g in generic)}
+
+
+def same_concept(a: str, b: str) -> bool:
+    """Two Kazakh terms name the same concept family: they share at least two content roots and
+    those cover at least two thirds of the shorter term («мемлекеттік бюджет балансы» ~
+    «мемлекеттік бюджет тапшылығы»). A one-word term matches only the same root."""
+    ra, rb = term_roots(a), term_roots(b)
+    if not ra or not rb:
+        return False
+    short, long_ = sorted((ra, rb), key=len)
+    shared = {r for r in short if any(_root_same(r, o) for o in long_)}
+    if len(short) == 1:
+        return len(shared) == 1 and len(long_) == 1
+    return len(shared) >= 2 and len(shared) * 3 >= len(short) * 2
 
 
 def _root_same(a: str, b: str) -> bool:
@@ -119,7 +148,7 @@ def leaked_words(draft: MCQDraft, source: str | None = None) -> list[str]:
     matched after stripping case and derivational suffixes («банк» ~ «Банктік») and inside
     compounds («мерзімдегі» ~ «Ұзақмерзімді»)."""
     stop = {_root(s) for s in STOPWORDS}
-    q = {w for w in _roots(draft.question_kk if source is None else source) if w not in stop}
+    q = {w for w in term_roots(draft.question_kk if source is None else source) if w not in stop}
     correct = _roots(draft.correct_option_kk)
     others = set().union(*(_roots(d.text_kk) for d in draft.distractors))
     return sorted(
@@ -193,7 +222,11 @@ def run_checks(draft: MCQDraft, passage: dict, term_kk: str, style_guide: str) -
         warnings.append(f"excerpt_span ignored for subtype {draft.subtype}")
 
     others = [len(d.text_kk) for d in draft.distractors]
-    if others and len(draft.correct_option_kk) > LENGTH_RATIO * (sum(others) / len(others)):
+    key_len = len(draft.correct_option_kk)
+    if others and key_len > LONGEST_RATIO * max(others):
+        warnings.append("the correct option is clearly the longest (over 20% longer than every distractor): "
+                        "a single-out leak (style guide §8 ANSWER_LEAK)")
+    elif others and key_len > LENGTH_RATIO * (sum(others) / len(others)):
         warnings.append("the correct option is more than 30% longer than the distractors on average")
     if len(WORD.findall(draft.question_kk)) > MAX_QUESTION_WORDS:
         warnings.append(f"the question is over {MAX_QUESTION_WORDS} words")

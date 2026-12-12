@@ -148,7 +148,16 @@ def test_leak_check_matches_short_derived_and_compound_roots():
 
 def test_warnings():
     _, w = errs(good(correct_option_kk="Өтімділік, яғни төлем жасау мүмкіндігі"))
-    assert any("30% longer" in x for x in w)
+    assert any("clearly the longest" in x for x in w)
+    # longer than average but not the longest by 20%: the milder warning
+    _, w = errs(good(correct_option_kk="Өтімділік деңгейі",
+                     distractors=[{"text_kk": t, "why_wrong": "x"} for t in ("Рентабельділік деңгейі", "Кіріс", "Пайда")]))
+    assert any("30% longer" in x for x in w) and not any("clearly the longest" in x for x in w)
+    # generic and auxiliary roots are not leaks (pilot-04: «келеді» / «келетін», «қаржы»)
+    assert checks.leaked_words(good(question_kk="Банк қаржылық тәуекелді бағалағысы келеді. Қай көрсеткіш қажет?",
+                                    correct_option_kk="Қаржылық тұрақтылық болып келетін көрсеткіш",
+                                    distractors=[{"text_kk": t, "why_wrong": "x"} for t in (
+                                        "Өтімділік көрсеткіші", "Рентабельділік көрсеткіші", "Кірістілік көрсеткіші")])) == []
     long_q = "Банктің " + "қысқа мерзімді " * 20 + "міндеттемелерін өтеу қабілеті қалай аталады?"
     assert any("over 35 words" in x for x in errs(good(question_kk=long_q))[1])
     e, w = errs(good(key_terms_kk=["өтімділік"]), term="кастодиан")

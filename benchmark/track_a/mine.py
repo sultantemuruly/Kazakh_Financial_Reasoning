@@ -24,7 +24,7 @@ from llm import CallMeta, OutputValidationError  # noqa: E402
 from prompts import fill  # noqa: E402
 from runtime import Runtime, build_runtime, load_config  # noqa: E402
 from schemas import Concept, ConceptCandidate, MinerOutput  # noqa: E402
-from tools.checks import quote_in_passage, term_present  # noqa: E402
+from tools.checks import quote_in_passage, same_concept, term_present  # noqa: E402
 from tools.passages import WORD, digit_share, filter_passages  # noqa: E402
 from tools.terms import term_stem  # noqa: E402
 
@@ -110,12 +110,13 @@ def best_per_stem(rows: list[dict]) -> list[dict]:
 
 def build_concept_queue(
     rows: list[dict], n: int, subtypes: list[str], max_source_share: float, seed: int,
-    weights: dict[str, float] | None = None,
+    weights: dict[str, float] | None = None, exclude_terms: list[str] | tuple[str, ...] = (),
 ) -> list[Concept]:
     """Fill a topic x subtype grid round-robin with a fixed seed, no source above the share cap.
     Each pick tries first the subtypes furthest below their target share of the whole queue
     (`weights`, equal if None; then the topic's rotation order), so even a short queue follows
-    the target mix."""
+    the target mix. A candidate whose term names the same concept as a term already queued or
+    in `exclude_terms` (earlier runs) is skipped (`same_concept`: shared content roots)."""
     w = {st: float((weights or {}).get(st, 1.0 if weights is None else 0.0)) for st in subtypes}
     if any(v < 0 for v in w.values()) or not any(w.values()):
         raise ValueError(f"subtype weights must be >= 0 and not all zero: {w}")
@@ -132,6 +133,7 @@ def build_concept_queue(
     pointer = {t: rng.randrange(len(subtypes)) for t in sorted(pools)}
     queue: list[Concept] = []
     used = {st: 0 for st in subtypes}
+    seen_terms = list(exclude_terms)
     active = sorted(pools)
     while len(queue) < n and active:
         for t in list(active):
@@ -143,7 +145,8 @@ def build_concept_queue(
             for k in order:
                 st = subtypes[(pointer[t] + k) % len(subtypes)]
                 for r in pools[t]:
-                    if st in r["candidate"]["suitable_subtypes"] and per_source.get(r["source_id"], 0) < cap:
+                    if st in r["candidate"]["suitable_subtypes"] and per_source.get(r["source_id"], 0) < cap \
+                            and not any(same_concept(r["candidate"]["term_kk"], x) for x in seen_terms):
                         chosen = (r, st, k)
                         break
                 if chosen:
@@ -157,6 +160,7 @@ def build_concept_queue(
             per_source[r["source_id"]] = per_source.get(r["source_id"], 0) + 1
             used[st] += 1
             c = r["candidate"]
+            seen_terms.append(c["term_kk"])
             queue.append(Concept(
                 concept_id=f'{r["passage_id"]}.c{r["index"]}', term_kk=c["term_kk"], term_stem=r["term_stem"],
                 concept_en=c["concept_en"], passage_id=r["passage_id"], source_id=r["source_id"], topic=r["topic"],
@@ -164,6 +168,17 @@ def build_concept_queue(
                 confusable_terms_kk=c.get("confusable_terms_kk", []),
             ))
     return queue
+
+
+def earlier_terms(runs_dir: Path, run_ids: list[str]) -> list[str]:
+    """Terms in earlier runs' concept queues, for deduplication. A missing run is an error."""
+    terms: list[str] = []
+    for rid in run_ids:
+        path = runs_dir / rid / "concept_queue.jsonl"
+        if not path.exists():
+            raise FileNotFoundError(f"--exclude-runs: {path} not found")
+        terms += [json.loads(line)["term_kk"] for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return terms
 
 
 def estimate_mining(cfg: dict, n_passages: int) -> float:
@@ -181,6 +196,8 @@ def main(argv=None) -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--config", default=None)
     ap.add_argument("--passages", default=None, help="override paths.passages")
+    ap.add_argument("--exclude-runs", nargs="*", default=None,
+                    help="skip concepts that repeat a term in these runs' concept_queue.jsonl (default: mining.exclude_runs)")
     a = ap.parse_args(argv)
 
     cfg = load_config(a.config)
@@ -210,8 +227,12 @@ def main(argv=None) -> int:
     (rt.run_dir / "mined_candidates.jsonl").write_text(
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in mined), encoding="utf-8"
     )
+    exclude_runs = a.exclude_runs if a.exclude_runs is not None else cfg["mining"].get("exclude_runs", [])
+    exclude = earlier_terms(rt.run_dir.parent, exclude_runs)
     queue = build_concept_queue(mined, a.concepts, cfg["subtypes"], cfg["mining"]["max_source_share"], cfg["seed"],
-                                cfg.get("subtype_weights"))
+                                cfg.get("subtype_weights"), exclude)
+    if exclude:
+        print(f"excluding concepts already used in {len(exclude_runs)} run(s): {len(exclude)} terms")
     (rt.run_dir / "concept_queue.jsonl").write_text(
         "".join(json.dumps(c.model_dump(), ensure_ascii=False) + "\n" for c in queue), encoding="utf-8"
     )
