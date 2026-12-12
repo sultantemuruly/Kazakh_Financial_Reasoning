@@ -50,7 +50,7 @@ Concepts are chosen **before** any question is written. That makes balancing a q
 
 - `filter_passages` (code): kk only, source in the Track A pool (§10.1), 80–450 words, ≥ 70% Cyrillic letters, < 25% digits, section title not a chart label.
 - `mine_concepts` (LLM): returns up to 3 `ConceptCandidate`s per passage. Zero is a normal answer. Code drops any candidate whose quote isn't in the passage. It runs on a seeded sample of passages (~120 per topic).
-- `build_concept_queue` (code): stem terms (lowercase, NFC, strip common Kazakh case and possessive suffixes) and keep one candidate per stem. Fill a topic × subtype grid round-robin with a fixed seed, with no source above 20% (otherwise the Tax Code dominates). Writes `concept_queue.jsonl`.
+- `build_concept_queue` (code): stem terms (lowercase, NFC, strip common Kazakh case and possessive suffixes) and keep one candidate per stem. Fill topics round-robin with a fixed seed toward the target subtype mix in `config.yaml` `subtype_weights` (near_synonyms 50%, pick_instrument 30%, interpret_in_context 20%, term_implication dropped after pilot-03), with no source above 20% (otherwise the Tax Code dominates). Writes `concept_queue.jsonl`.
 
 **Stage 2** (one graph run per concept; LangGraph `thread_id` = `concept_id`, SQLite checkpointer, so a crashed run resumes)
 
@@ -187,13 +187,13 @@ class GaveUpRecord(BaseModel):
 
 ## 6. Models and cost (decided 2026-12-10)
 
-Hard budget: **$20 by card, pilot included**, all through **OpenRouter** (one key, `langchain-openai` client). Why these models: [MODEL_RESEARCH.md](MODEL_RESEARCH.md).
+Budget: **about $31 for 300 concepts**, approved by Sultan on 2026-12-12 (the original cap was $20), all through **OpenRouter** (one key, `langchain-openai` client). Why these models: [MODEL_RESEARCH.md](MODEL_RESEARCH.md).
 
 | Role | Model (OpenRouter ID) | $ per 1M in / out |
 |---|---|---|
 | Generator | Gemini 3.1 Pro, **Flex** tier (`google/gemini-3.1-pro-preview`, `service_tier: "flex"`), thinking `medium` | 1 / 6 |
 | Critic A | Claude Haiku 5.5 (`anthropic/claude-haiku-5.5`), thinking capped at 4,000 tokens. Changed 2026-12-12 after the pilot: DeepSeek V4.1 Flash (pinned to DeepInfra) passed 30 of 32 reviews while the reference critic passed 3 of 16 items | 0.10 / 0.50 |
-| Critic B | GPT-6 Luna (`openai/gpt-6-luna`) | 0.10 / 0.50 |
+| Critic B | GPT-6.1 Terra (`openai/gpt-6.1-terra`), reasoning `medium`. Changed 2026-12-12: pilot-01 to pilot-03 used GPT-6 Luna (0.10 / 0.50), which was too lenient | 1 / 5 |
 | Concept miner, masked-term probe | DeepSeek V4.1 Flash, same host | 0.14 / 0.42 |
 | Pilot reference critic | Claude Sonnet 5.5 (`anthropic/claude-sonnet-5.5`) | 2 / 10 |
 
@@ -204,19 +204,17 @@ Hard budget: **$20 by card, pilot included**, all through **OpenRouter** (one ke
 - Reproducibility: these models reject or ignore `temperature`, so pin model IDs and hosts, log every call in `llm_calls.jsonl` keyed by a hash of (model, prompt version, inputs), and replay from that cache.
 - Limitation to report: with one writer family, items may suit Google's style.
 
-**Cost.** Assumptions:
-- per generator attempt: 12k tokens in (8k cached), 3k out
-- per critic attempt: 11k in, 3.5k out
-- 1.8 attempts per concept
-- 270 concepts → ~180 accepted → ~135 final items
+**Cost** (measured in `pilot-03`, 2026-12-12, with Terra priced from the same token counts):
+- 1.9 attempts per concept; per attempt the writer makes ~1.6 calls (18k tokens in, 7.4k cached, 4.8k out) and each critic 2 calls (8k in, 5.4k cached, 1.9k out). These are the `estimate` values in `config.yaml`.
+- Per concept: writer ~$0.076, Haiku ~$0.002, Terra ~$0.024, so ~$0.10.
 
-| | 270 concepts |
+| | 300 concepts |
 |---|---|
-| Mining $0.49 + generator $11.08 + critics $2.85 | $14.42 |
-| Pilot (20 concepts) + reference check | $2.21 |
-| **Paid by card, with OpenRouter's 5.5% fee** | **$17.55** |
+| Generation and critics (`run.py --dry-run` estimate) | ~$30.7 |
+| Mining | ~$0.3 |
+| **Paid by card, with OpenRouter's 5.5% fee** | **~$32.6** |
 
-The main risk is the generator's reasoning tokens: at 4.5k output per attempt, the full run would cost ~$21. So the concept count is set **after** the pilot: `floor((credits left − $1.50) / measured cost per concept)`, at most 300. `max_spend_usd` in `config.yaml` stops the run cleanly between concepts. If money runs short, in this order: thinking `low` on first attempts, call critic B only when A passes, cache the critics' shared prefix, fewer concepts.
+The writer's reasoning tokens are still the main risk. The concept count is set from credits: `floor((credits left − $1.50) / measured cost per concept)`, at most 300. `max_spend_usd` in `config.yaml` (now $3 for pilots) stops the run cleanly between concepts, so raise it for the full run. If money runs short, in this order: thinking `low` on first attempts, call critic B only when A passes, fewer concepts.
 
 ## 7. Pilot checks (20 concepts, before the full run)
 

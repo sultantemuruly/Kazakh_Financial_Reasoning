@@ -130,6 +130,22 @@ def test_excerpt_checks():
     assert any("repeats excerpt word" in x for x in errs(leak)[0])
 
 
+def test_leak_check_matches_short_derived_and_compound_roots():
+    def leak(q, key, others):
+        return checks.leaked_words(good(question_kk=q, correct_option_kk=key,
+                                        distractors=[{"text_kk": o, "why_wrong": "x"} for o in others]))
+
+    # pilot-03: the stem says «банк», only the key has «Банктік» (4-letter root, -тік suffix)
+    assert leak("Банк клиенттің міндеттемесін өтейтінін жазбаша растаса, бұл қалай аталады?",
+                "Банктік кепілдік", ["Аккредитив", "Кепілгерлік", "Инкассо"]) == ["банк"]
+    # a root inside a compound: «мерзімдегі» -> «Ұзақмерзімді»
+    assert leak("Бір жылдан асатын мерзімдегі міндеттемелер қалай аталады?",
+                "Ұзақмерзімді міндеттемелер", ["Ағымдағы міндеттемелер", "Шартты міндеттемелер", "Кейінге қалдырылған салық"]) == ["мерзім"]
+    # a synonym with no shared root is not a leak (style guide §8)
+    assert leak("Бір-бірімен өзара қатысы бар клиенттер тобы қалай аталады?",
+                "Байланысқан клиенттер", ["Үлестес тұлғалар", "Корпоративтік клиенттер", "Бөлшек клиенттер"]) == []
+
+
 def test_warnings():
     _, w = errs(good(correct_option_kk="Өтімділік, яғни төлем жасау мүмкіндігі"))
     assert any("30% longer" in x for x in w)

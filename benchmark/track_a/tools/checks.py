@@ -58,6 +58,34 @@ def _stems(text: str) -> set[str]:
     return {term_stem(w) for w in WORD.findall(text.lower()) if len(w) >= 3 and not w.isdigit()}
 
 
+# Derivational suffixes stripped for the leak check only (term lookup keeps term_stem as is):
+# «банктік» -> «банк», «өтімділік» -> «өтімді» -> handled by term_stem's case rules.
+DERIVATIONAL = ("лық", "лік", "дық", "дік", "тық", "тік")
+MIN_ROOT = 4        # «банк» is a root
+MIN_INFIX_ROOT = 5  # a root found inside a compound («мерзім» in «ұзақмерзімді»)
+
+
+def _root(w: str) -> str:
+    r = term_stem(w)
+    for suf in DERIVATIONAL:
+        if r.endswith(suf) and len(r) - len(suf) >= MIN_ROOT:
+            return term_stem(r[: -len(suf)])
+    return r
+
+
+def _roots(text: str) -> set[str]:
+    return {_root(w) for w in WORD.findall(text.lower()) if len(w) >= MIN_ROOT and not w.isdigit()}
+
+
+def _root_same(a: str, b: str) -> bool:
+    """Same root: one is a prefix of the other (both >= 4 letters), or the shorter (>= 5
+    letters) sits inside the longer, as in a compound written as one word."""
+    short, long_ = sorted((a, b), key=len)
+    if len(short) < MIN_ROOT:
+        return False
+    return long_.startswith(short) or (len(short) >= MIN_INFIX_ROOT and short in long_)
+
+
 def excerpt_text(draft: MCQDraft, passage_text: str) -> str | None:
     """Cut the cited excerpt from the passage by sentence indices (code, not the writer)."""
     if draft.excerpt_span is None:
@@ -86,14 +114,16 @@ def _same(a: str, b: str) -> bool:
 
 
 def leaked_words(draft: MCQDraft, source: str | None = None) -> list[str]:
-    """Distinctive words of `source` (the question by default; >= 5 letters, not stopwords)
-    repeated by the correct option and by no distractor."""
-    stop = {term_stem(s) for s in STOPWORDS}
-    q = {w for w in _stems(draft.question_kk if source is None else source) if len(w) >= 5 and w not in stop}
-    correct = _stems(draft.correct_option_kk)
-    others = set().union(*(_stems(d.text_kk) for d in draft.distractors))
+    """Roots of `source` (the question by default; not stopwords) shared by the correct option
+    and by no distractor (style guide §8 ANSWER_LEAK: a shared root, not a synonym). Roots are
+    matched after stripping case and derivational suffixes («банк» ~ «Банктік») and inside
+    compounds («мерзімдегі» ~ «Ұзақмерзімді»)."""
+    stop = {_root(s) for s in STOPWORDS}
+    q = {w for w in _roots(draft.question_kk if source is None else source) if w not in stop}
+    correct = _roots(draft.correct_option_kk)
+    others = set().union(*(_roots(d.text_kk) for d in draft.distractors))
     return sorted(
-        w for w in q if any(_same(w, c) for c in correct) and not any(_same(w, o) for o in others)
+        w for w in q if any(_root_same(w, c) for c in correct) and not any(_root_same(w, o) for o in others)
     )
 
 
@@ -152,8 +182,8 @@ def run_checks(draft: MCQDraft, passage: dict, term_kk: str, style_guide: str) -
         else:
             if LATIN_IN_CYRILLIC.search(ex):
                 warnings.append("the cited excerpt contains a Latin letter inside a Kazakh word (source text)")
-            term_stems = _stems(term_kk)
-            ex_leak = [w for w in leaked_words(draft, ex) if not any(_same(w, t) for t in term_stems)]
+            term_roots = _roots(term_kk)
+            ex_leak = [w for w in leaked_words(draft, ex) if not any(_root_same(w, t) for t in term_roots)]
             if ex_leak:
                 errors.append(
                     f"only the correct option repeats excerpt word(s): {', '.join(ex_leak)}; the excerpt "

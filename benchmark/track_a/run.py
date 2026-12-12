@@ -37,7 +37,9 @@ def expected_concept_cost(cfg: dict) -> float:
     e, m = cfg["estimate"], cfg["models"]
     w, a, b = m["writer"]["price"], m["critic_a"]["price"], m["critic_b"]["price"]
     writer = ((e["writer_in"] - e["writer_cached_in"]) * w["in"] + e["writer_cached_in"] * w["cached_in"] + e["writer_out"] * w["out"]) / 1e6
-    critics = sum((e["critic_in"] * p["in"] + e["critic_out"] * p["out"]) / 1e6 for p in (a, b))
+    cached = e.get("critic_cached_in", 0)
+    critics = sum(((e["critic_in"] - cached) * p["in"] + cached * p.get("cached_in", p["in"]) + e["critic_out"] * p["out"]) / 1e6
+                  for p in (a, b))
     return e["attempts_per_concept"] * (writer + critics)
 
 

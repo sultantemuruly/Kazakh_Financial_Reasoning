@@ -58,7 +58,9 @@ subtypes: [pick_instrument, interpret_in_context, term_implication, near_synonym
 # Target share of each subtype in the concept queue (mine.py). In the blind GPT-6 labelling of
 # pilot-01 (2026-12-11), near_synonyms passed 4/4, pick_instrument 1/2, interpret_in_context 0/6
 # and term_implication 0/4, so near_synonyms is the main subtype.
-subtype_weights: {near_synonyms: 0.4, pick_instrument: 0.25, interpret_in_context: 0.2, term_implication: 0.15}
+# pilot-03 (2026-12-12): term_implication still lost half its options to common sense even with
+# two quantities, so it is dropped (weight 0; the subtype stays in the schema and prompts).
+subtype_weights: {near_synonyms: 0.5, pick_instrument: 0.3, interpret_in_context: 0.2, term_implication: 0}
 
 # Style guide §2 subsections given to the writer, per topic.
 topic_terms:
@@ -103,12 +105,14 @@ models:
       provider: {require_parameters: true, data_collection: deny}
     price: {in: 0.10, cached_in: 0.01, out: 0.50}
   critic_b:
-    id: openai/gpt-6-luna
+    # pilot-01 to pilot-03 used openai/gpt-6-luna ($0.10 / $0.50). Changed 2026-12-12 to a stronger
+    # mid-tier judge; Sultan approved ~$31 for 300 concepts. Supports reasoning and structured outputs.
+    id: openai/gpt-6.1-terra
     max_tokens: 12000
     extra_body:
       reasoning: {effort: medium}
       provider: {require_parameters: true, data_collection: deny}
-    price: {in: 0.10, cached_in: 0.01, out: 0.50}
+    price: {in: 1.0, cached_in: 0.05, out: 5.0}
   miner:
     id: deepseek/deepseek-v4.1-flash
     max_tokens: 4000
@@ -124,14 +128,16 @@ models:
       provider: {require_parameters: true, data_collection: deny}
     price: {in: 2.0, cached_in: 0.2, out: 10.0}
 
-# DESIGN §6 token assumptions, for --dry-run and the expected cost of the first concept.
+# DESIGN §6 token assumptions per attempt, for --dry-run and the expected cost of the first
+# concept. Measured in pilot-03 (2026-12-12): writer ~1.6 calls per attempt, each critic 2 calls.
 estimate:
-  attempts_per_concept: 1.8
-  writer_in: 12000
-  writer_cached_in: 8000
-  writer_out: 3000
-  critic_in: 11000
-  critic_out: 3500
+  attempts_per_concept: 1.9
+  writer_in: 18000
+  writer_cached_in: 7400
+  writer_out: 4800
+  critic_in: 8000
+  critic_cached_in: 5400
+  critic_out: 1900
   miner_in: 1500
   miner_out: 600
   fee: 0.055                 # OpenRouter card top-up fee, reported only
