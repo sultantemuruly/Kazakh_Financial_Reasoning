@@ -124,15 +124,17 @@ def build_runtime(
     mock_script=None,
     client: BaseClient | None = None,
     passages_path: str | Path | None = None,
+    hard_stop: float | None = None,
 ) -> Runtime:
     rd = run_dir(cfg, run_id)
     log = CallLog(rd / "llm_calls.jsonl")
     if client is None:
         if mock_script is not None:
             client = MockClient(cfg["models"], log, run_id, mock_script)
+            client.hard_stop = hard_stop
         else:
             load_env()
-            client = OpenRouterClient(cfg["models"], log, run_id)
+            client = OpenRouterClient(cfg["models"], log, run_id, hard_stop=hard_stop)
     rows = load_passages(passages_path or bench_path(cfg, "passages"))
     align_path = bench_path(cfg, "alignment")
     return Runtime(

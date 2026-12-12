@@ -198,14 +198,26 @@ def main(argv=None) -> int:
     ap.add_argument("--passages", default=None, help="override paths.passages")
     ap.add_argument("--exclude-runs", nargs="*", default=None,
                     help="skip concepts that repeat a term in these runs' concept_queue.jsonl (default: mining.exclude_runs)")
+    ap.add_argument("--hard-stop", type=float, default=None, help="no paid miner call once run spend reaches this")
+    ap.add_argument("--max-key-limit", type=float, default=None,
+                    help="refuse to start unless the OpenRouter key's limit_remaining is at most this")
     a = ap.parse_args(argv)
 
     cfg = load_config(a.config)
+    if not a.mock and not a.dry_run and a.max_key_limit is not None:
+        from report import check_key_limit
+        from runtime import load_env
+
+        load_env()
+        why = check_key_limit(a.max_key_limit)
+        if why:
+            print(f"STOPPED before any paid call: {why}")
+            return 2
     per_topic = a.per_topic or cfg["mining"]["per_topic"]
     from mock import MockScript
 
-    rt = build_runtime(cfg, a.run, mock_script=MockScript() if a.mock else None, passages_path=a.passages) if not a.dry_run \
-        else None
+    rt = build_runtime(cfg, a.run, mock_script=MockScript() if a.mock else None, passages_path=a.passages,
+                       hard_stop=a.hard_stop) if not a.dry_run else None
     if rt is None:
         from runtime import bench_path
         from tools.passages import load_passages

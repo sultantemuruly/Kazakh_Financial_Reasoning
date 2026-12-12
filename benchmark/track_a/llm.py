@@ -38,7 +38,7 @@ class OutputValidationError(RuntimeError):
 
 
 class SpendStop(RuntimeError):
-    pass
+    """The run's paid spend reached the hard stop: no further paid call is sent."""
 
 
 def now_iso() -> str:
@@ -79,10 +79,17 @@ class CallLog:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._cache: dict[str, dict] = {}
+        self._spent: dict[str | None, float] = {}  # concept_id -> paid cost; running sum, no re-reads
         if self.path.exists():
             for rec in self.records():
+                self._count(rec)
                 if not rec.get("replayed") and rec.get("response") is not None and not rec.get("error"):
                     self._cache.setdefault(rec["request_hash"], rec["response"])
+
+    def _count(self, rec: dict) -> None:
+        if not rec.get("replayed") and rec.get("cost"):
+            k = rec.get("concept_id")
+            self._spent[k] = self._spent.get(k, 0.0) + float(rec["cost"])
 
     def records(self) -> list[dict]:
         if not self.path.exists():
@@ -99,16 +106,16 @@ class CallLog:
         with self._lock:
             with open(self.path, "a", encoding="utf-8") as f:
                 f.write(line + "\n")
+            self._count(rec)
             if not rec.get("replayed") and rec.get("response") is not None and not rec.get("error"):
                 self._cache.setdefault(rec["request_hash"], rec["response"])
 
     def spend(self, concept_id: str | None = None) -> float:
-        """Sum of usage.cost over calls actually paid (replays cost nothing)."""
-        return sum(
-            r.get("cost") or 0.0
-            for r in self.records()
-            if not r.get("replayed") and (concept_id is None or r.get("concept_id") == concept_id)
-        )
+        """Sum of usage.cost over calls actually paid (replays cost nothing), mining included."""
+        with self._lock:
+            if concept_id is None:
+                return sum(self._spent.values())
+            return self._spent.get(concept_id, 0.0)
 
 
 def _usage_summary(usage: dict | None) -> dict:
@@ -125,13 +132,24 @@ def _usage_summary(usage: dict | None) -> dict:
     }
 
 
-class BaseClient:
-    """Shared logic: hashing, replay, logging, structured output. Subclasses implement `_send`."""
+def price_estimate(price: dict | None, usage: dict) -> float:
+    """Upper-bound cost from token counts at uncached list prices, for a paid response that came
+    back without usage.cost. Reasoning tokens are billed as output and included in completion_tokens."""
+    p = price or {}
+    return ((usage.get("prompt_tokens") or 0) * p.get("in", 0) + (usage.get("completion_tokens") or 0) * p.get("out", 0)) / 1e6
 
-    def __init__(self, models: dict, log: CallLog, run_id: str):
+
+class BaseClient:
+    """Shared logic: hashing, replay, logging, structured output. Subclasses implement `_send`.
+
+    `hard_stop`: once the log's paid spend reaches it, every further paid call raises SpendStop
+    before it is sent (replays still work). This is the mid-concept abort."""
+
+    def __init__(self, models: dict, log: CallLog, run_id: str, hard_stop: float | None = None):
         self.models = models
         self.log = log
         self.run_id = run_id
+        self.hard_stop = hard_stop
 
     # -- subclasses
     def _send(self, role: str, kwargs: dict, extra_body: dict, meta: CallMeta) -> dict:
@@ -168,6 +186,9 @@ class BaseClient:
         if replayed:
             resp = cached
         else:
+            if self.hard_stop is not None and self.log.spend() >= self.hard_stop:
+                raise SpendStop(f"hard stop: spent ${self.log.spend():.4f} >= ${self.hard_stop:.2f}; "
+                                f"{role} call for {meta.concept_id or meta.node} not sent")
             try:
                 resp = self._send(role, kwargs, extra_body, meta)
             except FlexTierError:
@@ -179,6 +200,9 @@ class BaseClient:
 
         usage = (resp or {}).get("usage") or {}
         cost = float(usage.get("cost") or 0.0)
+        cost_source = "usage.cost"
+        if resp is not None and not replayed and usage.get("cost") is None:
+            cost, cost_source = price_estimate(mcfg.get("price"), usage), "price_estimate"
         tier = (resp or {}).get("service_tier")
         rec = {
             "ts": now_iso(),
@@ -196,6 +220,7 @@ class BaseClient:
             "replayed": replayed,
             "tokens": _usage_summary(usage),
             "cost": 0.0 if replayed else cost,
+            "cost_source": cost_source,
             "latency_s": latency,
             "error": error,
             "request": {**kwargs, "extra_body": extra_body},
@@ -257,8 +282,9 @@ def strip_fences(s: str) -> str:
 
 
 class OpenRouterClient(BaseClient):
-    def __init__(self, models: dict, log: CallLog, run_id: str, api_key: str | None = None, sleep=time.sleep):
-        super().__init__(models, log, run_id)
+    def __init__(self, models: dict, log: CallLog, run_id: str, api_key: str | None = None, sleep=time.sleep,
+                 hard_stop: float | None = None):
+        super().__init__(models, log, run_id, hard_stop)
         from openai import OpenAI
 
         key = api_key or os.environ.get("OPENROUTER_API_KEY")

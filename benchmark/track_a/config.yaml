@@ -4,6 +4,8 @@ seed: 20261211
 max_attempts: 3
 max_tool_calls: 4          # writer tool calls before submit_draft is forced
 max_spend_usd: 3.0         # run.py stops between concepts before this would be exceeded
+concept_reserve_usd: 0.30  # worst-case cost of one concept: no new concept unless spent + this <= cap
+hard_stop_margin_usd: 0.30 # mid-concept abort: no paid call once spent >= cap + this (or run.py --hard-stop)
 cost_outlier_factor: 5     # stop if one concept costs more than this x the running average
 tool_result_chars: 6000    # ~1,500 tokens
 

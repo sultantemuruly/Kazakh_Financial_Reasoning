@@ -120,10 +120,34 @@ def test_spend_cap_stops_between_concepts(make_rt):
 
 def test_spend_cap_uses_running_average(make_rt):
     rt = make_rt(MockScript(), run_id="cap2")
-    rt.cfg = {**rt.cfg, "estimate": {**rt.cfg["estimate"], "attempts_per_concept": 0.01}}
+    rt.cfg = {**rt.cfg, "concept_reserve_usd": 0.0, "estimate": {**rt.cfg["estimate"], "attempts_per_concept": 0.01}}
     with SqliteSaver.from_conn_string(str(rt.run_dir / "cp.sqlite")) as cp:
         res = run_concepts(rt, _queue(), max_spend=0.02, checkpointer=cp)
     assert len(res["ran"]) == 3 and "spend cap" in res["stopped"]  # 3 x $0.006 = $0.018; a 4th would pass $0.02
+
+
+def test_reserve_floor_stops_new_concepts(make_rt):
+    # running average $0.006 per concept, but the reserve ($0.01) is what each new concept must fit in
+    rt = make_rt(MockScript(), run_id="reserve")
+    rt.cfg = {**rt.cfg, "concept_reserve_usd": 0.01, "estimate": {**rt.cfg["estimate"], "attempts_per_concept": 0.01}}
+    with SqliteSaver.from_conn_string(str(rt.run_dir / "cp.sqlite")) as cp:
+        res = run_concepts(rt, _queue(), max_spend=0.02, checkpointer=cp)
+    assert len(res["ran"]) == 2 and "spend cap" in res["stopped"]  # 0.012 + 0.01 > 0.02
+
+
+def test_hard_stop_aborts_mid_concept_and_resumes(make_rt):
+    q = _queue()
+    rt = make_rt(MockScript({c.concept_id: "revise_then_accept" for c in q}), run_id="hard")
+    rt.client.hard_stop = 0.009  # one concept here costs ~$0.010 at $0.001 a call
+    with SqliteSaver.from_conn_string(str(rt.run_dir / "cp.sqlite")) as cp:
+        res = run_concepts(rt, q, max_spend=10, checkpointer=cp)
+    assert res["stopped"].startswith("hard stop") and res["ran"] == []
+    assert res["spent"] == pytest.approx(0.009)  # no call was sent past the hard stop
+    assert not rt.read_jsonl("candidates.jsonl")
+    rt.client.hard_stop = None  # lift it: the concept resumes from its checkpoint, not from scratch
+    with SqliteSaver.from_conn_string(str(rt.run_dir / "cp.sqlite")) as cp:
+        res = run_concepts(rt, q[:1], max_spend=10, checkpointer=cp)
+    assert res["ran"] == [q[0].concept_id] and len(rt.read_jsonl("candidates.jsonl")) == 1
 
 
 def test_cost_outlier_stops(make_rt):

@@ -141,3 +141,47 @@ def test_openrouter_non_flex_stops(tmp_path):
     c, _, _ = _client(tmp_path, [_resp(tier="standard")])
     with pytest.raises(FlexTierError):
         c.chat("writer", [{"role": "user", "content": "a"}], CallMeta(node="generate"))
+
+
+def test_hard_stop_blocks_paid_calls_but_not_replays(tmp_path):
+    from llm import SpendStop
+
+    c = mk(tmp_path, blind_ok, cost=0.02)
+    c.hard_stop = 0.04
+    m = lambda cid: CallMeta(node="x", concept_id=cid, attempt=1, prompt_version="v1")
+    c.chat("critic_a", [{"role": "user", "content": "1"}], m("c1"))
+    c.chat("critic_a", [{"role": "user", "content": "2"}], m("c1"))  # spend now $0.04
+    with pytest.raises(SpendStop):
+        c.chat("critic_a", [{"role": "user", "content": "3"}], m("c2"))
+    assert c.calls == 2 and c.log.spend() == pytest.approx(0.04)
+    assert c.chat("critic_a", [{"role": "user", "content": "1"}], m("c1")).replayed  # replay is free
+
+
+def test_spend_counts_every_paid_call_and_survives_reload(tmp_path):
+    # a structured call whose output fails to parse twice is still paid twice
+    c = mk(tmp_path, lambda *a: {"content": "not json"}, cost=0.01)
+    with pytest.raises(OutputValidationError):
+        c.structured("critic_a", [{"role": "user", "content": "q"}], BlindAnswer, CallMeta(node="b", concept_id="c1"))
+    assert c.log.spend() == pytest.approx(0.02) and c.log.spend("c1") == pytest.approx(0.02)
+    assert CallLog(tmp_path / "llm_calls.jsonl").spend() == pytest.approx(0.02)  # same total read back from disk
+
+
+def test_missing_usage_cost_falls_back_to_price_estimate(tmp_path):
+    resp = _resp()
+    del resp["usage"]["cost"]
+    resp["usage"].update(prompt_tokens=1_000_000, completion_tokens=100_000)
+    c, _, _ = _client(tmp_path, [resp])
+    r = c.chat("writer", [{"role": "user", "content": "a"}], CallMeta(node="generate"))
+    p = MODELS["writer"]["price"]
+    assert r.cost == pytest.approx(p["in"] + 0.1 * p["out"])
+    rec = c.log.records()[-1]
+    assert rec["cost_source"] == "price_estimate" and c.log.spend() == pytest.approx(r.cost)
+
+
+def test_check_key_limit():
+    from report import check_key_limit
+
+    assert check_key_limit(5.0, lambda: {"limit": 5, "limit_remaining": 4.98, "usage": 0.02}) is None
+    assert "no spend limit" in check_key_limit(5.0, lambda: {"limit": None, "limit_remaining": None})
+    assert "> $5.00" in check_key_limit(5.0, lambda: {"limit": 30, "limit_remaining": 5.65})
+    assert "could not read" in check_key_limit(5.0, lambda: (_ for _ in ()).throw(RuntimeError("net")))

@@ -23,6 +23,38 @@ def _avg(xs) -> float:
     return mean(xs) if xs else 0.0
 
 
+def key_info() -> dict | None:
+    """OpenRouter /api/v1/key data for the current key (limit, limit_remaining, usage), or None."""
+    import os
+
+    import httpx
+
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if not key:
+        return None
+    r = httpx.get("https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {key}"}, timeout=20)
+    r.raise_for_status()
+    return r.json()["data"]
+
+
+def check_key_limit(max_remaining: float, info_fn=key_info) -> str | None:
+    """Backstop before paid work: the key must carry a limit with at most `max_remaining` left.
+    Prints the key's limit; returns None if it is fine, else the reason to stop."""
+    try:
+        d = info_fn()
+    except Exception as e:
+        return f"could not read the key limit from /api/v1/key: {type(e).__name__}"
+    if not d:
+        return "could not read the key limit (no OPENROUTER_API_KEY?)"
+    rem = d.get("limit_remaining")
+    print(f"OpenRouter key: limit {d.get('limit')}, limit_remaining {rem}, usage {d.get('usage')}")
+    if rem is None:
+        return f"the key has no spend limit; set one of at most ${max_remaining:.2f} first"
+    if float(rem) > max_remaining:
+        return f"key limit_remaining ${float(rem):.2f} > ${max_remaining:.2f}; lower the key limit first"
+    return None
+
+
 def credits_left() -> float | None:
     """OpenRouter key's remaining limit (or account credits), or None offline."""
     import os
