@@ -33,6 +33,7 @@ MAX_QUOTE_WORDS = 60
 MAX_QUESTION_WORDS = 35
 LENGTH_RATIO = 1.30
 LONGEST_RATIO = 1.20
+MIN_LONGEST_GAP = 4  # characters; below this a "longer" key is one letter of a short term
 STOPWORDS = {
     "және", "немесе", "бойынша", "үшін", "қандай", "қай", "қайсысы", "қалай", "қанша", "болып", "болса", "болады",
     "жағдайда", "кезде", "осы", "сол", "бұл", "оның", "мен", "бен", "пен", "деген", "дегеніміз", "туралы",
@@ -185,6 +186,34 @@ def leaked_words(draft: MCQDraft, source: str | None = None) -> list[str]:
     )
 
 
+def key_clearly_longest(draft: MCQDraft) -> bool:
+    """The key is over LONGEST_RATIO times and at least MIN_LONGEST_GAP characters longer than
+    every distractor (batch-01: five accepted items where the key was the longest option)."""
+    others = [len(d.text_kk) for d in draft.distractors]
+    key_len = len(draft.correct_option_kk)
+    return bool(others) and key_len > LONGEST_RATIO * max(others) and key_len - max(others) >= MIN_LONGEST_GAP
+
+
+# Loan words (style guide §2: «несие», «кредит», «қарыз»; never two in one item). Fixed terms and
+# derived adjectives and verbal nouns («кредиттеу», lending) are not the loan noun: «бюджеттік кредит», «қарыз алушы», «кредиттік
+# тәуекел», «несиелік», «кредитор», «қарыздық», state or external «қарыз» (debt).
+LOAN_FIXED = re.compile(
+    r"бюджеттік\s+кредит\w*|қарыз\s+алушы\w*|(?:мемлекеттік|сыртқы|ішкі)\s+қарыз\w*", re.I
+)
+LOAN_FAMILIES = {
+    "несие": re.compile(r"^несие(?!лік|леу)\w*$"),
+    "кредит": re.compile(r"^кредит(?!тік|ор|теу)\w*$"),
+    "қарыз": re.compile(r"^қарыз(?!дық)\w*$"),
+}
+
+
+def mixed_loan_words(texts: list[str]) -> list[str]:
+    """Loan-noun families used in the item, if there are two or more."""
+    words = WORD.findall(LOAN_FIXED.sub(" ", " ".join(texts).lower()))
+    found = [name for name, pat in LOAN_FAMILIES.items() if any(pat.match(w) for w in words)]
+    return found if len(found) >= 2 else []
+
+
 def run_checks(draft: MCQDraft, passage: dict, term_kk: str, style_guide: str) -> tuple[list[str], list[str]]:
     """Return (errors, warnings) for a draft. Error and warning texts are English."""
     errors: list[str] = []
@@ -259,11 +288,15 @@ def run_checks(draft: MCQDraft, passage: dict, term_kk: str, style_guide: str) -
 
     others = [len(d.text_kk) for d in draft.distractors]
     key_len = len(draft.correct_option_kk)
-    if others and key_len > LONGEST_RATIO * max(others):
-        warnings.append("the correct option is clearly the longest (over 20% longer than every distractor): "
-                        "a single-out leak (style guide §8 ANSWER_LEAK)")
+    if key_clearly_longest(draft):
+        errors.append("the correct option is clearly the longest (over 20% and at least "
+                      f"{MIN_LONGEST_GAP} characters longer than every distractor): a single-out leak "
+                      "(style guide §8 ANSWER_LEAK); make the four options similar in length")
     elif others and key_len > LENGTH_RATIO * (sum(others) / len(others)):
         warnings.append("the correct option is more than 30% longer than the distractors on average")
+    mixed = mixed_loan_words(kazakh_text)
+    if mixed:
+        warnings.append(f"the item mixes words for a loan ({', '.join(mixed)}); style guide §2: one term per item")
     if len(WORD.findall(draft.question_kk)) > MAX_QUESTION_WORDS:
         warnings.append(f"the question is over {MAX_QUESTION_WORDS} words")
     if not lookup_term(style_guide, term_kk):

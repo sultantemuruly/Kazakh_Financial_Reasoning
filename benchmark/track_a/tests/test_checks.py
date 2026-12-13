@@ -167,8 +167,9 @@ def test_leak_check_skips_auxiliary_and_generic_roots_from_pilot_05():
 
 
 def test_warnings():
-    _, w = errs(good(correct_option_kk="Өтімділік, яғни төлем жасау мүмкіндігі"))
-    assert any("clearly the longest" in x for x in w)
+    # batch-01: a clearly longest key is an error now (sent back to the writer)
+    e, w = errs(good(correct_option_kk="Өтімділік, яғни төлем жасау мүмкіндігі"))
+    assert any("clearly the longest" in x for x in e) and not any("clearly the longest" in x for x in w)
     # longer than average but not the longest by 20%: the milder warning
     _, w = errs(good(correct_option_kk="Өтімділік деңгейі",
                      distractors=[{"text_kk": t, "why_wrong": "x"} for t in ("Рентабельділік деңгейі", "Кіріс", "Пайда")]))
@@ -244,3 +245,29 @@ def test_made_up_abbreviations_in_options():
     assert checks.made_up_abbreviations(opts, "Банк ҚҚС төлейді.", "") == ["ННШ"]
     assert checks.made_up_abbreviations(opts, "", "| ҚҚС | ... | ННШ |") == []
     assert checks.made_up_abbreviations(["Резерв (ЖІӨ-ге)"], "", "") == []  # not a bracketed abbreviation
+
+
+def test_key_clearly_longest_is_an_error():
+    def drs(*texts):
+        return [{"text_kk": t, "why_wrong": "x"} for t in texts]
+
+    # batch-01: the key was the only long option
+    long_key = good(correct_option_kk="Орталық контрагенттің функциялары",
+                    distractors=drs("Есеп айырысу функциялары", "Клирингілік функциялар", "Депозитарлық функциялар"))
+    assert checks.key_clearly_longest(long_key)
+    # one or two letters longer is not a cue
+    close = good(correct_option_kk="Таза комиссиялық табыс",
+                 distractors=drs("Таза пайыздық кіріс", "Таза пайда", "Операциялық табыс"))
+    assert not checks.key_clearly_longest(close)
+    assert not checks.key_clearly_longest(good(correct_option_kk="Банктік", distractors=drs("Банк", "Кепіл", "Шот")))
+
+
+def test_mixed_loan_words():
+    mixed = checks.mixed_loan_words
+    assert mixed(["Қарыз алушы банктен несие алды.", "Несие сомасы"]) == []        # «қарыз алушы» is fixed
+    assert mixed(["Бюджеттік кредит қайтарылады.", "Несиені өтеу"]) == []          # fixed term
+    assert mixed(["Кредиттік тәуекел", "Несие портфелі"]) == []                    # adjective
+    assert mixed(["Банк шағын бизнесті кредиттеу кезінде қарыздарды талдады."]) == []  # verbal noun
+    assert mixed(["Мемлекеттік қарыз өсті.", "Несие мөлшерлемесі"]) == []          # state debt
+    assert mixed(["Қарыз алушы банкке қарызын өтеді.", "Несиені ұйымдастыру комиссиясы"]) == ["несие", "қарыз"]
+    assert mixed(["Проблемалық кредиттер", "Кешіктірілген қарыздар"]) == ["кредит", "қарыз"]

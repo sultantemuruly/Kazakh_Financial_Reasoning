@@ -11,7 +11,7 @@ Curated on 2026-12-13 by a coding agent (Claude), by hand and with no model call
 - Every kept item was re-run through the free code checks (`tools/checks.run_checks`: leak check, made-up abbreviation check, Latin letters, question ending, term present, lengths; plus the excerpt-leak check for items with an excerpt). No item has a check error. `validation_warnings` holds the new check warnings.
 - On revised items, `critic_warnings` and `critic_scores` are the pilot critics' output on the **pre-edit** text. They were not re-run, since that would mean paid calls.
 - No answer was changed. Gold letters were not re-shuffled, so they are unbalanced for now (A 16, B 13, C 11, D 9); `postprocess.py`'s seeded re-shuffle balances them when these items join the full run's items.
-- `mining.exclude_runs` in `config.yaml` lists pilot-03, pilot-04 and pilot-05 (and, since batch-01, every other earlier run and each batch), so later runs skip these concepts. It reads each run's `concept_queue.jsonl`, so the 20 concepts those runs gave up on are skipped too, and so are the 7 dropped below.
+- `mining.exclude_runs` in `config.yaml` lists pilot-03, pilot-04 and pilot-05 (plus pilot-04-extra, smoke-01 and each reviewed batch), so later runs skip these concepts. It reads each run's `concept_queue.jsonl`, so the 20 concepts those runs gave up on are skipped too, and so are the 7 dropped below.
 
 ### Counts
 

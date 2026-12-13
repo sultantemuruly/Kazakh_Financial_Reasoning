@@ -133,8 +133,8 @@ def test_all_critics_use_the_review_rules(make_rt):
     from nodes.critic import review_system
 
     rt = make_rt(MockScript())
-    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v6"
-    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v6"
+    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v7"
+    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v7"
     for role in ("critic_review", "reference_review"):
         system = review_system(rt, role)
         assert "Track A critic prompt block" in system and "You are strict" not in system

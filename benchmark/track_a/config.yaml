@@ -48,10 +48,10 @@ mining:
   # Runs whose concepts the queue must not repeat (same concept by shared roots, mine.py
   # --exclude-runs overrides). Pilot items are candidates for the benchmark too, so list them here.
   # pilot-03 to pilot-05 and batch-NN items are curated into track_a/final/ (see final/CURATION.md).
-  # Since batch-01 (2026-12-14) no concept from any earlier run is reused, so pilot-01, pilot-02,
-  # pilot-04-extra and smoke-01 are listed too. Add each batch here after its review.
+  # pilot-01 and pilot-02 used old prompts and lenient critics, so their concepts may be mined again.
+  # Add each batch here after its review.
   # Reads each run's concept_queue.jsonl, so it also skips those runs' gave-up concepts.
-  exclude_runs: [pilot-01, pilot-02, pilot-03, pilot-04, pilot-04-extra, pilot-05, smoke-01, batch-01]
+  exclude_runs: [pilot-03, pilot-04, pilot-04-extra, pilot-05, smoke-01, batch-01]
   # Terms that only make trivia items (pilot-01: «лицензия», document titles, ethics code).
   # Regexes, matched case-insensitively against term_kk.
   reject_term_patterns:
@@ -86,12 +86,12 @@ topic_terms:
 
 prompts:
   mine: mine_v2
-  gen: gen_v4
+  gen: gen_v5
   critic_blind: critic_blind_v1
-  critic_review: critic_review_v6
+  critic_review: critic_review_v7
   # The reference critic uses the same rules as the pipeline critics (style guide §8, Track A
   # critic block). pilot-01 and pilot-02 used critic_review_v1 for it.
-  reference_review: critic_review_v6
+  reference_review: critic_review_v7
 
 # All models go through OpenRouter with the openai SDK. `extra_body` is sent as-is.
 # Prices are $ per 1M tokens (standard OpenRouter list prices checked 2026-12-11), used only
