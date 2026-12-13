@@ -21,15 +21,15 @@ Curated on 2026-12-13 by a coding agent (Claude), by hand and with no model call
 | pilot-03 | pick_instrument | 0 | 1 | 0 | 1 |
 | pilot-03 | interpret_in_context | 0 | 1 | 0 | 1 |
 | **pilot-03** | all | **1** | **4** | **0** | **5** |
-| pilot-04 | near_synonyms | 1 | 2 | 0 | 3 |
+| pilot-04 | near_synonyms | 0 | 3 | 0 | 3 |
 | pilot-04 | pick_instrument | 0 | 1 | 0 | 1 |
 | pilot-04 | interpret_in_context | 0 | 2 | 0 | 2 |
-| **pilot-04** | all | **1** | **5** | **0** | **6** |
+| **pilot-04** | all | **0** | **6** | **0** | **6** |
 | pilot-05 | near_synonyms | 11 | 8 | 2 | 19 |
 | pilot-05 | pick_instrument | 6 | 6 | 4 | 12 |
 | pilot-05 | interpret_in_context | 2 | 5 | 1 | 7 |
 | **pilot-05** | all | **19** | **19** | **7** | **38** |
-| **Total** | | **21** | **28** | **7** | **49** |
+| **Total** | | **20** | **29** | **7** | **49** |
 
 Kept items by subtype: near_synonyms 25, pick_instrument 14, interpret_in_context 10.  
 By topic: insurance 10, banking 9, accounting 8, monetary_policy 8, capital_markets 6, mortgages 4, pensions 4.  
@@ -99,14 +99,14 @@ Reviewed on 2026-12-14 by a coding agent (Claude), by hand and with no paid call
 
 Spend: run counter $2.9717 (mining $0.2245 + 52 concepts after the first one at $0.0359); OpenRouter key usage rose from $25.0969 to $28.0443 ($2.9474). Cap was $4.50.
 
-**Counts.** 53 concepts, 51 accepted by the pipeline (96%), 2 gave up (max attempts). In review: 34 kept as is, 15 revised, 2 dropped. 49 kept.
+**Counts.** 53 concepts, 51 accepted by the pipeline (96%), 2 gave up (max attempts). In review: 34 kept as is, 15 revised, 2 dropped. 49 kept. (After the length and loan-word sweep below: 32 as is, 17 revised.)
 
 | Subtype | Concepts | Accepted | as_is | revised | dropped in review | kept |
 |---|---|---|---|---|---|---|
 | near_synonyms | 26 | 26 | 17 | 8 | 1 | 25 |
 | pick_instrument | 15 | 14 | 8 | 5 | 1 | 13 |
-| interpret_in_context | 12 | 11 | 9 | 2 | 0 | 11 |
-| **All** | **53** | **51** | **34** | **15** | **2** | **49** |
+| interpret_in_context | 12 | 11 | 7 | 4 | 0 | 11 |
+| **All** | **53** | **51** | **32** | **17** | **2** | **49** |
 
 Every edited item was re-run through `tools/checks.run_checks` (draft rebuilt from the last attempt in `attempts.jsonl`, with the edited text, so the excerpt and evidence quote are checked too): no errors. `validation_warnings` on revised items is the new check output; `critic_warnings` and `critic_scores` are still from the pre-edit text. No key was changed. `postprocess.py` added four sources already used by pilot items (ARDFM reform, KASE AR, both NBK reports) to `sources/benchmark_blocklist.yaml`.
 
@@ -154,6 +154,21 @@ Every edited item was re-run through `tools/checks.run_checks` (draft rebuilt fr
 - `kase_ar_2025.kk.p00027.c1` (орталық контрагент), revised: check «Кастодиан банк» and «Биржалық маркет-мейкер» read naturally.
 - `halyk_ar_2023.kk.p00359.c3` (пайыздық маржа): in ALM text «оң пайыздық маржа» may mean the spread between asset and liability rates; the key gives net interest margin (NII to assets). No spread option, so no second key.
 - Easy items (pass §8): real return (`enpf_ar_2025.kk.p00034.c1`), deflation (`nbk_mpr_2025_11.kk.p00004.c1`), coupon rate (`halyk_ar_2023.kk.p00320.c1`), primary market (`kase_ar_2025.kk.p00100.c1`).
+
+## Length and loan-word sweep (2026-12-14)
+
+After commit 980f7ce made a clearly longest key a code error and added the loan-word warning, all 98 items were checked by code and read by hand for keys that stand out by length, detail, hedging or a bracket. Six items changed; no key changed. The pilot tables above count the changes, and so do the batch-01 tables.
+
+| Run | Item | Change and reason |
+|---|---|---|
+| pilot-03 | `A.halyk_ar_2023.kk.p00322.c1` | Key clearly the longest (54 vs 43 characters): distractors «Ағымдағы табыс салығы бойынша активтер мен міндеттемелер» and «Кейінге қалдырылған салық бойынша шығыстар мен кірістер» (same concepts, longer). |
+| pilot-03 | `A.kaztransoil_ar_2023.kk.p00580.c1` | Key clearly the longest (16 vs 10): «Аккредитив» → «Құжаттамалық аккредитив», «Кепілзат» → «Мүлік кепілі». |
+| pilot-04 | `A.kaztransoil_ar_2023.kk.p00463.c2` | Key clearly the longest (19 vs 15): «Теңгерімдік құн» → «Амортизацияланған құн». Was as_is. |
+| pilot-04 | `A.kase_results_q2_2026.kk.p00006.c3` | The key was the only option with a bracket: «(ETF)» dropped from «Биржалық инвестициялық қор». |
+| batch-01 | `A.halyk_ar_2023.kk.p00078.c1` | Mixed «қарыз» / «кредит»: «қарыздар» → «кредиттер» throughout, matching the passage term «проблемалық кредиттер»; «қарыз алушы» kept (fixed term). Was as_is. |
+| batch-01 | `A.otbasy_ar_2025.kk.p00023.c1` | Mixed «несие» / «қарыз»: option D «несиені» → «қарызды». Was as_is. |
+
+Read but left: `enpf_ar_2025.kk.p00090.c1` (key 22 vs 19 characters), `ardfm_insurance_market_reform_2026.kk.p00027.c2` (32 vs 28) and `kaztransoil_ar_2023.kk.p00570.c1` (105 vs 95): the differences are small, and the code check passes them.
 
 ## Coverage (after batch-01, 98 items)
 
