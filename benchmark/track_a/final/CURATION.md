@@ -21,11 +21,11 @@ Curated on 2026-12-13 by a coding agent (Claude), by hand and with no model call
 | pilot-04 | pick_instrument | 0 | 1 | 0 | 1 |
 | pilot-04 | interpret_in_context | 0 | 2 | 0 | 2 |
 | **pilot-04** | all | **1** | **5** | **0** | **6** |
-| pilot-05 | near_synonyms | 12 | 7 | 2 | 19 |
+| pilot-05 | near_synonyms | 11 | 8 | 2 | 19 |
 | pilot-05 | pick_instrument | 6 | 6 | 4 | 12 |
 | pilot-05 | interpret_in_context | 2 | 5 | 1 | 7 |
-| **pilot-05** | all | **20** | **18** | **7** | **38** |
-| **Total** | | **22** | **27** | **7** | **49** |
+| **pilot-05** | all | **19** | **19** | **7** | **38** |
+| **Total** | | **21** | **28** | **7** | **49** |
 
 Kept items by subtype: near_synonyms 25, pick_instrument 14, interpret_in_context 10.  
 By topic: insurance 10, banking 9, accounting 8, monetary_policy 8, capital_markets 6, mortgages 4, pensions 4.  
@@ -51,6 +51,7 @@ Largest source share: halyk_ar_2023 9/49 (18%), under the 20% cap.
 | pilot-05 | `A.halyk_ar_2023.kk.p00099.c2` | pick_instrument | SOUNDS_TRANSLATED: «жеке тұлғаларды қаржыландыруға … бөлді», «Клиенттер мерзімінде қайтаруға тиіс осы жиынтық қаражат … бабын құрайды» → plainer wording. |
 | pilot-05 | `A.halyk_ar_2023.kk.p00235.c1` | pick_instrument | TERM_WRONG: removed the made-up abbreviations «(ННШ)», «(ТТҚ)», «(ДКТ)»; dropped the real «(ККЗ)» too, so the key is not the only option with an abbreviation. One term for credit: stem «несие портфеліндегі қарыздар» → «кредит портфелі», option A «несиелік» → «кредиттік» (the key's word). |
 | pilot-05 | `A.halyk_ar_2023.kk.p00370.c1` | pick_instrument | SOUNDS_TRANSLATED (§3.4): «дайындау барысында» → «дайындағанда». |
+| pilot-05 | `A.halyk_ar_2023.kk.p00103.c1` | near_synonyms | ANSWER_LEAK (single-out by synonym): the stem names «сыйақы мөлшерлемелерінің құбылуы» and the key was the only rate-related option. B «Кредиттік тәуекел» → «Кредиттік спред тәуекелі». Key unchanged. |
 | pilot-05 | `A.kase_ar_2025.kk.p00031.c1` | near_synonyms | DISTRACTOR_IMPLAUSIBLE: «Жария орналастыру» and «Бастапқы жария ұсыныс (IPO)» were both ruled out by the everyday word «жария» against «шектеулі топ». C is now «Андеррайтинг» (another placement term); one weak distractor (IPO) remains, a WARNING. |
 | pilot-05 | `A.kase_ar_2025.kk.p00031.c2` | near_synonyms | SOUNDS_TRANSLATED: dropped the unnatural «қаржыда». |
 | pilot-05 | `A.kase_ar_2025.kk.p00085.c2` | near_synonyms | §2 preferred term: key «Жылдық инфляция» (acceptable) → «Инфляция деңгейі» (preferred). Stem reworded so it no longer contains «деңгей», which only the key would repeat. |
@@ -60,7 +61,7 @@ Largest source share: halyk_ar_2023 9/49 (18%), under the 20% cap.
 | pilot-05 | `A.kaztransoil_ar_2023.kk.p00508.c1` | interpret_in_context | SOUNDS_TRANSLATED: «қаржылық процедурада» → «бағалауда» (critics' fix). §2 preferred term: «қазіргі құн» (not in §2) → «келтірілген құн» in the key. |
 | pilot-05 | `A.nbk_mpr_2025_11.kk.p00028.c1` | pick_instrument | §2 / §3.5 preferred term: «сатылым көлемі» → «сатудан түскен түсім»; dropped the extra clause «қаражаттың түсу жиілігін есептеді». |
 | pilot-05 | `A.nbk_mpr_2026_08.kk.p00031.c2` | near_synonyms | SOUNDS_TRANSLATED: «жиынтық сұранысқа тигізетін бағытын» → «жиынтық сұранысқа ықпалының бағытын» (critic's fix); dropped the hint «(кеңейтуші немесе тарылтушы)». |
-| pilot-05 | `A.nbk_mpr_2026_08.kk.p00037.c1` | interpret_in_context | §2 one term per item: options mixed «салым» and «депозит» for the same thing; now «депозит» throughout, as in the excerpt. Key meaning unchanged. |
+| pilot-05 | `A.nbk_mpr_2026_08.kk.p00037.c1` | interpret_in_context | §2 one term per item: options mixed «салым» and «депозит» for the same thing; now «депозит» throughout, as in the excerpt. MULTIPLE_CORRECT risk: B (share of USD deposits) was a narrower version of the key; now the exchange-rate weakening pace. Key unchanged. |
 | pilot-05 | `A.otbasy_ar_2025.kk.p00047.c1` | pick_instrument | §2 one term per item: «қарыз» and «несие» mixed → «қарыз» throughout; «несиесін толық жапты» → «қарызын толық өтеді» (critic's fix); dropped «қаржыда». |
 
 ## Dropped items
@@ -83,4 +84,5 @@ These pass §8 as they stand, but a reviewer should look first:
 - pilot-04 `kaztransoil_ar_2023.kk.p00463.c2` (пайдалану құндылығы) and pilot-05 `ardfm_insurance_market_reform_2026.kk.p00027.c2` (мемлекеттік-жекешелік әріптестік): transparent terms whose stems paraphrase the word parts. They pass under §8's naming-question rule (no shared root, all options real terms of the same kind), but they are easy.
 - pilot-05 `ardfm_insurance_market_reform_2026.kk.p00033.c1` (реттеу ортасы): the passage's name for the regulatory sandbox («реттеудің ерекше режимі»). In everyday Kazakh it also means just "regulatory environment".
 - pilot-05 `kase_ar_2025.kk.p00031.c2` (капиталдандыру): the market-capitalisation sense, as in the KASE passage; §2 lists the word only for capitalisation of interest.
+- Easy, although revised for other reasons: pilot-05 `kase_ar_2025.kk.p00085.c2` (инфляция деңгейі) and pilot-03 `kase_ar_2025.kk.p00044.c1` (ұзақмерзімді кредиттік рейтинг). «Бағалардың өсімі» is inflation in everyday Kazakh and two distractors are weak; «бір жылдан асатын» → «ұзақмерзімді» is close to everyday meaning. Both pass §8 but a reviewer may want harder versions.
 - The other as-is items had only easy-item notes, or a single weak distractor (a WARNING under §8).
