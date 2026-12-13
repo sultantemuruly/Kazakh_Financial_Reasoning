@@ -24,3 +24,5 @@ documents:
     used_by: [track_a/candidates.jsonl]
   - source_id: nbk_mpr_2026_08
     used_by: [track_a/candidates.jsonl]
+  - source_id: kase_results_q2_2026
+    used_by: [track_a/candidates.jsonl]
