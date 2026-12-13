@@ -146,6 +146,26 @@ def test_leak_check_matches_short_derived_and_compound_roots():
                 "Байланысқан клиенттер", ["Үлестес тұлғалар", "Корпоративтік клиенттер", "Бөлшек клиенттер"]) == []
 
 
+def test_leak_check_skips_auxiliary_and_generic_roots_from_pilot_05():
+    def leak(q, key, others):
+        return checks.leaked_words(good(question_kk=q, correct_option_kk=key,
+                                        distractors=[{"text_kk": o, "why_wrong": "x"} for o in others]))
+
+    # «рұқсат етілсе» vs «қамтамасыз етілген»: the auxiliary verb is not a leak
+    assert leak("Шарт бойынша бөліп төлеуге рұқсат етілсе, міндеттеме қалай аталады?",
+                "Ішінара қамтамасыз етілген", ["Толық кепілдендірілген", "Кепілсіз", "Мерзімі өткен"]) == []
+    # «ел», «есеп», «зейнетақы» run through the whole topic
+    assert leak("Елдегі зейнетақы жүйесінде есеп қалай жүргізіледі?",
+                "Елден тыс зейнетақы есебі", ["Жеке шот", "Бюджет", "Салық"]) == []
+    # real hits still fire
+    assert leak("Валюта бағамы өзгерсе, қандай құрал қолданылады?",
+                "Валюталық своп", ["Акция", "Облигация", "Вексель"]) == ["валю"]
+    assert leak("Бұл міндеттелген төлем қалай аталады?",
+                "Міндеттелген жарна", ["Ерікті жарна", "Сыйақы", "Өсімпұл"]) == ["міндеттел"]
+    assert leak("Активтерді басқару шарты қалай аталады?",
+                "Сенімгерлік басқару", ["Кепіл", "Жалдау", "Сыйға тарту"]) == ["басқару"]
+
+
 def test_warnings():
     _, w = errs(good(correct_option_kk="Өтімділік, яғни төлем жасау мүмкіндігі"))
     assert any("clearly the longest" in x for x in w)
@@ -216,3 +236,11 @@ def test_schemas_round_trip_and_forbid_extra():
                      answer="A", distractor_notes={"A": "CORRECT", "B": "", "C": "", "D": ""})
     assert RenderedItem.model_validate_json(r.model_dump_json()) == r
     assert "track" in TrackAItem.model_fields
+
+
+def test_made_up_abbreviations_in_options():
+    # pilot-05: «(ННШ)» attached to a distractor, found nowhere in the passage or style guide
+    opts = ["Нақты несиелік шығын (ННШ)", "Күтілетін кредиттік залал", "Қосылған құн салығы (ҚҚС)", "Резерв"]
+    assert checks.made_up_abbreviations(opts, "Банк ҚҚС төлейді.", "") == ["ННШ"]
+    assert checks.made_up_abbreviations(opts, "", "| ҚҚС | ... | ННШ |") == []
+    assert checks.made_up_abbreviations(["Резерв (ЖІӨ-ге)"], "", "") == []  # not a bracketed abbreviation

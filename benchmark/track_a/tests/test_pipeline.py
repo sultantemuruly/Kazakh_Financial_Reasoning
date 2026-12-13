@@ -133,8 +133,8 @@ def test_all_critics_use_the_review_rules(make_rt):
     from nodes.critic import review_system
 
     rt = make_rt(MockScript())
-    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v5"
-    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v5"
+    assert rt.cfg["prompts"]["critic_review"] == "critic_review_v6"
+    assert rt.cfg["prompts"]["reference_review"] == "critic_review_v6"
     for role in ("critic_review", "reference_review"):
         system = review_system(rt, role)
         assert "Track A critic prompt block" in system and "You are strict" not in system
@@ -263,3 +263,22 @@ def test_warning_codes_are_never_errors():
 
     unusable = CritiqueOutput(verdict="concept_unusable", term_dependent=False, issues=[issue("OTHER", "ERROR")], scores=scores)
     assert enforce_severity(unusable).verdict == "concept_unusable"
+
+
+def test_single_weak_distractor_is_a_warning():
+    from nodes.critic import enforce_severity
+    from schemas import CritiqueOutput
+
+    def weak(loc):
+        return {"code": "DISTRACTOR_IMPLAUSIBLE", "severity": "ERROR", "location": loc, "explanation": "x", "suggested_fix": None}
+
+    scores = {"correctness": 3, "single_answer": 3, "naturalness": 3, "term_dependence": 3}
+    one = enforce_severity(CritiqueOutput(verdict="revise", term_dependent=True, issues=[weak("C")], scores=scores))
+    assert one.verdict == "pass" and one.issues[0].severity == "WARNING"
+    # the same letter twice is still one distractor
+    same = enforce_severity(CritiqueOutput(verdict="revise", term_dependent=True, issues=[weak("C"), weak("C")], scores=scores))
+    assert same.verdict == "pass"
+    two = enforce_severity(CritiqueOutput(verdict="revise", term_dependent=True, issues=[weak("B"), weak("C")], scores=scores))
+    assert two.verdict == "revise" and {i.severity for i in two.issues} == {"ERROR"}
+    item = enforce_severity(CritiqueOutput(verdict="revise", term_dependent=True, issues=[weak("item")], scores=scores))
+    assert item.verdict == "revise"

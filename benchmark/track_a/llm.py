@@ -283,14 +283,14 @@ def strip_fences(s: str) -> str:
 
 class OpenRouterClient(BaseClient):
     def __init__(self, models: dict, log: CallLog, run_id: str, api_key: str | None = None, sleep=time.sleep,
-                 hard_stop: float | None = None):
+                 hard_stop: float | None = None, timeout_s: float = 240):
         super().__init__(models, log, run_id, hard_stop)
         from openai import OpenAI
 
         key = api_key or os.environ.get("OPENROUTER_API_KEY")
         if not key:
             raise RuntimeError("OPENROUTER_API_KEY is not set (put it in the repo's .env)")
-        self.client = OpenAI(base_url=BASE_URL, api_key=key, max_retries=0, timeout=900)
+        self.client = OpenAI(base_url=BASE_URL, api_key=key, max_retries=0, timeout=timeout_s)
         self.sleep = sleep
 
     def _send(self, role: str, kwargs: dict, extra_body: dict, meta: CallMeta) -> dict:

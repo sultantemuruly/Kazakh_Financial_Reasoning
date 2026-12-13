@@ -9,7 +9,7 @@ import re
 
 from schemas import MCQDraft
 from tools.passages import WORD, normalize_ws, split_sentences
-from tools.terms import lookup_term, term_stem
+from tools.terms import lookup_term, prompt_section, term_stem
 
 KK = "а-яәғқңөұүһі"
 # Same pattern as track_b/checks.py LATIN_IN_CYRILLIC (style guide §8); a test keeps them equal.
@@ -71,7 +71,33 @@ MIN_INFIX_ROOT = 5  # a root found inside a compound («мерзім» in «ұз
 GENERIC_ROOT_WORDS = (
     "келеді", "келетін", "болып", "болады", "болатын", "етеді", "ететін", "жасайды", "береді", "алады",
     "тұрады", "қаржы", "қаржылық", "қаражат", "көрсетеді", "мүмкіндік", "негізгі", "жалпы", "белгілі",
+    # pilot-05: «есеп» and «зейнетақы» run through whole topics, not one answer
+    "есеп", "зейнетақы",
 )
+# Roots too short for prefix matching (pilot-05: «етілс» from «рұқсат етілсе» vs «қамтамасыз
+# етілген», «елдек» from «елдегі»): the auxiliary verb «ет-/етіл-» and «ел» (country) with
+# case endings.
+GENERIC_ROOT_RE = re.compile(r"^(?:ет(?:іл)?\w{0,4}|ел(?:де|ге|ді|дер|ін|і)\w{0,4}|ел)$")
+
+
+# An abbreviation in brackets after an option, e.g. «(ННШ)» (pilot-05: made up for distractors).
+BRACKET_ABBR = re.compile(r"\(([А-ЯӘҒҚҢӨҰҮҺІЁ]{2,8})\)")
+
+
+def made_up_abbreviations(options: list[str], passage_text: str, terms_section: str) -> list[str]:
+    """Bracketed abbreviations in options that appear in neither the passage nor style guide
+    §2 (§8 TERM_WRONG: an invented abbreviation teaches a false term). Pass §2 only: §8 quotes
+    the made-up ones as examples."""
+    known = passage_text + "\n" + terms_section
+    found = {m.group(1) for o in options for m in BRACKET_ABBR.finditer(o)}
+    return sorted(a for a in found if not re.search(rf"(?<![\w]){re.escape(a)}(?![\w])", known))
+
+
+def _terms_section(style_guide: str) -> str:
+    try:
+        return prompt_section(style_guide, "2")
+    except KeyError:  # a style guide without §2
+        return style_guide
 
 
 def _root(w: str) -> str:
@@ -89,7 +115,10 @@ def _roots(text: str) -> set[str]:
 def term_roots(text: str) -> set[str]:
     """Content roots of a term or text, without generic and auxiliary roots."""
     generic = {_root(g) for g in GENERIC_ROOT_WORDS}
-    return {r for r in _roots(text) if not any(_root_same(r, g) for g in generic)}
+    return {
+        r for r in _roots(text)
+        if not GENERIC_ROOT_RE.match(r) and not any(_root_same(r, g) for g in generic)
+    }
 
 
 def same_concept(a: str, b: str) -> bool:
@@ -183,6 +212,13 @@ def run_checks(draft: MCQDraft, passage: dict, term_kk: str, style_guide: str) -
                 f"term_implication options must state the effect on two related quantities, as two "
                 f"comma-separated parts (e.g. «ROE төмендейді, ROA өзгермейді»), not a single word: {' | '.join(short)}"
             )
+
+    abbr = made_up_abbreviations(options, passage["text"], _terms_section(style_guide))
+    if abbr:
+        errors.append(
+            f"an option carries an abbreviation found in neither the passage nor style guide §2 "
+            f"({', '.join(abbr)}); drop it (style guide §8 TERM_WRONG: no made-up abbreviations)"
+        )
 
     for t in kazakh_text:
         m = LATIN_IN_CYRILLIC.search(t)

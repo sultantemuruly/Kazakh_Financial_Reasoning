@@ -59,10 +59,17 @@ def review_messages(
 
 
 def enforce_severity(review: CritiqueOutput) -> CritiqueOutput:
-    """Style guide §8 rules: WARNING codes are never ERRORs. Downgrade any that a critic marked
-    ERROR, and turn a `revise` verdict with no ERROR left into `pass`."""
+    """Style guide §8 rules: WARNING codes are never ERRORs, and DISTRACTOR_IMPLAUSIBLE on a
+    single distractor is a WARNING. Downgrade any that a critic marked ERROR, and turn a
+    `revise` verdict with no ERROR left into `pass`."""
+    weak = [i for i in review.issues if i.code == "DISTRACTOR_IMPLAUSIBLE" and i.severity == "ERROR"]
+    # One weak distractor is a WARNING (§8). Only provable when every such ERROR names an option
+    # letter and they name one letter; "item" means the critic claims two or more.
+    single_weak = bool(weak) and all(i.location in "ABCD" for i in weak) and len({i.location for i in weak}) == 1
     issues = [
-        i.model_copy(update={"severity": "WARNING"}) if i.code in WARNING_CODES and i.severity == "ERROR" else i
+        i.model_copy(update={"severity": "WARNING"})
+        if i.severity == "ERROR" and (i.code in WARNING_CODES or (single_weak and i.code == "DISTRACTOR_IMPLAUSIBLE"))
+        else i
         for i in review.issues
     ]
     verdict = review.verdict

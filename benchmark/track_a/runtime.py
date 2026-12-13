@@ -134,7 +134,8 @@ def build_runtime(
             client.hard_stop = hard_stop
         else:
             load_env()
-            client = OpenRouterClient(cfg["models"], log, run_id, hard_stop=hard_stop)
+            client = OpenRouterClient(cfg["models"], log, run_id, hard_stop=hard_stop,
+                                      timeout_s=cfg.get("request_timeout_s", 240))
     rows = load_passages(passages_path or bench_path(cfg, "passages"))
     align_path = bench_path(cfg, "alignment")
     return Runtime(
