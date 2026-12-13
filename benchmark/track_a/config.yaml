@@ -47,7 +47,10 @@ mining:
   min_confusable_terms: 2    # mine_v2: drop a candidate with fewer confusable terms
   # Runs whose concepts the queue must not repeat (same concept by shared roots, mine.py
   # --exclude-runs overrides). Pilot items are candidates for the benchmark too, so list them here.
-  exclude_runs: []
+  # pilot-03 to pilot-05 items are curated into track_a/final/ (see final/CURATION.md). pilot-01
+  # and pilot-02 used old prompts and lenient critics; the full run redoes their concepts.
+  # Reads each run's concept_queue.jsonl, so it also skips those runs' gave-up concepts.
+  exclude_runs: [pilot-03, pilot-04, pilot-05]
   # Terms that only make trivia items (pilot-01: «лицензия», document titles, ethics code).
   # Regexes, matched case-insensitively against term_kk.
   reject_term_patterns:

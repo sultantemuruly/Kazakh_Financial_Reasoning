@@ -11,7 +11,7 @@ From `benchmark/`:
 ```bash
 uv run pytest track_a                                               # tests, no network
 uv run python track_a/mine.py --run pilot-01 --per-topic 5 --concepts 20   # Stage 1: concept queue
-uv run python track_a/mine.py --run full-01 --exclude-runs pilot-01 pilot-04  # skip concepts earlier runs used
+uv run python track_a/mine.py --run full-01                                # skips concepts of mining.exclude_runs (pilot-03 to 05)
 uv run python track_a/run.py  --run pilot-01 --limit 20 --max-spend 3      # Stage 2: item graph
 uv run python track_a/run.py  --run pilot-01 --reference-critic            # Claude Sonnet 5.5 reviews accepted items
 uv run python track_a/postprocess.py --run pilot-01                        # dedup, letters, review sheet, blocklist
@@ -35,6 +35,7 @@ uv run python track_a/label_pack.py --run pilot-01                        # blin
 | `nodes/`, `graph.py` | the LangGraph item graph (DESIGN §1, §4) |
 | `mine.py`, `run.py`, `postprocess.py`, `pilot_checks.py`, `report.py` | the CLIs |
 | `mock.py` | scripted fake outputs for `--mock` and the tests |
+| `final/` | curated pilot-03 to pilot-05 items (`items.jsonl`) and `CURATION.md` |
 | `runs/<run>/` | gitignored: queue, call log, attempts, candidates, gave_up, review sheet, report |
 
 `runs/` contains passage text, so it is never committed.

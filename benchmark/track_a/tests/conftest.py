@@ -44,6 +44,8 @@ def cfg(tmp_path, passages_file, alignment_file):
         "blocklist": str(tmp_path / "blocklist.yaml"),
         "runs": str(tmp_path / "runs"),
     }
+    # The real config excludes pilot runs that live only in the gitignored runs/ folder.
+    c["mining"]["exclude_runs"] = []
     return c
 
 
