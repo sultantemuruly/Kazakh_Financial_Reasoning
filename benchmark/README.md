@@ -83,7 +83,7 @@ Before the freeze, reviewers that had not written the items checked them:
 
 ## 5. Human review
 
-Model reviewers cannot be the last word on whether Kazakh reads naturally. As the last step, Sultan and a second reviewer read every item in both tracks by hand. They found the items good and changed nothing, so the frozen files stand as they are.
+Model reviewers cannot be the last word on whether Kazakh reads naturally. As the last step, I read every item in both tracks by hand together with a second reviewer. We found the items good and changed nothing, so the frozen files stand as they are.
 
 ## 6. What you get
 
