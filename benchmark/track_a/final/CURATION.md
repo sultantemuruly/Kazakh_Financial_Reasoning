@@ -542,7 +542,123 @@ Also not queued: Stage 3 ratio (near repeat of problem loans, #59), capital adeq
 - #149: the propensity terms «Тұтынуға орташа бейімділік», «Жинақтауға шекті бейімділік», «Тұтынуға шекті бейімділік».
 - #150: whether «Инвестициялық», «Әлеуметтік», «Мүліктік салықтық шегерім» are natural as deduction names in Kazakh (they exist in other tax systems; plausible as distractors but not Kazakhstan's own list).
 
-## Coverage (final, 150 items after topup-02)
+## final-fix-01 (2026-12-14): last fix round, 150 → 145
+
+Input: final/ at 4660f10 and two blind reviews of the 27 items changed in external-review-01 and topup-02. Both reviews matched every key. They also found items a fluent speaker with no finance knowledge could still answer. The reviews:
+- [benchmark/audit/blind_review_er01.md](../../audit/blind_review_er01.md), by Opus.
+- The GPT-6 blind review (`gpt_blind_review_er01.md`). It was not in the repo or on the remote when this round ran, so its findings were taken from the task list built from it. GPT marks every Kazakhstan-specific item MAJOR; by design those are allowed when `requires_local_knowledge` is true, and none was dropped for that alone.
+
+A coding agent (Claude) did the work by hand, under the §8 Track A critic block and §2, with no paid calls. A native speaker has not reviewed these changes. As in audit-01, the stored `critic_warnings` and `critic_scores` on changed items describe the text before this edit. Each changed item's `change_note` ends with a `final-fix-01 (2026-12-14): …` part.
+
+**Four tests**, applied to every touched item:
+- **T** (technical): the finance is right.
+- **L** (language): natural, established Kazakh. Where the source has a form, the source's form is used.
+- **U** (unique): exactly one defensible answer.
+- **C** (construct): a fluent speaker with no finance cannot get the key from word roots, literal meaning, a paraphrase in the stem, matching a given result by arithmetic, length or elimination.
+
+An item that could not pass all four was dropped. No item was made easier to remove an ambiguity.
+
+**Numbering.** `#` is the line in items.jsonl. Old numbers are those of the reviews (150 items); new numbers are after this round (145). For an old item n, new = n − (drops below n).
+
+### Changed items
+
+| Old → new | id | Before → after | Reason | T / L / U / C |
+|---|---|---|---|---|
+| 100 → 97 | `enpf_ar_2025.kk.p00043.c1` (YTM) | Stem «…мерзімі аяқталғанға дейін қолда ұстаған жағдайда күтілетін…» → the rate that equates the PV of future coupons and face value with today's market price, averaged by portfolio share. Key «Өтелуі тиіс орташа алынған кірістілік» → «Өтеуге дейінгі орташа сараланған кірістілік». All options «Орташа сараланған …». A «…дисконттық мөлшерлеме» → D «…жиынтық кірістілік» (letters: A coupon rate, C current yield, D total return). | Only the key mentioned redemption, matching the stem's "until maturity". Requested term: «өтеуге дейінгі кірістілік» is attested in KASE Q2 2026 (chart label «өтеуге дейінгі кірістілік, жылдық %»), «орташа сараланған» in KASE and Halyk. The discount-rate distractor could be read as the rate the new stem describes. | ✓ / ✓ (flag: «ағымдағы кірістілік» 0 hits, kept from before) / ✓ (coupon rate ignores price; current yield ignores the pull to par; total return is realised, not the rate solving price = PV) / ✓ (no «өте-» root in the stem; «бүгінгі нарықтық бағасы» lures to «ағымдағы», «купондар» to A). Key is the longest option, 42 vs 37 characters (under the 20% rule). |
+| 107 → 104 | `halyk_ar_2023.kk.p00308.c8` (IBNR) | «шығындар даму үшбұрыштары» → «шығындардың даму үшбұрыштары» | Genitive, as in Halyk's «шығындардың даму динамикасы» | ✓ / ✓ / ✓ / ✓ |
+| 115 → 112 | `kase_ar_2025.kk.p00106.c1` (retained earnings) | Stem «…таза қаржылық нәтижесінің акционерлерге дивиденд ретінде таратылмай, меншікті капиталда қалған бөлігі…» → «Есепті жылы компанияның таза қаржылық нәтижесі 12 млрд теңге болды, ал шетелдегі еншілес ұйымының қаржылық есептілігін теңгеге аударудан 3 млрд теңге оң бағамдық айырма туындады. Жыл соңында осы 12 млрд теңге меншікті капиталдың қай бабына жатқызылады?» Options unchanged. | "Not distributed as dividends" paraphrased «бөлінбеген». Now the reader must know that profit for the year closes to retained earnings and translation differences go to OCI. | ✓ / ✓ (check «қай бабына жатқызылады») / ✓ (OCI takes the 3 bn, not the 12 bn; share premium and charter capital come from share issues) / ✓ (three options say «кіріс»/«пайда»/«капитал»; the stem's FX difference pulls to B) |
+| 116 → 113 | `kase_ar_2025.kk.p00128.c8` (counterparty risk) | All options «…тәуекелдері» → «…тәуекелі» | The stem describes one realised risk. Evidence quote keeps the source's plural. | ✓ / ✓ / ✓ / ✓ |
+| 138 → 134 | `otbasy_ar_2025.kk.p00133.c1` (interest-rate gap) | Stem «…зерттеп, … шығын қаупінің қандай уақыт аралығында қалыптасатынын анықтауды көздейді…» → «…мөлшерлемесі қайта белгіленетін мерзімдеріне қарай уақыт аралықтарына топтастырып, әр аралықтағы активтер мен міндеттемелер сомаларын салыстырады…» | The stem now describes the method (repricing buckets, compared per bucket), which separates it from duration analysis. It does not say «айырма» (gap). | ✓ / ✓ (check «мөлшерлемесі қайта белгіленетін мерзім» for the repricing date) / ✓ / ✓ (ГЭП is opaque; duration, stress test and NIM are all rate-risk tools) |
+| 148 → 142 | `nbk_mpr_2026_08.kk.p00023.c3` (leading indicator) | key_terms_kk «Базалық индикатор» → «Контрциклдік индикатор» | Matched the options | n/a (metadata) |
+| 150 → 143 | `enpf_ar_2025.kk.p00056.c1` (basic tax deduction) | requires_local_knowledge false → true; status as_is → revised | The fixed MCI amount and the deduction list are Kazakhstan's Tax Code | n/a (tag) |
+
+**Checked, not changed.**
+
+| Old → new | Item | Requested | Decision |
+|---|---|---|---|
+| 95 → 93 | ORSA | Key → full form covering risk and solvency, e.g. «Тәуекелдер мен төлем қабілеттілігін өзіндік бағалау», if our sources support it | **Kept «Тәуекелдерді жеке бағалау» and flagged it.** Our sources do not attest the full form: «өзіндік бағалау» has 0 hits. The grounding ARDFM passage defines «тәуекелдерді жеке бағалауды (ТЖБ)», the only attested form. The full form would also repeat the stem's «төлем қабілеттілігі» (ANSWER_LEAK), and at 51 characters it would be the longest option by far (the code's error threshold). Solvency is already covered by the stem («капитал жеткіліктілігі мен төлем қабілеттілігіне әсерін»). |
+| 135 → 131, 136 → 132, 142 → 138 | debt service, gold-purchase mirroring, interim loan | Confirm requires_local_knowledge = true | Confirmed, all true. |
+
+### Dropped (7)
+
+D = 7: five in step 1 and two in step 2. That is more than 5, so two items were added (below) to reach 145.
+
+| Old # | id | Concept | Field | Why it fails |
+|---|---|---|---|---|
+| 67 | `halyk_ar_2023.kk.p00365.c2` | RWA («Тәуекелді ескере отырып есептелген активтер») | banking | C. The key's name says what it is ("assets computed taking risk into account"). Any faithful stem (asset weights for a capital-adequacy ratio) signals risk. Distractors were either ruled out by the stem's words (capital is the numerator, book value is unweighted, provisions are not assets) or, for other asset aggregates, were off the "weighted by risk" dimension. Same-dimension terms are not attested (HQLA, earning assets: 0 hits). |
+| 94 | `ardfm_insurance_market_reform_2026.kk.p00002.c4` | mandatory social insurance | pensions_social | C. "Social" + "insurance" for a contribution-funded fund that replaces lost income is its literal meaning. A harder stem would have to rely on Kazakh payment rules, a different concept. |
+| 98 | `enpf_ar_2025.kk.p00016.c4` | subsistence minimum | pensions_social | C. «Күнкөріс» is everyday Kazakh and the concept is public knowledge. Two distractors (MCI, CPI) were not minimum incomes. A same-family replacement (poverty line) is defined from the subsistence minimum in Kazakhstan, so it would be a second key. |
+| 129 | `nbk_mpr_2025_11.kk.p00006.c4` | tax relief | public_finance_tax | C. «Жеңілдік» has the same meaning in everyday Kazakh, and "reduce or exempt" in the stem points to it. A narrower term would change the concept. |
+| 146 | `halyk_ar_2023.kk.p00294.c1` | minimum reserve requirements | banking | C. A "share of deposits that must be kept at the central bank" is the everyday meaning of «резерв», whatever the stem's wording. Both reviewers called it easy. |
+| 147 | `otbasy_ar_2025.kk.p00135.c2` | provisions-to-loans ratio | banking | C, arithmetic. With 0,27% in the stem, a reader computes and matches. Without the value, the stem must describe "the share of the loan book covered by provisions", which is the key's literal name («Провизиялардың кредиттік портфельдегі үлесі»). It is a compositional label, not a term of art. |
+| 149 | `nbk_mpr_2026_08.kk.p00034.c2` | household saving rate | monetary_macro | C, arithmetic. With 11,7% in the stem, (40 − 35,32)/40 is the obvious calculation and «жинақтау» is the obvious word. Without the value, "the share of income not consumed" rules out both consumption options by wording, leaving average vs marginal saving. |
+
+By field: banking 3, pensions_social 2, public_finance_tax 1, monetary_macro 1.
+
+### Added (2, hand-built)
+
+Same four tests. Both were built by hand from a verbatim sentence of a passage already mined in earlier runs. No LLM call was made, and the critics have not seen them. The fields with the fewest items after the drops were tried first:
+- **pensions_social (15):** every candidate failed. The sufficiency threshold, lump-sum payments, projected benefit, risk capacity, strategic allocation and DB/DC plans all have names that state their literal meaning. Conditional pension accounts could not be checked technically. A custodian item would repeat #19's option set.
+- **banking (16):** transition risk is already #92 and output gap #85. The custodian item had the same problem as above.
+
+| New # | id | Concept | Field | Key | Distractors | T / L / U / C | Local |
+|---|---|---|---|---|---|---|---|
+| 144 | `otbasy_ar_2025.kk.p00042.c1` | ЖТСМ, the annual effective rate a bank must disclose (all borrower payments) | banking | B «Жылдық тиімді сыйақы мөлшерлемесі» | A «Жылдық тиімді пайыздық мөлшерлеме» (textbook EAR, compounding only), C «Тиімді пайыздық мөлшерлеме» (IFRS EIR), D «Нақты сыйақы мөлшерлемесі» (real rate) | ✓ / ✓ / ✓ / ✓ | true |
+| 145 | `kase_results_q2_2026.kk.p00007.c1` | (Macaulay) duration | capital_markets | A «Дюрация» | B «Өтеуге дейінгі мерзім», C «Орташа өлшенген өтеу мерзімі» (WAL), D «Купондық кезең» | ✓ / ✓ / ✓ / ✓ | false |
+
+Notes on the two items:
+- **#144 (ЖТСМ).** Style guide §5.1 names this exact difference as one a Track A item can test (§2 lists all three rate names).
+  - Stem: an 18% nominal rate, plus a one-time fee and a monthly account fee; the rate the regulator requires in the loan contract.
+  - Evidence: «…сыйақы мөлшерлемесі - жылдық 3,5%-дан 5%-ға дейін (ЖТСМ 3,6%-дан 6,9%-ға дейін)».
+  - C: an expert separates the three «тиімді» rates only by what each includes and who uses it. «Нақты» lures a reader who takes it to mean "actual". No result is given, so nothing can be matched by arithmetic.
+  - Related items: #22 has ЖТСМ as a distractor (its key is the contract rate), so the pair is related but tests different concepts. ЖТСМ was also topup-01's dropped `otbasy_ar_2025.kk.p00212.c8`. That drop was for a writer error (wrong key), and batch-02 marked the concept salvageable with these distractors.
+- **#145 (duration).**
+  - Stem: each payment's time is weighted by its PV share of the price; the result is in years and underlies price sensitivity.
+  - Evidence: «KASE_KZ3_DUR – индекстің дюрациясы, жыл;».
+  - C: «Дюрация» is opaque and the shortest option. The stem's «мерзім» and «көбейтіліп … қосылды» (a weighted average) pull toward B and C.
+  - U: WAL weights principal only; time to maturity is the final date; the coupon period is the gap between coupons.
+
+### Letters, length, checks
+
+- Gold letters: A 37, B 36, C 36, D 36 (the drops took out A 2, B 2, C 1, D 2; the new keys were placed at B and A). No edited item moved its key, and no item was re-shuffled.
+- Key length rank (1 = longest, ties to the key), all items: 150 before: 27 / 41 / 51 / 31 (χ² = 9.3, p ≈ 0.03); 145 after: **27 / 40 / 48 / 30** (χ² = 7.6, p ≈ 0.05). Touched items: #97 1, #104 1 (options unchanged), #112 2, #113 4, #134 4, #144 1 (tied with A), #145 4.
+- `tools/checks.run_checks` on all 145 rows (each row as an MCQDraft against its passage, passage hash and `context_kk` span checked): **0 errors**. Warnings: 13 stems over 35 words (new: #144, #145, #112), 4 keys over 30% longer than the distractors on average (older items, unchanged), terms not in §2.
+- `uv run pytest`: 469 passed.
+
+### Coverage after final-fix-01 (145 items)
+
+Target: every field ≥ 10%, no source above 19%. Both are met.
+
+| Field | Before (150) | Dropped | Added | After (145) | Share |
+|---|---|---|---|---|---|
+| accounting_ifrs | 21 | 0 | 0 | 21 | 14.5% |
+| capital_markets | 20 | 0 | +1 | 21 | 14.5% |
+| corporate_finance_risk | 19 | 0 | 0 | 19 | 13.1% |
+| insurance | 18 | 0 | 0 | 18 | 12.4% |
+| banking | 19 | −3 | +1 | 17 | 11.7% |
+| public_finance_tax | 18 | −1 | 0 | 17 | 11.7% |
+| monetary_macro | 18 | −1 | 0 | 17 | 11.7% |
+| pensions_social | 17 | −2 | 0 | 15 | 10.3% |
+| **All** | **150** | **−7** | **+2** | **145** | |
+
+| Source | Items | Share |
+|---|---|---|
+| kaztransoil_ar_2023 | 27 | 18.6% |
+| halyk_ar_2023 | 22 | 15.2% |
+| kase_ar_2025 | 18 | 12.4% |
+| enpf_ar_2025 | 18 | 12.4% |
+| ardfm_insurance_market_reform_2026 | 17 | 11.7% |
+| otbasy_ar_2025 | 16 | 11.0% |
+| nbk_mpr_2025_11 | 13 | 9.0% |
+| nbk_mpr_2026_08 | 10 | 6.9% |
+| kase_results_q2_2026 | 3 | 2.1% |
+| ardfm_insurance_guarantee_explainer_2022 | 1 | 0.7% |
+
+`requires_local_knowledge`: **10 of 145**: #14 Еурохаттама, #90 бюджеттік кредит, #95 ынтымақты зейнетақы, #115 көлденең мониторинг, #131 debt service, #132 gold-purchase mirroring, #133 мемлекеттік сыйлықақы, #138 interim housing loan, #143 basic tax deduction (new flag), #144 ЖТСМ (new item).
+
+Subtypes: near_synonyms 74, pick_instrument 43, interpret_in_context 28. Status: 88 revised, 54 as_is, 3 hand_built. **Final count: 145.**
+
+## Coverage after topup-02 (150 items; superseded by final-fix-01 above)
 
 Target: every field 10–25% of final/, no source above 19%. Both are met.
 
