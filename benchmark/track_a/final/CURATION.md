@@ -377,7 +377,121 @@ There is a test in `tests/test_checks.py`.
 - New #105 (CIR): check that «операциялық тиімділік» rules out cost of risk for an expert.
 - The term choices in the table above, especially «ортақ сақтандыру» and «тәуекел-тәбет».
 
-## Coverage (final, 144 items after audit-01; 6 slots to top up)
+## external-review-01 (2026-12-14): external GPT-6 review, 144 → 144
+
+Input: final/ at d10e02e and the external GPT-6 review in [benchmark/audit/gpt_review.md](../../audit/gpt_review.md). The review's `#` is the current line in items.jsonl, the same `#` used here; every item was matched by concept as well.
+
+The review's sources are unverified, so its drafts were treated as ideas, not text to paste. Each term change was checked against our extracted sources (`extract/out/*/kk.md`, gitignored, rebuilt from `sources.yaml`). Where both variants are attested, the grounding source's form is used, and nothing was normalised across final/ for consistency alone.
+
+The work was done by a coding agent (Claude) by hand, under the §8 Track A critic block, with no paid calls. A native speaker has not reviewed these changes. As in audit-01, `critic_warnings` and `critic_scores` on changed items describe the text before this edit. Each changed item's `change_note` ends with an `external-review-01 (2026-12-14): …` part, which gives the reason and the source.
+
+**Result.**
+- 21 items changed. 0 dropped. No key changed meaning and no gold letter moved: A/B/C/D are still 36 each, so no re-shuffle.
+- New field `requires_local_knowledge` on all 144 items (true for 8, below).
+- Blind pack for re-review: [benchmark/audit/blind_pack_er01.md](../../audit/blind_pack_er01.md), with stems and options only.
+
+**Four tests, applied to every changed item.**
+- **T** (technical): the finance is right.
+- **L** (linguistic): established, natural Kazakh, with terms from §2 or the grounding source.
+- **U** (uniqueness): each option was read separately against the new stem; exactly one is defensible.
+- **C** (construct): a fluent speaker with no finance cannot get the key from morphology, literal meaning, elimination or cues. This includes §8 ANSWER_LEAK (no key root in the stem; the key is not the longest option) and DISTRACTOR_IMPLAUSIBLE.
+
+No item was made easier to remove an ambiguity. Several drafts in the review were not used because they put the key's root into the stem; each case is listed under each item.
+
+### Changed items
+
+**Technical fixes (applied).**
+
+| # | id | Concept | Before → after | Reason | Source | T / L / U / C |
+|---|---|---|---|---|---|---|
+| 90 | `otbasy_ar_2025.kk.p00041.c2` | VaR | «…берілген ықтималдық деңгейінде (мысалы, 99%) портфельдің ұшырауы мүмкін ең жоғары шығын мөлшерін есептейді» → «…портфель шығыны берілген ықтималдықпен (мысалы, 99%) асып кетпейтін шекті шаманы есептейді» | VaR is a loss quantile, not the maximum possible loss | Item passage: «…ықтималдық-статистикалық тәсіл (VaR)» | ✓ / ✓ / ✓ (expected loss, stress test and gap analysis are not quantiles) / ✓ («шығын» is shared only with distractor A) |
+| 47 | `ardfm_insurance_market_reform_2026.kk.p00003.c1` | loss ratio | «клиенттерге жасаған сақтандыру төлемдерінің сол кезеңдегі сақтандыру сыйлықақыларына» → «болған сақтандыру жағдайлары бойынша шығындарының (төленген сомалар мен шығын резервтерінің өзгерісі) сол кезеңге тиесілі сақтандыру сыйлықақыларына» | Incurred claims over earned premiums; cash paid over premiums received is a payout ratio | Item passage: «залалдылықтың өсуі» | ✓ / ✓ (no corpus form for "earned premium", so it is described, not named) / ✓ (combined adds expenses; frequency counts claims; the expense ratio has no claims) / ✓ («залал», the key's root, is kept out of the stem; «шығын» vs «Шығыстар» lures non-experts) |
+| 67 | `halyk_ar_2023.kk.p00365.c2` | RWA | «тиісті коэффициенттерге көбейтіп қайта бағалады … бұл қаражат жиынтығы» → «әрқайсысын … тиісті коэффициентке көбейтіп, нәтижелерін қосты … бұл сома» | Risk weighting is not revaluation | Item passage (the weighting groups) | ✓ / ✓ / ✓ / ✓. GPT's «тәуекел коэффициенттерін қолдана отырып есептеді» was not used: «тәуекел», «отырып» and «есептел-» would repeat the key. |
+| 100 | `enpf_ar_2025.kk.p00043.c1` | YTM | «…инвестор алатын, … күтілетін табыс көрсеткіші» → «…ұстаған жағдайда күтілетін, … жылдық пайыздық көрсеткіш» | YTM is a yield, not an income amount | ENPF passage (YTM 11,97% жылдық) | ✓ / ✓ / ✓ (current yield ignores the pull to par) / ✓. GPT's «кірістілік» was not used: it would rule out both «мөлшерлеме» options by wording. Term kept (ENPF's own, GPT: OK). |
+| 107 | `halyk_ar_2023.kk.p00308.c8` | IBNR | Stem rewritten. Before: estimated from development triangles, not claim by claim; large in liability lines. After: «Сақтандырушы шығындар даму үшбұрыштары арқылы болған сақтандыру жағдайлары бойынша түпкі шығындар сомасын болжайды да, одан осы күнге дейін төленген соманы және залалды реттеушілер әр іс бойынша жеке бағалаған резервтерді шегереді. Қалған сома қандай резервке жатқызылады?» | Triangles also project RBNS, so D was defensible. IBNR = ultimate − paid − case reserves. | Halyk passage: the IBNR and RBNS development tables | ✓ / ✓ (check «залалды реттеушілер», «әр іс бойынша») / ✓ (D is the subtracted case reserves; UPR is unexpired cover; equalisation is smoothing) / ✓. Never says «not reported», so A cannot be read off D's negation; a non-expert is drawn to D ("not settled"). GPT's draft («әлі келіп түспеген талаптар») was not used: it states the key. |
+| 129 | `nbk_mpr_2025_11.kk.p00006.c4` | tax relief | C «Салықтық шегерімдер» → «Салықтық берешекті қайта құрылымдау» | The Tax Code defines «салықтық жеңілдік» as an advantage given as a rate cut, exemption, **deductions** or adjustments, so C was a second key | `tax_code_2026` (definition); debt restructuring: 9 hits, a court procedure for overdue debt | ✓ / ✓ / ✓ / ✓ (to a non-expert, restructuring looks like relief) |
+| 136 | `nbk_mpr_2026_08.kk.p00035.c2` | gold-purchase mirroring | «сол көлемде» → «алтынға жұмсалған теңге сомасына балама мөлшерде». Key «…бейтараптандыру операциялары» → «…айналау операциялары». | The volume was ambiguous. The key now uses the grounding source's term. | Evidence quote: «алтын сатып алуды айналау операциялары»; NBK MPR 2025-11: «айналау операциялары аясында … балама сомада шетел валютасын сату». «бейтараптандыру»: 0 hits. | ✓ / ✓ / ✓ / ✓ (better: «бейтараптандыру» echoed the stem's "prevent excess money growth"; «айналау» does not) |
+| 138 | `otbasy_ar_2025.kk.p00133.c1` | interest-rate gap analysis | «өзінің сезімтал активтері мен міндеттемелерін» → «сыйақы мөлшерлемесіне сезімтал активтері мен міндеттемелерін»; «сыйақы мөлшерлемелерінің өзгеруі» → «мөлшерлемелердің өзгеруі» | "Sensitive" had nothing to be sensitive to | Item passage | ✓ / ✓ / ✓ / ✓ |
+| 115 | `kase_ar_2025.kk.p00106.c1` | retained earnings | «құрылғаннан бергі таза табысының … жинақталған бөлігі» → «құрылғаннан бергі жинақталған таза қаржылық нәтижесінің … қалған бөлігі» | Retained earnings also absorb losses; «қаржылық нәтиже» is profit or loss and excludes OCI | «қаржылық нәтиже» attested in 7 sources | ✓ / ✓ / ✓ (OCI is now clearly outside) / ✓. GPT's «таза пайда» and «бөлінбеген бөлігі» were not used: both repeat the key («Бөлінбеген пайда»), and no distractor has «пайда». |
+| 114 | `kase_ar_2025.kk.p00104.c1` | non-deliverable futures | «биржада валюта бағамына негізделген туынды…» → «…негізделген стандартталған туынды…» | Separates it from the OTC non-deliverable forward (C) | «стандартталған»: Halyk, KASE | ✓ / ✓ / ✓ / ✓. Only this was taken from GPT's draft; the rest was stylistic. |
+| 116 | `kase_ar_2025.kk.p00128.c8` | counterparty risk | Stem rewritten. Before: «Биржалық саудада мәміленің екінші тарапы төлем қабілетсіздігіне ұшырап…». After: «Биржада корпоративтік облигациялар бойынша мәміле жасалды. Есеп айырысу күні сатып алушы брокер төлем қабілетсіздігіне ұшырап, облигациялар үшін келісілген соманы төлей алмады. Сатушы үшін іске асқан бұл тәуекел қалай аталады?» | The defaulting party is the trading participant, not the issuer (D) | KASE passage: clearing members' «Қарсы әріптестің тәуекелдері», banks and brokers | ✓ / ✓ / ✓ / ✓ (better: the old «мәміленің екінші тарапы» paraphrased «қарсы әріптес» word for word). The issuer is not said to be solvent, which would rule out D by wording. |
+| 117 | `kase_results_q2_2026.kk.p00007.c4` | primary dealers | Stem rewritten. Before: one 50 bn issue with a placement and quoting agreement. After: «Қаржы министрлігі бірнеше банкке мемлекеттік бағалы қағаздар нарығында ресми мәртебе берді. Олар әр аукционда облигацияларды тұрақты сатып алуға және кейін биржада сол облигациялар бойынша үнемі сатып алу-сату бағаларын ұсынуға міндеттенді. Бұл ұйымдар қалай аталады?» | Underwriting and market making overlap; the standing status from the issuer decides it | KASE Q2 2026 passage (primary dealers: steady demand plus two-way quotes) | ✓ / ✓ / ✓ (market makers have no issuer status or auction duty; underwriters work issue by issue) / ✓. GPT's «бастапқы нарықта» was not used: it repeats «Бастапқы». |
+| 125 | `kaztransoil_ar_2023.kk.p00561.c4` | CFC | «Ол елдегі салықтың тиімді мөлшерлемесі 8%-ды құрайтындықтан, бұл бейрезиденттің пайдасы … қосылады» → «салық жүктемесі төмен елде … Салық кодексіндегі шарттар орындалғандықтан, бұл бейрезидент дивиденд төлемесе де, оның пайдасының тиісті үлесі … қосылады» | No reliance on thresholds. The figures alone do not trigger inclusion; only the proportional share is included. | KTO passage (БШК rules); `tax_code_2026` (539 hits) | ✓ / ✓ / ✓ (30% kept, so «еншілес» stays wrong; associate is the accounting label, not the tax one) / ✓. GPT's «бақылау жасайды» was not used: it repeats «Бақыланатын». |
+| 94 | `ardfm_insurance_market_reform_2026.kk.p00002.c4` | mandatory social insurance | «жұмыс берушілердің арнайы қорға аударатын міндетті төлемдері» → «арнайы қорға төленетін әлеуметтік аударымдар» | The established term; contributors are not only employers | «әлеуметтік аударым»: `tax_code_2026` (7) | ✓ / ✓ / ✓ (better: "employers' mandatory payments to a fund" also fit occupational pension contributions, C) / ✓. GPT's added «әлеуметтік тәуекелдер» was not used: a second «әлеуметтік» pulls towards A and B. |
+| 98 | `enpf_ar_2025.kk.p00016.c4` | subsistence minimum | «Адамның … қажеттіліктерін өтеуге жететін ең аз табысты ақшамен бағалайтын көрсеткіш» → «Бір адамның ең қажетті азық-түлікке, тауарлар мен қызметтерге жұмсайтын шығындарын өтеуге қажетті ең төменгі ақшалай табыс шамасы» | Awkward wording | ENPF passage | ✓ / ✓ / ✓ (minimum wage is a legal pay floor, not a basket cost) / ✓ («Ең төменгі» is shared with B) |
+| 86 | `nbk_mpr_2025_11.kk.p00007.c3` | quasi-fiscal (квазибюджеттік) sector | Stem rewritten. Before: state-controlled holdings as a group. After: «Ұлттық холдингтер мен даму институттары Үкіметтің тапсырмасы бойынша жеңілдікті несиелер беріп, ірі жобаларды қаржыландырады, бірақ бұл шығыстар мемлекеттік бюджетте көрсетілмейді. Фискалдық саясатты талдауда мұндай қызметті атқаратын ұйымдар қандай секторға жатқызылады?» | State ownership alone is not quasi-fiscal. The stem now describes quasi-fiscal activity. «Квазимемлекеттік сектор» deliberately not used. | NBK passage: «квазибюджеттік сектор тарапынан қосымша ынталандыру» | ✓ / ✓ / ✓ (extra-budgetary funds and general government do not include public corporations) / ✓ («бюджетте көрсетілмейді» lures non-experts to A) |
+| 135 | `nbk_mpr_2026_08.kk.p00031.c5` | debt service | «…қызмет көрсету» термині нені білдіреді?» → «…қызмет көрсету» Қазақстанның бюджет шығыстарының жіктелуінде нені білдіреді?» | In general usage debt service includes principal (C); in the budget classification it does not | NBK passage; review B.1 (Budget Code, unverified here) | ✓ / ✓ / ✓ / ✓. Options unchanged; GPT's longer D adds nothing that decides the item. **Local.** |
+| 95 | `ardfm_insurance_market_reform_2026.kk.p00032.c9` | ORSA (ТЖБ) | «олардың қаржылық тұрақтылыққа әсерін» → «олардың капитал жеткіліктілігі мен төлем қабілеттілігіне әсерін» | Ties ORSA to own capital and solvency, so B (risk-management system) is less defensible | Same passage: Solvency II, «төлем қабілеттілігі капиталына қойылатын талаптар» | ✓ / ✓ / ✓ / ✓ («жеткілікті» is shared with A, a lure). Term kept (below). |
+| 142 | `otbasy_ar_2025.kk.p00046.c1` | Otbasy interim housing loan | Stem and options rewritten. Before: generic bridge financing until long-term funding is approved; A/B/C subordinated, revolving and tranche loans; key «Аралық қарыз». After: «Тұрғын үй құрылыс жинақтары жүйесінде салымшы ең төменгі қажетті соманы бір мезетте салды, бірақ ең аз жинақтау мерзімі әлі өтпеген. Банк оған қазір пәтер сатып алу үшін шарттық сома шегінде қаражат береді. Мұндай қаржыландыру қалай аталады?»; A «Тұрғын үй қарызы», B «Алдын ала тұрғын үй қарызы», C «Тұрғын үй төлемі», D «Аралық тұрғын үй қарызы» | Matches Otbasy's product. The old stem's «уақытша … бекітілгенше» and generic distractors let «аралық» give the key away. | Otbasy AR 2025 p00042 (same document): interim loan = minimum sum (≥50% of the contract sum) saved early or in one lump, before the 3-year term; preliminary = still saving up to 50%; housing loan = all conditions met. The item's passage p00046 names all three. | ✓ / ✓ / ✓ (A needs the term; B needs the minimum not yet saved; C is a state payment, not bank funding) / ✓ («аралық» and «алдын ала» both read as "before the main loan"). **Local.** |
+
+**Terminology (verify first; changed only where the grounding source supports it).**
+
+| # | id | Before → after | Source |
+|---|---|---|---|
+| 46 | `otbasy_ar_2025.kk.p00262.c1` | Key D «Тәуекел-тәбет» → «Тәуекел-аппетит» | Otbasy (grounding): «тәуекел-аппетит» 43, «тәуекел-тәбет» 4. The evidence quote itself says «Тәуекел-аппетит». This reverses audit-01's choice for this item. |
+| 143 | `otbasy_ar_2025.kk.p00250.c8` | B «Тәуекел-тәбет шеңбері» → «Тәуекел-аппетит шеңбері» | Otbasy: «тәуекел-аппетит шеңбері» 1, «…стратегиясы» 10. «Шеңбер» kept: a framework is a closer distractor for "model" than a strategy. |
+
+Four tests for both: ✓ / ✓ / ✓ / ✓. Neither form shares a root with the stem.
+
+### Checked, not changed
+
+| Item / term | GPT said | Decision and reason |
+|---|---|---|
+| #119 risk appetite (distractor A) | Standardise to «тәуекел-аппетит» | Kept «Тәуекел-тәбет». The grounding source (KazTransOil) has neither form; «тәуекел-тәбет» is attested (Halyk 32, KMG 2). No global normalisation. |
+| #47 A combined ratio | «Аралас коэффициент» | Kept «Құрама коэффициент». Neither form is in our sources (GPT cites prg.kz, unverified). Flagged for native review. |
+| #107 C equalisation reserve | «Тұрақтандыру резерві» | Kept «Ірі залалдарға арналған тұрақтандыру резерві». No form is in our sources. It stays clearly wrong for the new stem either way. Flagged. |
+| #95 ORSA term | «Тәуекелдер мен төлем қабілеттілігін өзіндік бағалау» | Kept «Тәуекелдерді жеке бағалау». The grounding passage's own term: «тәуекелдерді жеке бағалауды (ТЖБ)». The stem fix above covers the technical point. |
+| #116 term | «Контрагенттің кредиттік тәуекелі» | Kept «Қарсы әріптестің тәуекелдері». Both are attested (Halyk: «контрагенттің кредиттік» 2), and the grounding KASE passage uses this form. |
+| #132 primary income | «Бастапқы кірістер балансы / шоты» | Kept «Кірістер балансы». «Бастапқы кірістер» has 0 hits in our sources; NBK (grounding) writes «кірістер балансы» 4 times. The stem lists only primary-income flows and the secondary-income account (A) is a distractor, so the key is unique. Flagged. |
+| #142 term | Keep «аралық қарыз» | Kept the root: the key is now the passage's «аралық тұрғын үй қарызы». |
+| «Жарна» rule | No pension-only rule | No item misuses it. Premiums are «сыйлықақы»; #141's excerpt keeps the source's «сақтандыру жарнасын». No change. |
+| Drafts for #107, #117, #125, #67, #100, #115 | Reworded stems | Not pasted. Each puts a key root into the stem or rules out distractors by wording (see each row above). The technical point was applied in our own wording. |
+| Items marked OK, purely stylistic points, #146, coupon subsidy | — | Left as is. #146 and the coupon-subsidy item do not exist. |
+| Recommended terminology table | Adopt across final/ | Not adopted as a global standard. Used item by item, only where the grounding source agrees. |
+
+**Dropped: none.** By field: accounting_ifrs 0, capital_markets 0, corporate_finance_risk 0, insurance 0, public_finance_tax 0, pensions_social 0, banking 0, monetary_macro 0. Every flagged item could be fixed without changing its concept, its grounding or (judged by hand) its difficulty.
+
+### `requires_local_knowledge`
+
+The flag is `true` when picking the key, or ruling out a distractor, needs Kazakhstan-specific law, regulation, institutions or products, beyond general finance and the stem. Count: **8 of 144** (`false` for 136):
+- #14 Еурохаттама
+- #91 бюджеттік кредит (Budget Code principles; vs state borrowing)
+- #97 ынтымақты зейнетақы
+- #118 көлденең мониторинг (vs KZ tax-control forms)
+- #135 debt service in the budget classification
+- #136 gold-purchase mirroring
+- #137 мемлекеттік сыйлықақы on housing savings
+- #142 Otbasy interim housing loan
+
+Not flagged, because general knowledge picks the key even where the item has Kazakh context: #22 «сыйақы мөлшерлемесі», #55 TONIA, #96 ЖТС, #98 subsistence minimum (АЕК is only a distractor), #117 primary dealers, #125 CFC, #126 өсімпұл, #134 budget rules.
+
+**Grounding note (#142).** The new stem relies on product rules from passage p00042 of the same annual report, not on the item's own passage p00046 (which only names the three products). The id still follows p00046, like every other id. Under §8 a reader could raise OUTSIDE_KNOWLEDGE; it is meant to be local and is flagged as such.
+
+### Free checks
+
+- `tools/checks.run_checks` on all 144 (each row as an MCQDraft against its passage, with the passage hash and the `context_kk` match checked too): **0 errors**.
+- Warnings on changed items: terms not in §2 (as before), and stems over 35 words in #95, #125 and #142.
+- Gold letters: A 36, B 36, C 36, D 36. No re-shuffle (rule: only if a letter is off by more than ±4).
+- Key-length rank (1 = longest, ties to the key):
+  - changed items (21): 5 / 5 / 4 / 7 before, 4 / 6 / 6 / 5 after;
+  - all 144: 27 / 40 / 49 / 28.
+- Status: 89 revised (7 as_is → revised here), 54 as_is, 1 hand_built.
+- `uv run pytest`: 453 passed.
+
+### For the native reviewer (external-review-01, read first)
+
+- Do the blind pack first, before reading any notes.
+- New wording to check:
+  - #107 «залалды реттеушілер әр іс бойынша жеке бағалаған резервтер» and «түпкі шығындар сомасы»;
+  - #47 «сол кезеңге тиесілі сақтандыру сыйлықақылары» (earned premium, described rather than named);
+  - #115 «таза қаржылық нәтиже»;
+  - #142 «бір мезетте салды», «ең аз жинақтау мерзімі»;
+  - #116 «іске асқан тәуекел».
+- Terms still open: «Құрама» vs «Аралас коэффициент» (#47), the equalisation reserve's name (#107 C), «Кірістер балансы» vs «Бастапқы кірістер балансы» (#132), and «тәуекел-аппетит» (#46, #143) next to «тәуекел-тәбет» (#119).
+- #136: confirm that «айналау операциялары» is the form an NBK reader expects.
+- #142: confirm the distinction between interim and preliminary loans matches Otbasy's current terms.
+
+## Coverage (final, 144 items after audit-01 and external-review-01; 6 slots to top up)
 
 Target: every field 10–25% of final/, no source above 20%. Both are met at 144.
 
@@ -406,4 +520,4 @@ Target: every field 10–25% of final/, no source above 20%. Both are met at 144
 | kase_results_q2_2026 | 2 | 1.4% |
 | ardfm_insurance_guarantee_explainer_2022 | 1 | 0.7% |
 
-Subtypes: near_synonyms 75, pick_instrument 41, interpret_in_context 28. Status: 61 as_is, 82 revised, 1 hand_built. Gold letters: A 36, B 36, C 36, D 36 (audit-01 re-shuffle, seed 20261214).
+Subtypes: near_synonyms 75, pick_instrument 41, interpret_in_context 28. Status: 54 as_is, 89 revised, 1 hand_built (after external-review-01). Gold letters: A 36, B 36, C 36, D 36 (audit-01 re-shuffle, seed 20261214; unchanged by external-review-01). requires_local_knowledge: 8 true, 136 false.
