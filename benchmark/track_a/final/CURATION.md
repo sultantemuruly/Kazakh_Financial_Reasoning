@@ -1,5 +1,17 @@
 # Track A: curated items (pilot-03 to pilot-05, batch-01 onward)
 
+> **FROZEN, 2026-12-14, at commit f31ac5c (`f31ac5c5f87a99b5f2611642d0e9da894f9c6ab0`), 145 items.** Do not change items.jsonl after this commit (CLAUDE.md: the benchmark is frozen before any training). Only the native-speaker review below may change it. Each change it makes must be logged here as its own section, with before/after per item.
+>
+> **Native-reviewer priority list** (new numbers; do the blind pack first):
+> 1. **#144 ЖТСМ** and **#145 duration**: hand-built in final-fix-01 and never seen by a critic. Check «Жылдық тиімді пайыздық мөлшерлеме» vs «Тиімді пайыздық мөлшерлеме» (IFRS) as names, and that IFRS EIR is clearly not the disclosed rate. Check «Дюрация», «Орташа өлшенген өтеу мерзімі», «Купондық кезең» and «Реттеушінің талаптарына сәйкес».
+> 2. **#93 ORSA**: «Тәуекелдерді жеке бағалау» (the source's term) vs the full «Тәуекелдер мен төлем қабілеттілігін өзіндік бағалау» (not in our sources).
+> 3. **#97 YTM**: the new key «Өтеуге дейінгі орташа сараланған кірістілік» (KASE form, not the ENPF passage's «өтелуі тиіс орташа алынған»). Also «ағымдағы кірістілік» (0 hits) and «жиынтық кірістілік» as total return, not "aggregate yield".
+> 4. **#112 retained earnings**: wording of the new scenario («қай бабына жатқызылады», «теңгеге аударудан … бағамдық айырма»).
+> 5. **#134 gap analysis**: «мөлшерлемесі қайта белгіленетін мерзімдері» for repricing dates.
+> 6. Term choices still open from earlier rounds: «Құрама» vs «Аралас коэффициент» (#47), the equalisation reserve's name (#104 C), «Кірістер балансы» (#128), «тәуекел-аппетит» (#46, #139) next to «тәуекел-тәбет» (#116).
+> 7. The 10 `requires_local_knowledge` items (#14, #90, #95, #115, #131, #132, #133, #138, #143, #144): confirm each is current Kazakhstan practice.
+> 8. The per-round lists further down (topup-01, audit-01, external-review-01, topup-02), in that order. Their `#` are pre-final-fix-01 numbers: new = old − (number of final-fix-01 drops below old: #67, #94, #98, #129, #146, #147, #149).
+
 Each item carries a `field` (one of the eight Track A fields below), set by hand from what the item tests, not from the source. The coverage table at the end is refreshed after every batch.
 
 ## Pilots (pilot-03, pilot-04, pilot-05)
