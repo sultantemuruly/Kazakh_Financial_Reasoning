@@ -86,7 +86,25 @@ def test_items_jsonl_matches_chosen_selection():
         pytest.skip("no cap chosen yet")
     items = sel.load()
     c = sel.CHOSEN
-    dec = sel.select(_strip(items), c["n"], sel.SEED, c.get("n_easy"), c.get("n_hard"))
+    dec = sel.select(_strip(items), c["n"], sel.SEED, c.get("n_easy"), c.get("n_hard"), c.get("extra", []))
     for i in items:
         assert (i["selection"], i["selection_reason"]) == dec[i["id"]], i["id"]
         assert i["split"] == ("test" if i["selection"] == "keep" else None)
+
+
+@pytest.mark.parametrize("group", ["roe_from_income_statement", "asset_sale_result", "lump_sum_fv"])
+def test_extra_adds_one_item_and_changes_nothing_else(pool, group):
+    base = sel.select(pool, 6, sel.SEED, 5, 8)
+    more = sel.select(pool, 6, sel.SEED, 5, 8, extra=[group])
+    changed = [i for i in base if base[i] != more[i]]
+    assert len(changed) == 1
+    (new,) = changed
+    assert base[new][0] == "drop_cap" and more[new][0] == "keep"
+    assert more[new][1].startswith("keep: extra slot to reach")
+    assert sel.group_of(next(p for p in pool if p["id"] == new)) == group
+
+
+def test_extra_rejects_unknown_or_real_group(pool):
+    for bad in (["no_such_group"], [sel.REAL]):
+        with pytest.raises(AssertionError):
+            sel.select(pool, 6, sel.SEED, 5, 8, extra=bad)

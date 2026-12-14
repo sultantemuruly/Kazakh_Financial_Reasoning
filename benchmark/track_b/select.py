@@ -30,7 +30,8 @@ Selection metric (inside a group, after MAJOR drops), greedy farthest-point samp
 
 Usage, from benchmark/:
     uv run python track_b/select.py --options 6 8 10 6/5/8   # report only, writes nothing
-    uv run python track_b/select.py --n 6 --n-easy 5 --n-hard 8 --write   # apply to items.jsonl
+    uv run python track_b/select.py --n 6 --n-easy 5 --n-hard 8 \
+        --extra roe_from_income_statement pension_real_value asset_sale_result --write   # apply to items.jsonl
 `import select` gives Python's built-in select module, so tests load this file by path.
 Re-run after generate.py, which rewrites items.jsonl without these fields.
 """
@@ -47,7 +48,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ITEMS = HERE / "items.jsonl"
 SEED = 20261214
-CHOSEN = {"n": 6, "n_easy": 5, "n_hard": 8}  # the cap applied to items.jsonl; the test checks the file against it
+CHOSEN = {"n": 6, "n_easy": 5, "n_hard": 8, "extra": ["roe_from_income_statement", "pension_real_value", "asset_sale_result"]}  # the cap applied to items.jsonl; the test checks the file against it
+
+# --extra: each named group keeps one more item, the next pick of the same greedy order, so all
+# other decisions (and reasons) stay exactly as without it.
+EXTRA_REASON = "keep: extra slot to reach {total} ({difficulty} group)"
 
 SCENARIO_WEIGHT = 1.0
 DIFFICULTY_WEIGHT = 0.5
@@ -207,16 +212,19 @@ def group_cap(group: list[dict], n: int, n_easy: int | None, n_hard: int | None)
 
 
 def select(
-    items: list[dict], n: int, seed: int = SEED, n_easy: int | None = None, n_hard: int | None = None
+    items: list[dict], n: int, seed: int = SEED, n_easy: int | None = None, n_hard: int | None = None,
+    extra: list[str] | tuple[str, ...] = (),
 ) -> dict[str, tuple[str, str]]:
     """Return {item id: (decision, reason)} for every item. n caps each group; n_easy / n_hard,
-    if given, replace n for groups whose items are all easy / all hard."""
+    if given, replace n for groups whose items are all easy / all hard. Each group in `extra`
+    keeps one more item: the next greedy pick after its cap."""
     ids = {i["id"] for i in items}
     for table in (MAJOR, MINOR, OTHER):
         missing = set(table) - ids
         assert not missing, f"unknown ids: {sorted(missing)}"
     out: dict[str, tuple[str, str]] = {}
     groups: dict[str, list[dict]] = defaultdict(list)
+    extra_picks: dict[str, dict] = {}
     for it in items:
         if it["id"] in MAJOR:
             out[it["id"]] = ("drop_major", MAJOR[it["id"]])
@@ -231,6 +239,11 @@ def select(
             chosen, dropped = list(range(len(group))), {}
         else:
             chosen, dropped = pick_diverse(group, cap, seed)
+        if name in extra:
+            more, _ = pick_diverse(group, cap + 1, seed)
+            assert more[:cap] == chosen and len(more) == cap + 1, f"--extra {name}: no next pick"
+            extra_picks[name] = group[more[cap]]
+            dropped.pop(more[cap])
         for r, i in enumerate(chosen):
             it = group[i]
             why = "real-data item (not capped)" if name == REAL else (
@@ -244,6 +257,14 @@ def select(
                 "drop_cap",
                 f"cap {cap} in {name}: closest to kept {group[j]['id']} (distance {dist:.2f})",
             )
+    unknown = set(extra) - set(groups) | ({REAL} & set(extra))
+    assert not unknown, f"--extra: unknown or uncapped groups {sorted(unknown)}"
+    total = sum(d == "keep" for d, _ in out.values()) + len(extra_picks)
+    for name, it in extra_picks.items():
+        why = EXTRA_REASON.format(total=total, difficulty=it["difficulty"])
+        if it["id"] in MINOR:
+            why += "; " + MINOR[it["id"]]
+        out[it["id"]] = ("keep", why)
     assert set(out) == ids
     return out
 
@@ -325,6 +346,8 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--n-easy", type=int, help="cap for all-easy groups (default: --n)")
     ap.add_argument("--n-hard", type=int, help="cap for all-hard groups (default: --n)")
+    ap.add_argument("--extra", nargs="+", default=[], metavar="GROUP",
+                    help="raise the cap of each named group by 1 (next greedy pick)")
     ap.add_argument("--options", nargs="+", help="print the balance table for these caps, as N or N/easy/hard "
                     "(e.g. 6 8 10 6/5/8); write nothing")
     ap.add_argument("--write", action="store_true", help="write decisions into items.jsonl")
@@ -340,8 +363,12 @@ def main(argv=None) -> int:
         return 0
     if args.n is None:
         ap.error("--n is required unless --options is given")
-    decisions = select(items, args.n, args.seed, args.n_easy, args.n_hard)
+    decisions = select(items, args.n, args.seed, args.n_easy, args.n_hard, args.extra)
     b = balance(items, decisions)
+    for i in items:
+        if decisions[i["id"]][1].startswith("keep: extra slot"):
+            flag = " MINOR" if i["id"] in MINOR else ""
+            print(f"extra: {i['id']} {i['template_id']} {i['difficulty']}{flag}")
     print(f"{_label((args.n, args.n_easy, args.n_hard))}, seed {args.seed}: {dict(b['decisions'])}, kept {b['kept']}")
     if args.write:
         write(apply(items, decisions), args.items)

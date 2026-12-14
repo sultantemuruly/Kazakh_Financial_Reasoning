@@ -1,11 +1,12 @@
 # Track B final selection
 
-Final Track B test set: **247 of 322 candidates** in `items.jsonl` (`selection == "keep"`, `split == "test"`). No item was deleted and no item text was changed; every item carries `selection` and a one-line `selection_reason`. Made by `track_b/select.py` (test: `track_b/tests/test_select.py`). Audit: `audit/track_b_audit.md`.
+Final Track B test set: **250 of 322 candidates** in `items.jsonl` (`selection == "keep"`, `split == "test"`). No item was deleted and no item text was changed; every item carries `selection` and a one-line `selection_reason`. Made by `track_b/select.py` (test: `track_b/tests/test_select.py`). Audit: `audit/track_b_audit.md`.
 
 ```bash
 # from benchmark/
-uv run python track_b/select.py --n 6 --n-easy 5 --n-hard 8 --write
-uv run python audit/recompute_b.py --kept   # 247/247 match
+uv run python track_b/select.py --n 6 --n-easy 5 --n-hard 8 \
+    --extra roe_from_income_statement pension_real_value asset_sale_result --write
+uv run python audit/recompute_b.py --kept   # 250/250 match
 ```
 
 Re-run `select.py` after `generate.py`, which rewrites `items.jsonl` without the selection fields.
@@ -18,8 +19,9 @@ Re-run `select.py` after `generate.py`, which rewrites `items.jsonl` without the
 - **A group with no more survivors than its cap keeps them all.** NPV, IRR, payback and EBITDA templates keep every item.
 - **Diversity metric (greedy farthest-point sampling):** distance = 1.0 × different scenario (wording, or template in a merged group) + mean scaled difference of shared inputs + scaled difference of the answer (in tenge) + 0.5 × different difficulty. Inputs spanning more than 3× use a log scale; everything is min-max scaled within the group. Start from the most atypical item, then repeatedly add the item farthest from its nearest kept item.
 - **MINOR preference:** audit MINOR items get a 0.25 penalty in the greedy pick, below the scenario weight, so a MINOR item is passed over only when a clean item is about as different.
+- **Extra slots (`--extra`):** to reach exactly 250, three hard groups from three topics keep one item more than their cap: `roe_from_income_statement` (banking), `pension_real_value` (pensions), `asset_sale_result` (depreciation). The extra item is the next pick of the same greedy order (same seed, same MINOR penalty), so every other decision and reason is unchanged. Added: B-0033, B-0210, B-0253; reason «keep: extra slot to reach 250 (hard group)». B-0253 carries the template-wide «бүгінгі бағамен» MINOR flag, like every `pension_real_value` item; accepted.
 - **Near-duplicates:** the audit's `effective_annual_rate` sets {B-0076, B-0085, B-0086}, {B-0078, B-0080}, {B-0082, B-0083} count as identical (distance 0), so at most one item of each set is kept.
-- **Checks:** answers of all kept items recomputed from the stem text by `audit/recompute_b.py` (independent of `solvers.py`): 247/247 match; all 322: 322/322.
+- **Checks:** answers of all kept items recomputed from the stem text by `audit/recompute_b.py` (independent of `solvers.py`): 250/250 match; all 322: 322/322.
 
 ## Step 1: MAJOR drops and the sibling check
 
@@ -48,18 +50,18 @@ Siblings checked (same template, or the same scene elsewhere):
 
 ## Balance of the kept set
 
-Kept 247: 226 template items, 21 real-data items. Dropped: 9 drop_major, 66 drop_cap, 0 drop_other.
+Kept 250: 229 template items, 21 real-data items. Dropped: 9 drop_major, 63 drop_cap, 0 drop_other.
 
 | topic | easy | medium | hard | total |
 |---|---|---|---|---|
-| banking | 25 | 16 | 8 | 49 |
+| banking | 25 | 16 | 9 | 50 |
 | loans | 5 | 12 | 13 | 30 |
 | corporate | 15 | 27 | 8 | 50 |
 | tax | 10 | 12 | 13 | 35 |
-| depreciation | 5 | 12 | 8 | 25 |
-| pensions | 9 | 13 | 8 | 30 |
+| depreciation | 5 | 12 | 9 | 26 |
+| pensions | 9 | 13 | 9 | 31 |
 | personal_finance | 10 | 10 | 8 | 28 |
-| **total** | 79 (32%) | 102 (41%) | 66 (27%) | 247 |
+| **total** | 79 (32%) | 102 (41%) | 69 (27.6%) | 250 |
 
 Per template (template items only; candidates → kept):
 
@@ -71,7 +73,7 @@ Per template (template items only; candidates → kept):
 | capital_adequacy | banking | easy | 5 | 0 | 5 |
 | loan_to_deposit | banking | easy | 5 | 0 | 5 |
 | net_interest_margin | banking | medium | 5 | 0 | 5 |
-| roe_from_income_statement | banking | hard | 12 | 0 | 8 |
+| roe_from_income_statement | banking | hard | 12 | 0 | 9 (+1 extra) |
 | annuity_payment | loans | medium | 9 | 0 | 6 |
 | annuity_total_interest | loans | hard | 7 | 0 | 7 |
 | loan_refinance | loans | hard | 6 | 0 | 6 |
@@ -96,12 +98,12 @@ Per template (template items only; candidates → kept):
 | depreciation_straight_line | depreciation | easy | 13 | 0 | 5 |
 | depreciation_declining_balance | depreciation | medium | 8 | 0 | 6 |
 | book_value_straight_line | depreciation | medium | 8 | 0 | 6 |
-| asset_sale_result | depreciation | hard | 13 | 1 | 8 |
+| asset_sale_result | depreciation | hard | 13 | 1 | 9 (+1 extra) |
 | pension_contributions_total | pensions | easy | 13 | 0 | 5 |
 | pension_savings_growth | pensions | medium | 6 | 0 | 3 |
 | pension_fv_contributions | pensions | medium | 5 | 0 | 5 |
 | pension_fv_total | pensions | medium | 5 | 0 | 5 |
-| pension_real_value | pensions | hard | 13 | 0 | 8 |
+| pension_real_value | pensions | hard | 13 | 0 | 9 (+1 extra) |
 | compound_interest | personal_finance | medium | 6 | 0 | 3 |
 | present_value | personal_finance | easy | 7 | 0 | 5 |
 | compound_vs_simple | personal_finance | medium | 5 | 3 | 2 |
@@ -118,7 +120,7 @@ Per template (template items only; candidates → kept):
 
 ## MINOR items kept (for the native reviewer)
 
-34 kept items carry an audit MINOR flag; each one's `selection_reason` repeats it.
+35 kept items carry an audit MINOR flag; each one's `selection_reason` repeats it.
 
 | item | template | flag |
 |---|---|---|
@@ -141,6 +143,7 @@ Per template (template items only; candidates → kept):
 | B-0247 | pension_real_value | MINOR wording (native check): «бүгінгі бағамен» |
 | B-0250 | pension_real_value | MINOR wording (native check): «бүгінгі бағамен» |
 | B-0252 | pension_real_value | MINOR wording (native check): «бүгінгі бағамен» |
+| B-0253 | pension_real_value | MINOR wording (native check): «бүгінгі бағамен» |
 | B-0254 | pension_real_value | MINOR wording (native check): «бүгінгі бағамен» |
 | B-0255 | pension_real_value | MINOR wording (native check): «бүгінгі бағамен» |
 | B-0256 | pension_real_value | MINOR wording (native check): «бүгінгі бағамен» |
@@ -193,7 +196,7 @@ Per template (template items only; candidates → kept):
 | B-0030 | net_interest_margin | banking | medium | keep | all 5 kept (≤ cap 6); MINOR collocation: «шығыс жұмсады» |
 | B-0031 | net_interest_margin | banking | medium | keep | all 5 kept (≤ cap 6) |
 | B-0032 | roe_from_income_statement | banking | hard | keep | diversity pick 3/8 in roe_from_income_statement |
-| B-0033 | roe_from_income_statement | banking | hard | drop_cap | cap 8 in roe_from_income_statement: closest to kept B-0041 (distance 0.32) |
+| B-0033 | roe_from_income_statement | banking | hard | keep | keep: extra slot to reach 250 (hard group) |
 | B-0034 | roe_from_income_statement | banking | hard | keep | diversity pick 4/8 in roe_from_income_statement |
 | B-0035 | roe_from_income_statement | banking | hard | keep | diversity pick 6/8 in roe_from_income_statement |
 | B-0036 | roe_from_income_statement | banking | hard | keep | diversity pick 8/8 in roe_from_income_statement |
@@ -370,7 +373,7 @@ Per template (template items only; candidates → kept):
 | B-0207 | asset_sale_result | depreciation | hard | drop_cap | cap 8 in asset_sale_result: closest to kept B-0213 (distance 0.07) |
 | B-0208 | asset_sale_result | depreciation | hard | drop_cap | cap 8 in asset_sale_result: closest to kept B-0216 (distance 0.22) |
 | B-0209 | asset_sale_result | depreciation | hard | drop_cap | cap 8 in asset_sale_result: closest to kept B-0213 (distance 0.19) |
-| B-0210 | asset_sale_result | depreciation | hard | drop_cap | cap 8 in asset_sale_result: closest to kept B-0206 (distance 0.24) |
+| B-0210 | asset_sale_result | depreciation | hard | keep | keep: extra slot to reach 250 (hard group) |
 | B-0211 | asset_sale_result | depreciation | hard | keep | diversity pick 2/8 in asset_sale_result |
 | B-0212 | asset_sale_result | depreciation | hard | keep | diversity pick 1/8 in asset_sale_result |
 | B-0213 | asset_sale_result | depreciation | hard | keep | diversity pick 4/8 in asset_sale_result |
@@ -413,7 +416,7 @@ Per template (template items only; candidates → kept):
 | B-0250 | pension_real_value | pensions | hard | keep | diversity pick 8/8 in pension_real_value; MINOR wording (native check): «бүгінгі бағамен» |
 | B-0251 | pension_real_value | pensions | hard | drop_cap | cap 8 in pension_real_value: closest to kept B-0255 (distance 0.16) |
 | B-0252 | pension_real_value | pensions | hard | keep | diversity pick 6/8 in pension_real_value; MINOR wording (native check): «бүгінгі бағамен» |
-| B-0253 | pension_real_value | pensions | hard | drop_cap | cap 8 in pension_real_value: closest to kept B-0255 (distance 0.42) |
+| B-0253 | pension_real_value | pensions | hard | keep | keep: extra slot to reach 250 (hard group); MINOR wording (native check): «бүгінгі бағамен» |
 | B-0254 | pension_real_value | pensions | hard | keep | diversity pick 2/8 in pension_real_value; MINOR wording (native check): «бүгінгі бағамен» |
 | B-0255 | pension_real_value | pensions | hard | keep | diversity pick 4/8 in pension_real_value; MINOR wording (native check): «бүгінгі бағамен» |
 | B-0256 | pension_real_value | pensions | hard | keep | diversity pick 5/8 in pension_real_value; MINOR wording (native check): «бүгінгі бағамен» |
