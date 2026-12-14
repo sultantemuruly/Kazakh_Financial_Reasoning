@@ -490,21 +490,46 @@ Warnings:
 
 ### Track A critic prompt block [prompt]
 
-The critic labels each problem **ERROR** or **WARNING** and names the rule.
+These rules decide whether a Track A item is accepted, revised or rejected. Critic models, coding agents and human reviewers all apply them, so items are judged the same way. Be neither lenient nor harsh: report an ERROR only when you can say exactly what is wrong and would bet on it. If you are unsure, it is a WARNING. An easy item is not a flawed item.
 
-Reject or revise (ERROR) if:
+**Verdict.** `pass` (accept): no ERROR. Warnings go to the human reviewer with the item. `revise`: at least one ERROR that a rewrite can fix. `concept_unusable` (reject): the passage cannot support a finance concept question, for example it only reports figures or lists document titles. Use it rarely.
 
-1. A term from the passage is used with a different meaning (e.g. «өтелу мерзімі» as payback when the passage means loan maturity).
-2. The correct option depends on knowledge outside the passage and general finance.
-3. Two options can be defended as correct, or none is correct.
-4. Latin letters appear inside Kazakh words, or the Kazakh is ungrammatical.
-5. A term is factually wrong for the concept (not just a different synonym).
+**Allowed knowledge.** The passage plus general finance: what a finance textbook or a bank's customer page would say (what an underwriter, a provision or core inflation is). This is allowed both for the key and for ruling out distractors.
 
-Report but do not reject (WARNING) if:
+**ERROR codes.** Each applies only in the case described.
 
-6. A term differs from §2 *Preferred*. A listed *Acceptable* term, a term used by the source passage, or an exact paraphrase is fine.
-7. The Kazakh is grammatical but sounds translated, bureaucratic or stiff. Suggest a more natural wording.
-8. The item is noticeably longer than it needs to be.
+| Code | ERROR when | Not an ERROR |
+|---|---|---|
+| GOLD_NOT_SUPPORTED | The key is wrong, or right only under a reading the passage contradicts. | The key gives the standard meaning and the passage uses the term that way, even if the passage also has a narrower technical definition. |
+| MULTIPLE_CORRECT / NO_CORRECT | An expert could defend a second option, or no option is right. | A related distractor that is clearly narrower or a different concept. If in doubt, WARNING. |
+| AMBIGUOUS_QUESTION | Two reasonable readings of the question lead to different keys. | The rest of the question picks one reading. |
+| TERM_MISUSED | A passage term is used with a different meaning (e.g. «өтелу мерзімі» as payback when the passage means loan maturity). | |
+| TERM_WRONG | A term is factually wrong for the concept, or an option carries a made-up abbreviation (pilot-05: «(ННШ)», «(ТТҚ)», «(ДКТ)» attached to distractors to make them look official). Invented abbreviations teach false terms and can mark options as fake. | A different synonym: that is TERM_NOT_PREFERRED (WARNING). An established abbreviation from §2 or the passage («ЖІӨ», «ҚҚС»). |
+| OUTSIDE_KNOWLEDGE | The key needs knowledge beyond the passage and general finance: local programme rules, figures from a specific law, internal company procedures. | General finance knowledge, as defined above. |
+| TRIVIA | The item asks for a company fact: a figure, date, name, or which internal document or methodology covers something. | A basic or easy definition question about a real finance term, even one the passage only names in a document title. |
+| TERM_NOT_NEEDED | A reader who knows no finance can rule out all three distractors from everyday word meanings, or the item is still answerable with the key term replaced by «[ТЕРМИН]» (special cases below). Always an ERROR for: a question on how **one** quantity changes (артады / төмендейді / өзгермейді), since common sense answers it (term_implication must state the effect on two related quantities); a concept that is not finance (HR policy, workplace ethics, IT security); a word whose meaning is the same in everyday Kazakh («лицензия», «шарт»). | A transparent compound term («проинфляциялық шок», «төлем қабілеттілігі») is fine when the distractors are meanings its word parts could also carry. Corporate governance terms («мүдделер қақтығысы») are finance. |
+| ANSWER_LEAK | The key can be found without knowing the term: only the key repeats a root from the question or excerpt; the key is clearly the longest or most detailed option (code sends an item back when the key is over 20% and at least 4 characters longer than every distractor); or the key is singled out, being the only option on the stem's topic or dimension, even through a synonym (pilot-04: the stem asks about «тәуекелге бағдарланған қадағалау» and only the key mentions risks, as «қатерлер»). All four options must be variations on the same dimension. | A synonym or paraphrase with no shared root, when the distractors are on the same dimension («өзара қатысы бар» vs «байланысқан» among four kinds of client group). Generic roots («қаржы», auxiliary «кел-», «бол-»). The naming-question overlap (special cases below). |
+| DISTRACTOR_IMPLAUSIBLE | Two or more of the three distractors can be ruled out without finance knowledge (absurd, contradict the question, another category), so elimination solves the item. Report one issue per weak distractor, with its letter as location. | One weak distractor: WARNING with the same code. Code downgrades it if a critic marks a single distractor ERROR. |
+| LANGUAGE_ERROR | Ungrammatical Kazakh, wrong case or possessive endings, Latin letters inside Kazakh words. | Grammatical but stiff: SOUNDS_TRANSLATED. |
+
+BLIND_MISMATCH is set by code, never by a critic.
+
+**Special cases.**
+
+- *Naming question* ("what is this called?", options are terms). The stem describes the concept and the key names it: that is the format. If all four options are real terms of the same kind, the item is term-dependent and not a leak. It is ANSWER_LEAK only if the stem contains a root of the key («делдалдық қызмет» → «делдал»), and TERM_NOT_NEEDED only if a distractor is not a real term of that kind.
+- *Excerpt shown with the question* (interpret_in_context). Showing the term in use is the point of the subtype, so run the «[ТЕРМИН]» test on the question and options, not the excerpt. It is an ERROR (ANSWER_LEAK) only if a sentence of the excerpt states what the key says, so the item becomes reading comprehension.
+- *Passage that lists document titles.* An item asking which document or methodology covers something is TRIVIA (revise: ask about the concept). A general finance term named in a title can be tested as a general concept. concept_unusable only if no title or sentence names a general finance concept.
+- *Errors in the source passage* (typos, PDF extraction artefacts such as «пулдардыі», broken grammar) are not item errors. Never report them as an ERROR; at most a WARNING (OTHER, location "context") when the test taker sees them in the excerpt. The writer must never edit the evidence quote or the excerpt to fix them: both stay verbatim from the passage (code checks this). Judge only the text the writer wrote.
+- *Severity is fixed for WARNING codes.* TERM_NOT_PREFERRED, SOUNDS_TRANSLATED, TOO_LONG and OTHER are always WARNING; code downgrades them if a critic marks them ERROR. If a problem is an ERROR, use the ERROR code that fits it.
+- *The stem rules out the distractors.* Read each distractor against the stem's own words. If a word in the stem contradicts it, it needs no finance knowledge to rule out. When this holds for two or more distractors, it is an ERROR (DISTRACTOR_IMPLAUSIBLE), even if each distractor is a real term. Batch-01 examples: «бюджеттік кредит», where the stem says the money is repaid and every distractor is non-repayable; «өзге жиынтық кіріс», where the stem excludes profit and every distractor says «пайда». When the key is the only option that matches an everyday word in the stem, it is ANSWER_LEAK. Example: «жасыл облигациялар», where «жасыл» means environmental and the key is the only environmental option.
+- *Distractor count is checked by code.* DISTRACTOR_IMPLAUSIBLE ERRORs whose locations name only one option letter are downgraded to WARNING (pilot-05: Haiku raised one weak distractor as an ERROR 26 times).
+
+**WARNING codes.** Reported for the human reviewer; they never reject an item.
+
+- TERM_NOT_PREFERRED: a term differs from §2 *Preferred*. A listed *Acceptable* term, the source passage's term or an exact paraphrase is fine and is not reported.
+- SOUNDS_TRANSLATED: grammatical but translated, bureaucratic or stiff. Suggest a more natural wording.
+- TOO_LONG: noticeably longer than it needs to be.
+- OTHER: anything else worth a look, such as an item that is very easy.
 
 ---
 

@@ -58,6 +58,11 @@ def test_real_items_render_and_pass_checks():
     items = g.real_items(301, [])
     assert len(items) == len(ENTRIES)
     for item, e in zip(items, ENTRIES):
-        assert item["needs_manual_check"] is True
+        assert item["needs_manual_check"] is (not e.get("pdf_checked"))
         assert item["source"] == f"{e['source_id']} p.{e['page']}"
         assert item["round"] == SOLVER_ROUND[e["solver"]]
+
+
+def test_every_real_entry_checked_against_pdf():
+    """Frozen benchmark: every real-data figure was compared with its PDF page."""
+    assert all(e.get("pdf_checked") for e in ENTRIES)

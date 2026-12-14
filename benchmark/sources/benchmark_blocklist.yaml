@@ -9,10 +9,22 @@
 
 documents:
   - source_id: otbasy_ar_2025
-    used_by: [track_b/real_data.yaml]
+    used_by: [track_b/real_data.yaml, track_a/candidates.jsonl]
   - source_id: halyk_ar_2023
-    used_by: [track_b/real_data.yaml]
+    used_by: [track_b/real_data.yaml, track_a/candidates.jsonl]
   - source_id: kaztransoil_ar_2023
-    used_by: [track_b/real_data.yaml]
+    used_by: [track_b/real_data.yaml, track_a/candidates.jsonl]
   - source_id: enpf_ar_2025
-    used_by: [track_b/real_data.yaml]
+    used_by: [track_b/real_data.yaml, track_a/candidates.jsonl]
+  - source_id: ardfm_insurance_market_reform_2026
+    used_by: [track_a/candidates.jsonl]
+  - source_id: kase_ar_2025
+    used_by: [track_a/candidates.jsonl]
+  - source_id: nbk_mpr_2025_11
+    used_by: [track_a/candidates.jsonl]
+  - source_id: nbk_mpr_2026_08
+    used_by: [track_a/candidates.jsonl]
+  - source_id: kase_results_q2_2026
+    used_by: [track_a/candidates.jsonl]
+  - source_id: ardfm_insurance_guarantee_explainer_2022
+    used_by: [track_a/final/items.jsonl]

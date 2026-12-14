@@ -323,7 +323,7 @@ def real_items(start_index: int, new_terms: list[dict], path: Path = REAL_DATA) 
                 "solution_steps": steps,
                 "source": f"{e['source_id']} p.{e['page']}",
                 "table": e["table"],
-                "needs_manual_check": True,
+                "needs_manual_check": not e.get("pdf_checked"),
                 "real_data_id": e["id"],
                 "warnings": checks.warnings_for(question, new_terms, False),
                 "split": None,

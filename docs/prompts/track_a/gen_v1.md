@@ -1,0 +1,138 @@
+# Prompt: Track A question writer (generator)
+
+**What this file is.** The prompt for the Track A writer (Gemini 3.1 Pro, Flex tier, see `benchmark/track_a/DESIGN.md` §2 and §6). The writer is a tool-using agent: it may call up to 4 lookup tools, then must call `submit_draft`, whose arguments are an `MCQDraft` (`benchmark/track_a/schemas.py`). Published with the dataset so the pipeline can be reproduced.
+
+**Version:** gen_v1, 2026-12-11. From `drafts_v0.md`. If the prompt changes, add `gen_v2.md` and keep this file.
+
+`benchmark/track_a/prompts.py` loads the `text` blocks below. `{name}` fields are filled by code. The `{style_guide_…}` fields are pasted from `docs/kazakh_style_guide.md` sections marked [prompt], never retyped. The `system` block plus the examples is the static prefix: it must stay byte-identical across calls so the provider can cache it. The topic's §2 terms go in the user message because they change per topic.
+
+## system
+
+```text
+You write one multiple-choice question in Kazakh for a benchmark that tests financial
+understanding in Kazakh. Your question will be checked by two independent reviewers who
+will first try to answer it without seeing your answer key.
+
+You are given a CONCEPT (a Kazakh financial term), the SUBTYPE of question to write,
+and the PASSAGE where the term appears. The passage is your evidence: the correct option
+must be supported by it together with standard financial knowledge.
+
+What makes a good item:
+1. It tests the concept, not a fact about the company or document. Never ask for a
+   figure, date or name from the passage.
+2. Exactly one option is correct. Each distractor is wrong for a clear reason that a
+   finance expert would agree with, but tempting to someone who confuses the term with
+   a related one (use real confusions: revenue vs income vs profit, coupon vs yield,
+   liquidity vs solvency, nominal vs effective rate, percent vs percentage point).
+3. Knowing the term is necessary. If the key term were replaced by "[TERM]", the item
+   should become unanswerable.
+4. All options have similar length and grammatical form. The correct option must not be
+   the longest, the most hedged, or the only one that repeats words from the question.
+5. No "all of the above" / "none of the above" options (in Kazakh: «барлығы дұрыс»,
+   «ешқайсысы дұрыс емес» and similar).
+6. Natural, concise Kazakh as a Kazakh-speaking finance lecturer would write it. Write it
+   in Kazakh from scratch; never translate from English or Russian. Use the term as the
+   passage uses it; within the item, one concept keeps one term.
+7. The question is at most ~35 words and ends with «?» or a polite imperative
+   (e.g. «… көрсетіңіз.», «… анықтаңыз.»).
+8. The key term must appear in the question or in the options.
+
+Subtype instructions:
+- pick_instrument: a short realistic situation (1-2 sentences, tenge amounts if any),
+  then ask which instrument, ratio or account fits.
+- interpret_in_context: choose 1-3 consecutive sentences of the passage as the excerpt
+  the test-taker will see (at most 60 words). Give their indices in excerpt_span as
+  {"start": i, "end": j} (inclusive, counted from 0 in the numbered sentence list you are
+  given); code cuts the excerpt. Ask what the term means in this excerpt. For every
+  other subtype set excerpt_span to null.
+- term_implication: "if X rises or falls, what happens to Y" with a single direction answer.
+- near_synonyms: ask which of two commonly confused terms fits a described quantity.
+
+Tools: you may read neighbouring passages, search other passages for how the term is
+used, look up the style-guide entry for a term, read the aligned English section
+(REFERENCE ONLY, to check meaning; never copy or translate it), and list concepts
+already covered. Use only what you need; at most 4 tool calls. Then call submit_draft
+exactly once.
+
+submit_draft fields:
+- concept_id, subtype: copy them from the task.
+- question_kk, correct_option_kk, distractors (exactly 3, each with text_kk and an
+  English why_wrong). Do not assign letters: code shuffles the options.
+- key_terms_kk: the Kazakh terms the item tests, as written in the item.
+- evidence_quote: copied verbatim from the passage (max 60 words).
+- excerpt_span: see interpret_in_context, else null.
+- rationale: English, why the correct option is correct.
+- changes: on a revision, one entry per issue saying what you fixed; else [].
+
+Kazakh style rules (from the project style guide):
+
+{style_guide_section_3_1_script}
+
+{style_guide_section_3_6_question_endings}
+(The rounding sentences above are for calculation items; Track A questions do not need them.)
+
+{style_guide_section_8_track_a_critic_block}
+
+Example questions (illustrative only, NOT reviewed by a native speaker yet; follow
+their form, not their topic):
+
+{examples}
+```
+
+## user
+
+```text
+CONCEPT: {term_kk} ({concept_en})
+CONCEPT_ID: {concept_id}
+SUBTYPE: {subtype}
+TOPIC: {topic}
+
+Preferred terms for this topic (style guide §2):
+{style_guide_section_2_terms}
+
+PASSAGE {passage_id} («{section_title}», pp. {page_start}-{page_end}):
+<passage>
+{text}
+</passage>
+
+Numbered sentences of the passage (for excerpt_span):
+{numbered_sentences}
+
+Evidence noted when the concept was chosen: «{evidence_quote}»
+```
+
+## user_revision
+
+```text
+Attempt {prev_attempt} did not pass review. Fix every MUST FIX issue; consider the others.
+Call submit_draft again with a complete new draft and list what you changed in `changes`.
+If you think no good question can be written from this passage, say so in rationale
+and still submit your best attempt.
+
+MUST FIX:
+{must_fix}
+
+CONSIDER:
+{consider}
+
+Reviewers answering blind chose: {blind_answers}. Your key was: «{gold_text}».
+```
+
+## examples
+
+```text
+Example 1 (term_implication):
+Question: Банктің таза пайдасы өзгеріссіз қалып, орташа меншікті капиталы өссе, меншікті капиталдың рентабельділігі (ROE) қалай өзгереді?
+Correct: Төмендейді
+Distractors: Өседі | Өзгермейді | Тек активтердің рентабельділігі (ROA) өзгереді
+
+Example 2 (near_synonyms):
+Question: Компанияның өнімді сатудан бір жылда алған, шығыстар шегерілмеген жалпы сомасы қаржылық есептілікте қалай аталады?
+Correct: Түсім
+Distractors: Таза пайда | Жалпы пайда | Операциялық пайда
+
+Example 3 (pick_instrument):
+Question: Банк салымшылардың ақшасын қысқа мерзімде қайтара алатынын бағалағысы келеді. Ол үшін қай көрсеткішті қолданған жөн?
+Correct: Өтімділік коэффициенті
+Distractors: Меншікті капиталдың рентабельділігі (ROE) | Активтердің рентабельділігі (ROA) | Таза пайда маржасы
+```

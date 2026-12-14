@@ -2,11 +2,12 @@
 #
 # Each entry uses only the few numbers it needs (facts, not quoted text), cites the source
 # document, page and table CSV (paths relative to benchmark/extract/), and reuses a template
-# solver from solvers.py, so the answer is computed in Python. All entries need a manual check
-# against the PDF before the benchmark is frozen. Every source_id here is listed in
+# solver from solvers.py, so the answer is computed in Python. Every source_id here is listed in
 # benchmark/sources/benchmark_blocklist.yaml so the document stays out of the training corpus.
 #
 # csv_values: the cell text exactly as it appears in the CSV, for tests/test_real_data.py.
+# pdf_checked: date every figure was compared with the rendered PDF page (not only the CSV).
+#             Entries without it get needs_manual_check: true in items.jsonl.
 # decimals:   decimals to show for a param (default 0).
 # The question text is written for this benchmark; numbers are filled from params.
 
@@ -23,6 +24,7 @@ items:
     unit: "%"
     params: {equity: 765471, assets: 5199339}
     csv_values: {equity: "765 471", assets: "5 199 339"}
+    pdf_checked: 2026-12-14
     question: >-
       «Отбасы банк» АҚ-ның жылдық есебіне сәйкес 2025 жылдың соңында банктің меншікті
       капиталы {equity} млн теңгені, активтері {assets} млн теңгені құрады. Меншікті капитал
@@ -38,6 +40,7 @@ items:
     unit: "%"
     params: {equity: 709574, assets: 4279621}
     csv_values: {equity: "709 574", assets: "4 279 621"}
+    pdf_checked: 2026-12-14
     question: >-
       2024 жылдың соңында «Отбасы банк» АҚ-ның активтері – {assets} млн теңге, меншікті
       капиталы – {equity} млн теңге. Меншікті капиталдың активтерге қатынасын есептеңіз.
@@ -53,6 +56,7 @@ items:
     unit: "%"
     params: {equity: 595269, assets: 3996059}
     csv_values: {equity: "595 269", assets: "3 996 059"}
+    pdf_checked: 2026-12-14
     question: >-
       «Отбасы банк» АҚ-ның 2023 жылдың соңындағы меншікті капиталы {equity} млн теңге,
       активтері {assets} млн теңге болды. Банк активтерінің қанша пайызы меншікті капитал
@@ -68,6 +72,7 @@ items:
     unit: ratio
     params: {liabilities: 4433869, equity: 765471}
     csv_values: {liabilities: "4 433 869", equity: "765 471"}
+    pdf_checked: 2026-12-14
     question: >-
       «Отбасы банк» АҚ-ның 2025 жылдың соңындағы міндеттемелері {liabilities} млн теңгені,
       меншікті капиталы {equity} млн теңгені құрады. Міндеттемелердің меншікті капиталға
@@ -83,6 +88,7 @@ items:
     unit: ratio
     params: {liabilities: 3570047, equity: 709574}
     csv_values: {liabilities: "3 570 047", equity: "709 574"}
+    pdf_checked: 2026-12-14
     question: >-
       2024 жылдың соңында «Отбасы банк» АҚ-ның меншікті капиталы {equity} млн теңге, ал
       міндеттемелері {liabilities} млн теңге болды. Банктің міндеттемелері меншікті
@@ -98,6 +104,7 @@ items:
     unit: ratio
     params: {liabilities: 3400790, equity: 595269}
     csv_values: {liabilities: "3 400 790", equity: "595 269"}
+    pdf_checked: 2026-12-14
     question: >-
       «Отбасы банк» АҚ-ның жылдық есебі бойынша 2023 жылдың соңында міндеттемелер
       {liabilities} млн теңгені, меншікті капитал {equity} млн теңгені құрады.
@@ -114,6 +121,7 @@ items:
     unit: "%"
     params: {loans: 4050318, deposits: 2951559}
     csv_values: {loans: "4 050 318", deposits: "2 951 559"}
+    pdf_checked: 2026-12-14
     question: >-
       2025 жылдың соңында «Отбасы банк» АҚ-ның кредиттік портфелі {loans} млн теңгені,
       депозиттік базасы {deposits} млн теңгені құрады. Кредиттік портфельдің депозиттік
@@ -129,6 +137,7 @@ items:
     unit: "%"
     params: {loans: 3498262, deposits: 2421456}
     csv_values: {loans: "3 498 262", deposits: "2 421 456"}
+    pdf_checked: 2026-12-14
     question: >-
       «Отбасы банк» АҚ-ның 2024 жылдың соңындағы кредиттік портфелі – {loans} млн теңге,
       депозиттік базасы – {deposits} млн теңге. Кредиттік портфельдің депозиттік базаға
@@ -144,6 +153,7 @@ items:
     unit: "%"
     params: {loans: 3202303, deposits: 2362586}
     csv_values: {loans: "3 202 303", deposits: "2 362 586"}
+    pdf_checked: 2026-12-14
     question: >-
       2023 жылдың соңында «Отбасы банк» АҚ-ның депозиттік базасы {deposits} млн теңге, ал
       кредиттік портфелі {loans} млн теңге болды. Кредиттік портфель депозиттік базаның қанша
@@ -160,6 +170,7 @@ items:
     unit: "%"
     params: {loans: 9284872, deposits: 10929504}
     csv_values: {loans: "9 284 872", deposits: "10 929 504"}
+    pdf_checked: 2026-12-14
     question: >-
       «Қазақстан Халық Банкі» АҚ-ның жылдық есебіне сәйкес 2023 жылдың соңында банктің клиенттерге берген
       несиелері {loans} млн теңгені, клиенттердің қаражаты {deposits} млн теңгені құрады.
@@ -176,6 +187,7 @@ items:
     unit: "%"
     params: {loans: 7857902, deposits: 10512048}
     csv_values: {loans: "7 857 902", deposits: "10 512 048"}
+    pdf_checked: 2026-12-14
     question: >-
       «Қазақстан Халық Банкі» АҚ-ның 2022 жылдың соңындағы деректері бойынша клиенттердің қаражаты
       {deposits} млн теңге, ал клиенттерге берілген несиелер {loans} млн теңге болды.
@@ -194,6 +206,7 @@ items:
     unit: "%"
     params: {equity: 956870, assets: 1358382}
     csv_values: {equity: "956 870", assets: "1 358 382"}
+    pdf_checked: 2026-12-14
     question: >-
       «ҚазТрансОйл» АҚ-ның шоғырландырылған көрсеткіштері бойынша 2023 жылдың соңында
       меншікті капитал {equity} млн теңгені, активтер {assets} млн теңгені құрады.
@@ -210,6 +223,7 @@ items:
     unit: "%"
     params: {equity: 912453, assets: 1235418}
     csv_values: {equity: "912 453", assets: "1 235 418"}
+    pdf_checked: 2026-12-14
     question: >-
       2022 жылдың соңында «ҚазТрансОйл» АҚ-ның шоғырландырылған активтері – {assets} млн
       теңге, меншікті капиталы – {equity} млн теңге. Компания активтерінің қанша пайызы
@@ -226,6 +240,7 @@ items:
     unit: "%"
     params: {equity: 737108, assets: 983163}
     csv_values: {equity: "737 108", assets: "983 163"}
+    pdf_checked: 2026-12-14
     question: >-
       «ҚазТрансОйл» АҚ-ның 2021 жылдың соңындағы шоғырландырылған меншікті капиталы
       {equity} млн теңге, активтері {assets} млн теңге болды. Меншікті капитал активтердің
@@ -241,6 +256,7 @@ items:
     unit: ratio
     params: {liabilities: 401511786, equity: 956870324}
     csv_values: {liabilities: "401.511.786", equity: "956.870.324"}
+    pdf_checked: 2026-12-14
     question: >-
       «ҚазТрансОйл» АҚ-ның 2023 жылғы 31 желтоқсандағы шоғырландырылған қаржылық жағдай туралы
       есебінде міндеттемелер жиыны {liabilities} мың теңге, меншікті капитал жиыны {equity}
@@ -257,6 +273,7 @@ items:
     unit: ratio
     params: {liabilities: 322964635, equity: 912453325}
     csv_values: {liabilities: "322.964.635", equity: "912.453.325"}
+    pdf_checked: 2026-12-14
     question: >-
       2022 жылғы 31 желтоқсанда «ҚазТрансОйл» АҚ-ның меншікті капитал жиыны {equity} мың
       теңгені, міндеттемелер жиыны {liabilities} мың теңгені құрады. Компанияның D/E
@@ -273,6 +290,7 @@ items:
     unit: ratio
     params: {profit_before_tax: 39889215, finance_costs: 7010615}
     csv_values: {profit_before_tax: "39.889.215", finance_costs: "7.010.615"}
+    pdf_checked: 2026-12-14
     question: >-
       «ҚазТрансОйл» АҚ-ның 2023 жылғы жиынтық кіріс туралы шоғырландырылған есебінде салық
       салғанға дейінгі пайда {profit_before_tax} мың теңге, қаржыландыру шығындары
@@ -290,6 +308,7 @@ items:
     unit: ratio
     params: {profit_before_tax: 24926112, finance_costs: 4778915}
     csv_values: {profit_before_tax: "24.926.112", finance_costs: "4.778.915"}
+    pdf_checked: 2026-12-14
     question: >-
       2022 жылы «ҚазТрансОйл» АҚ-ның шоғырландырылған салық салғанға дейінгі пайдасы
       {profit_before_tax} мың теңгені, қаржыландыру шығындары {finance_costs} мың теңгені
@@ -308,6 +327,7 @@ items:
     params: {nominal: 7.43, inflation: 12.3}
     decimals: {nominal: 2, inflation: 1}
     csv_values: {nominal: "7,43%", inflation: "12,30%"}
+    pdf_checked: 2026-12-14
     question: >-
       Бірыңғай жинақтаушы зейнетақы қорының (БЖЗҚ) жылдық есебіне сәйкес 2025 жылы Ұлттық
       Банк басқаратын зейнетақы активтерінің номиналды кірістілігі {nominal}%, ал инфляция
@@ -326,6 +346,7 @@ items:
     params: {nominal: 17.84, inflation: 8.6}
     decimals: {nominal: 2, inflation: 1}
     csv_values: {nominal: "17,84%", inflation: "8,60%"}
+    pdf_checked: 2026-12-14
     question: >-
       2024 жылы бірыңғай жинақтаушы зейнетақы қорындағы (БЖЗҚ) Ұлттық Банк басқаратын
       зейнетақы активтерінің номиналды кірістілігі {nominal}%, инфляция деңгейі {inflation}%
@@ -343,6 +364,7 @@ items:
     params: {nominal: 10.11, inflation: 9.8}
     decimals: {nominal: 2, inflation: 1}
     csv_values: {nominal: "10,11%", inflation: "9,80%"}
+    pdf_checked: 2026-12-14
     question: >-
       Бірыңғай жинақтаушы зейнетақы қорының (БЖЗҚ) деректері бойынша 2023 жылы Ұлттық Банк
       басқаратын зейнетақы активтері {nominal}% номиналды кірістілік әкелді, ал инфляция
@@ -360,6 +382,7 @@ items:
     params: {nominal: 6.55, inflation: 20.3}
     decimals: {nominal: 2, inflation: 1}
     csv_values: {nominal: "6,55%", inflation: "20,30%"}
+    pdf_checked: 2026-12-14
     question: >-
       2022 жылы бірыңғай жинақтаушы зейнетақы қорындағы (БЖЗҚ) Ұлттық Банк басқаратын
       зейнетақы активтерінің номиналды кірістілігі {nominal}% болды, ал инфляция деңгейі
