@@ -184,14 +184,14 @@ Reviewed on 2026-12-14 by a coding agent (Claude), by hand and with no paid call
 
 **Spend.** Run counter $4.0381 (mining $0.0679 + 57 concepts; the first concept alone $0.1385). OpenRouter key usage rose from $28.0686 to $32.0835 ($4.0149). Cap was $4.50. Credit left on the key: $7.92.
 
-**Counts.** 57 concepts, 50 accepted by the pipeline (88%), 7 gave up (max attempts). In review: 20 kept as is, 28 revised, 2 dropped; 48 kept. Good without edits: 20 of 50 accepted (40%; batch-01 67%). The review was stricter than batch-01's on stems that rule out distractors and on single-out keys, so the two rates are not directly comparable.
+**Counts.** 57 concepts, 50 accepted by the pipeline (88%), 7 gave up (max attempts). In review: 20 kept as is, 28 revised, 2 dropped; 48 kept (after the follow-up check below: 18 as is, 30 revised). Good without edits: 20 of 50 accepted (40%; batch-01 67%). The review was stricter than batch-01's on stems that rule out distractors and on single-out keys, so the two rates are not directly comparable.
 
 | Subtype | Concepts | Accepted | as_is | revised | dropped in review | kept |
 |---|---|---|---|---|---|---|
-| near_synonyms | 30 | 26 | 12 | 14 | 0 | 26 |
+| near_synonyms | 30 | 26 | 10 | 16 | 0 | 26 |
 | pick_instrument | 17 | 17 | 5 | 10 | 2 | 15 |
 | interpret_in_context | 10 | 7 | 3 | 4 | 0 | 7 |
-| **All** | **57** | **50** | **20** | **28** | **2** | **48** |
+| **All** | **57** | **50** | **18** | **30** | **2** | **48** |
 
 Every kept item was re-run through `tools/checks.run_checks` (draft rebuilt from the accepted attempt in `attempts.jsonl`, with the edited text): no errors. `validation_warnings` on revised items is the new check output; `critic_warnings` and `critic_scores` are from the pre-edit text. **One key text changed** (`nbk_mpr_2026_08.kk.p00031.c5`, same letter, see the table). Critic warning locations (letters) refer to the pipeline's letter order, not to the letters after postprocess's re-shuffle. `postprocess.py` added `kase_results_q2_2026` to `sources/benchmark_blocklist.yaml` (already used by a pilot item).
 
@@ -257,6 +257,16 @@ Every kept item was re-run through `tools/checks.run_checks` (draft rebuilt from
 - `kase_ar_2025.kk.p00002.c2` (маркет-мейкинг): batch-01's central-counterparty item has «Биржалық маркет-мейкер» as a distractor; here it is the key. Different concept tested, but related.
 - Fields: pension-fund investment items (`enpf_ar_2025` p00039, p00048, p00054, p00080) are tagged pensions_social, as earlier ENPF items were (benchmark portfolio, real return); they test investment concepts set in a pension fund. `enpf_ar_2025.kk.p00011.c8` (median wage) is tagged monetary_macro.
 - Easy items (pass §8): residual risk, net realisable value, precautionary motive, cumulative return, median wage, open currency position, inflation targeting, actuarial method.
+
+### Follow-up check (2026-12-14)
+
+A second read of all 146 items found three batch-02 items to fix. No key letter changed.
+
+| Item | Subtype | Change and reason |
+|---|---|---|
+| `kase_ar_2025.kk.p00128.c8` | near_synonyms | ANSWER_LEAK (single-out by synonym): the stem's «мәміленің екінші тарапы» matched only the key «Қарсы әріптестің тәуекелдері». «Операциялық қызмет тәуекелдері» → «Эмитенттің кредиттік тәуекелдері» (another party's default). Settlement risk was not used because it is a kind of counterparty risk. Was as_is. |
+| `kase_ar_2025.kk.p00104.c1` | near_synonyms | Too easy: the key was the only cash-settled option, so «жеткізілімсіз» matched the stem. «Жеткізіліммен фьючерс» → «Есептік валюталық форвард» (cash-settled, over the counter; the stem's «биржада» separates it), «Валюталық форвард» → «Валюталық своп». Was as_is. |
+| `nbk_mpr_2026_08.kk.p00035.c2` | pick_instrument | Key wording: «айналау» → «бейтараптандыру» (sterilisation), same meaning; «бейтараптандыру» dropped from the stem to avoid a shared root. |
 
 ## Coverage (after batch-02, 146 items)
 
