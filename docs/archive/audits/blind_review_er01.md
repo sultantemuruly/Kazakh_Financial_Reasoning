@@ -1,7 +1,7 @@
 # Blind review of the er01 / topup-02 pack (27 Track A items)
 
 Reviewer: Claude Opus 5.5, as an independent blind reviewer, 2026-12-14.
-Phase 1 used only `benchmark/audit/blind_pack_er01.md` and `docs/kazakh_style_guide.md`. No keys, notes, sources or earlier reviews were opened before this phase was saved.
+Phase 1 used only `blind_pack_er01.md` and `docs/kazakh_style_guide.md`. No keys, notes, sources or earlier reviews were opened before this phase was saved.
 
 Columns: **Ans** = my answer (confidence). **Other defensible** = other options I could defend. **No-finance?** = could a fluent Kazakh speaker with no finance knowledge get it. **Term** = any unnatural or not established Kazakh. **Scope** = general finance (G) or needs Kazakhstan-specific rules (KZ).
 

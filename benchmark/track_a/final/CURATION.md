@@ -311,7 +311,7 @@ Letters were kept as rendered; audit-01 later re-shuffled them.
 
 ## audit-01 (2026-12-14): fixes from the pre-freeze audit, 150 → 144
 
-Fixes for [benchmark/audit/track_a_audit.md](../../audit/track_a_audit.md), made by a coding agent (Claude) by hand with no model calls, against the §8 Track A critic block and §2. Input: final/ at ce5f683. A native speaker has not reviewed these changes. On every item changed here, `critic_warnings` and `critic_scores` describe the text before this edit. They were not re-run, because that needs paid calls. Each changed item's `change_note` ends with an `audit-01 (2026-12-14): …` part.
+Fixes for [docs/archive/audits/track_a_audit.md](../../../docs/archive/audits/track_a_audit.md), made by a coding agent (Claude) by hand with no model calls, against the §8 Track A critic block and §2. Input: final/ at ce5f683. A native speaker has not reviewed these changes. On every item changed here, `critic_warnings` and `critic_scores` describe the text before this edit. They were not re-run, because that needs paid calls. Each changed item's `change_note` ends with an `audit-01 (2026-12-14): …` part.
 
 **MAJOR items fixed (10).** `#` is the line number in the audit (old) and in items.jsonl now (new). No key's meaning changed.
 
@@ -391,7 +391,7 @@ There is a test in `tests/test_checks.py`.
 
 ## external-review-01 (2026-12-14): external GPT-6 review, 144 → 144
 
-Input: final/ at d10e02e and the external GPT-6 review in [benchmark/audit/gpt_review.md](../../audit/gpt_review.md). The review's `#` is the current line in items.jsonl, the same `#` used here; every item was matched by concept as well.
+Input: final/ at d10e02e and the external GPT-6 review in [docs/archive/audits/gpt_review.md](../../../docs/archive/audits/gpt_review.md). The review's `#` is the current line in items.jsonl, the same `#` used here; every item was matched by concept as well.
 
 The review's sources are unverified, so its drafts were treated as ideas, not text to paste. Each term change was checked against our extracted sources (`extract/out/*/kk.md`, gitignored, rebuilt from `sources.yaml`). Where both variants are attested, the grounding source's form is used, and nothing was normalised across final/ for consistency alone.
 
@@ -400,7 +400,7 @@ The work was done by a coding agent (Claude) by hand, under the §8 Track A crit
 **Result.**
 - 21 items changed. 0 dropped. No key changed meaning and no gold letter moved: A/B/C/D are still 36 each, so no re-shuffle.
 - New field `requires_local_knowledge` on all 144 items (true for 8, below).
-- Blind pack for re-review: [benchmark/audit/blind_pack_er01.md](../../audit/blind_pack_er01.md), with stems and options only.
+- Blind pack for re-review: [docs/archive/audits/blind_pack_er01.md](../../../docs/archive/audits/blind_pack_er01.md), with stems and options only.
 
 **Four tests, applied to every changed item.**
 - **T** (technical): the finance is right.
@@ -557,7 +557,7 @@ Also not queued: Stage 3 ratio (near repeat of problem loans, #59), capital adeq
 ## final-fix-01 (2026-12-14): last fix round, 150 → 145
 
 Input: final/ at 4660f10 and two blind reviews of the 27 items changed in external-review-01 and topup-02. Both reviews matched every key. They also found items a fluent speaker with no finance knowledge could still answer. The reviews:
-- [benchmark/audit/blind_review_er01.md](../../audit/blind_review_er01.md), by Opus.
+- [docs/archive/audits/blind_review_er01.md](../../../docs/archive/audits/blind_review_er01.md), by Opus.
 - The GPT-6 blind review (`gpt_blind_review_er01.md`). It was not in the repo or on the remote when this round ran, so its findings were taken from the task list built from it. GPT marks every Kazakhstan-specific item MAJOR; by design those are allowed when `requires_local_knowledge` is true, and none was dropped for that alone.
 
 A coding agent (Claude) did the work by hand, under the §8 Track A critic block and §2, with no paid calls. A native speaker has not reviewed these changes. As in audit-01, the stored `critic_warnings` and `critic_scores` on changed items describe the text before this edit. Each changed item's `change_note` ends with a `final-fix-01 (2026-12-14): …` part.

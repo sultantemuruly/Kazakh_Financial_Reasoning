@@ -1,6 +1,6 @@
 # Track A: model choice for a $20 budget
 
-Research note, 2026-12-10. It explains the model choice in [DESIGN.md](DESIGN.md) §6. Prices are OpenRouter's, per 1M tokens, checked 2026-12-10. Check them again before the run.
+Research note, 2026-12-10. It explains the model choice in [DESIGN.md](../../benchmark/track_a/DESIGN.md) §6. Prices are OpenRouter's, per 1M tokens, checked 2026-12-10. Check them again before the run.
 
 ## Decision (Sultan, 2026-12-10)
 

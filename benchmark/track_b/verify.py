@@ -2,12 +2,12 @@
 
 Uses the template wording only as a parsing scaffold (to find where each number sits in the
 stem). Never reads `params` for computing, never imports solvers.py. Formulas written fresh.
-Written for the Track B audit (audit/track_b_audit.md).
+Written for the Track B audit (docs/archive/audits/track_b_audit.md).
 
 Usage, from benchmark/:
-    uv run python audit/recompute_b.py                 # all items
-    uv run python audit/recompute_b.py --kept          # only items with selection == "keep"
-    uv run python audit/recompute_b.py --out rows.json # also dump per-item rows
+    uv run python track_b/verify.py                  # all items
+    uv run python track_b/verify.py --kept           # only items with selection == "keep"
+    uv run python track_b/verify.py --out rows.json  # also dump per-item rows
 Exits 1 if any item fails to parse or its recomputed answer differs from answer_numeric.
 """
 import argparse, json, re, sys

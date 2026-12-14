@@ -115,5 +115,5 @@ The final set was selected from this audit by `track_b/select.py`; see `track_b/
 - Dropped as MAJOR: the 8 MAJOR items above plus B-0274 (same ambiguity as B-0272/B-0275, milder). The sibling check found no other item with a MAJOR flaw.
 - New MINOR flags (unsure, realism: small-business scenes with large amounts), found in the sibling scan: B-0093, B-0096 (peasant-farm irrigation 415–495 mln), B-0094 («шағын кәсіпорын» invests 520 mln), B-0144, B-0147, B-0150 («шағын дүкен» sells 111–192 mln a quarter).
 - The `effective_annual_rate` near-duplicate pairs are resolved by selection: at most one item of each pair is kept.
-- `recompute_b.py` (this audit's script, now in `audit/`) confirms 322/322 on all candidates and 247/247 on the kept set.
+- `recompute_b.py` (this audit's script, now `benchmark/track_b/verify.py`) confirms 322/322 on all candidates and 247/247 on the kept set.
 - 2026-12-14, 247 → 250: `select.py --extra` keeps one more item (the next greedy pick) in three hard groups: B-0033 (`roe_from_income_statement`), B-0210 (`asset_sale_result`), B-0253 (`pension_real_value`, carries the template-wide «бүгінгі бағамен» MINOR flag; accepted). `recompute_b.py --kept`: 250/250.

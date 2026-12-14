@@ -4,7 +4,7 @@ Every item gets exactly one decision in a new field `selection`, with a one-line
 `selection_reason`; kept items get split = "test". Nothing is deleted and no item text changes.
 
 Decisions, applied in this order:
-  drop_major  the audit's MAJOR items (audit/track_b_audit.md) and siblings with the same flaw
+  drop_major  the audit's MAJOR items (docs/archive/audits/track_b_audit.md) and siblings with the same flaw
   drop_other  reserved for any other reason (none at present)
   drop_cap    over the per-group cap N, as the least different item in its group
   keep        everything else; split = "test"

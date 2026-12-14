@@ -6,7 +6,7 @@ Final Track B test set: **250 of 322 candidates** in `items.jsonl` (`selection =
 # from benchmark/
 uv run python track_b/select.py --n 6 --n-easy 5 --n-hard 8 \
     --extra roe_from_income_statement pension_real_value asset_sale_result --write
-uv run python audit/recompute_b.py --kept   # 250/250 match
+uv run python track_b/verify.py --kept   # 250/250 match
 ```
 
 Re-run `select.py` after `generate.py`, which rewrites `items.jsonl` without the selection fields.
@@ -21,7 +21,7 @@ Re-run `select.py` after `generate.py`, which rewrites `items.jsonl` without the
 - **MINOR preference:** audit MINOR items get a 0.25 penalty in the greedy pick, below the scenario weight, so a MINOR item is passed over only when a clean item is about as different.
 - **Extra slots (`--extra`):** to reach exactly 250, three hard groups from three topics keep one item more than their cap: `roe_from_income_statement` (banking), `pension_real_value` (pensions), `asset_sale_result` (depreciation). The extra item is the next pick of the same greedy order (same seed, same MINOR penalty), so every other decision and reason is unchanged. Added: B-0033, B-0210, B-0253; reason «keep: extra slot to reach 250 (hard group)». B-0253 carries the template-wide «бүгінгі бағамен» MINOR flag, like every `pension_real_value` item; accepted.
 - **Near-duplicates:** the audit's `effective_annual_rate` sets {B-0076, B-0085, B-0086}, {B-0078, B-0080}, {B-0082, B-0083} count as identical (distance 0), so at most one item of each set is kept.
-- **Checks:** answers of all kept items recomputed from the stem text by `audit/recompute_b.py` (independent of `solvers.py`): 250/250 match; all 322: 322/322.
+- **Checks:** answers of all kept items recomputed from the stem text by `track_b/verify.py` (independent of `solvers.py`): 250/250 match; all 322: 322/322.
 
 ## Step 1: MAJOR drops and the sibling check
 

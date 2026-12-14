@@ -1,6 +1,6 @@
 # Track A: MCQ generation pipeline
 
-Builds Kazakh multiple-choice questions on financial terms, grounded in real Kazakh passages. Design: [DESIGN.md](DESIGN.md). Model choice: [MODEL_RESEARCH.md](MODEL_RESEARCH.md). Prompts: [docs/prompts/track_a/](../../docs/prompts/track_a/).
+Builds Kazakh multiple-choice questions on financial terms, grounded in real Kazakh passages. Design: [DESIGN.md](DESIGN.md). Model choice: [MODEL_RESEARCH.md](../../docs/archive/MODEL_RESEARCH.md). Prompts: [docs/prompts/track_a/](../../docs/prompts/track_a/).
 
 All models are called through OpenRouter with the official `openai` SDK. LangGraph runs the item graph. The key comes from `OPENROUTER_API_KEY` in the repo's `.env`.
 

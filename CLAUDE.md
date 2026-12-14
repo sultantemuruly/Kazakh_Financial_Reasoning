@@ -22,6 +22,7 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 | `benchmark/track_a/` | Track A MCQ pipeline (LangGraph + OpenRouter via the `openai` SDK). See its README and DESIGN.md. `runs/` is gitignored. |
 | `docs/kazakh_style_guide.md` | Terminology, grammar, precision and QA rules for all Kazakh text |
 | `docs/prompts/` | Generation, critique and revision prompts (published with the dataset) |
+| `docs/archive/` | Finished audit reports and research notes (read-only; summary in `benchmark/AUDITS.md`) |
 | `training/`, `eval/` | Planned: fine-tuning and evaluation code, each its own uv project |
 
 Each top-level folder is an independent uv project (`uv init --bare`, not a workspace). Run commands from that folder.

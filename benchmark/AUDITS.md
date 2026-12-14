@@ -1,0 +1,21 @@
+# Audits and external reviews
+
+Every Track A and Track B item was checked by reviewers other than the pipeline that wrote it before
+the benchmark was frozen on 2026-12-14. The full reports are archived in
+[docs/archive/audits/](../docs/archive/audits/). Item-level changes are logged in
+[track_a/final/CURATION.md](track_a/final/CURATION.md) and [track_b/SELECTION.md](track_b/SELECTION.md).
+Item numbers in the reports refer to the version each report reviewed, not the frozen numbering.
+
+| Report | Reviewer | Input | Findings | What changed |
+|---|---|---|---|---|
+| [track_a_audit.md](../docs/archive/audits/track_a_audit.md) | Claude Opus 5.5, independent of the curator | Track A, 150 items at `ce5f683` | 0 critical, 16 major (mostly transparent calque terms whose word parts give the key away), 66 minor | audit-01: 10 items fixed, 6 dropped, term pairs made consistent, answer letters re-shuffled (seed 20261214) |
+| [gpt_review.md](../docs/archive/audits/gpt_review.md) | GPT-6 | Track A, 144 items | Terminology (кіріс / табыс / пайда, debt service, solidarity pension), possible second answers, Kazakhstan-specific meaning | external-review-01: vetted fixes to 21 items, `requires_local_knowledge` flag added |
+| [blind_pack_er01.md](../docs/archive/audits/blind_pack_er01.md) | — | The 27 items changed in external-review-01 and topup-02, stems and options only | Pack used for the blind review below | — |
+| [blind_review_er01.md](../docs/archive/audits/blind_review_er01.md) | Claude Opus 5.5, blind (keys hidden) | The 27-item blind pack | Every key matched; some items still answerable without finance knowledge | final-fix-01: 150 → 145 items, then frozen at `f31ac5c` |
+| [track_b_audit.md](../docs/archive/audits/track_b_audit.md) | Claude Opus 5.5, independent | Track B, 322 candidates | 0 critical, 8 major (one real-data leak, unrealistic numbers or tax status in 3 templates, one ambiguous wording) | Selection dropped the 8 major items and one sibling, then kept 250 by cap and difficulty |
+
+Track B answers are also recomputed from the stem text alone by [track_b/verify.py](track_b/verify.py),
+which shares no code with `solvers.py`: 322/322 candidates and 250/250 selected items match.
+
+A native-speaker review of Track A was still pending at freeze. Its priority list is at the top of
+`CURATION.md`, and only that review may change frozen items.
