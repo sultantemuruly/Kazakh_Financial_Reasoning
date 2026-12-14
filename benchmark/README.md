@@ -25,13 +25,13 @@ We needed real, current Kazakh financial text. Most Kazakh financial publishing 
 
 - **Actually written and published in Kazakh**, with clean text that extracts well from PDF. Some obvious candidates, such as Kaspi's reports and AIFC documents, have no Kazakh edition and were left out.
 - **Published in English too, where possible.** A parallel English edition lets the pipeline and reviewers check that a Kazakh term means what we think it means.
-- **Authoritative and current.** Audited annual reports, recent central bank and regulator publications, which use the current tax rules and terms.
+- **Authoritative and current.** Audited annual reports, central bank and regulator publications from 2023 to 2026, which use 2026 tax rules and current terms.
 - **Safe to quote briefly.** Official state texts are not copyrighted in Kazakhstan; corporate reports may be quoted in short passages with attribution. That is why raw files and extracted text are never committed, and items keep only a short evidence quote.
 - **Spread across fields**: banking, capital markets, monetary policy, pensions, insurance, housing finance and corporate reporting.
 
 [sources/sources.yaml](sources/sources.yaml) lists the 19 documents that passed, with a provenance note for each, and [sources/download.py](sources/download.py) fetches them from their exact URLs. [extract/extract.py](extract/extract.py) turns them into passages and tables and links each Kazakh section to its English counterpart ([extract/README.md](extract/README.md)).
 
-Not every source went into the benchmark. Track A drew on a pool of ten: annual reports of Halyk Bank, Otbasy Bank, KazTransOil, ENPF and KASE, KASE's quarterly results, two National Bank monetary policy reports and two ARDFM insurance publications. The Tax Code, KMG, KEGOC, KDIF and Samruk-Kazyna were deliberately kept out, so they stay available as training data. Track B's real-data items use four of the same reports (Halyk, Otbasy, KazTransOil, ENPF). All of them are on [sources/benchmark_blocklist.yaml](sources/benchmark_blocklist.yaml).
+Not every source went into the benchmark. Track A drew on a pool of ten: annual reports of Halyk Bank, Otbasy Bank, KazTransOil, ENPF and KASE, KASE's Q2 2026 results, two National Bank monetary policy reports and two ARDFM insurance publications. The Tax Code, KMG, KEGOC, KDIF and Samruk-Kazyna were deliberately kept out, so they stay available as training data. Track B's real-data items use four of the same reports (Halyk, Otbasy, KazTransOil, ENPF). All of them are on [sources/benchmark_blocklist.yaml](sources/benchmark_blocklist.yaml).
 
 ## 2. Track A: an agent pipeline with critics
 
@@ -61,7 +61,7 @@ Track A asks whether a model knows Kazakh financial terms well enough to use the
 Track B asks whether a model can carry out a financial calculation stated in Kazakh. Here correctness matters more than variety of wording, so no model writes a question or a number. The build instruction is [docs/prompts/track_b_build.md](../docs/prompts/track_b_build.md) and the code is described in [track_b/README.md](track_b/README.md).
 
 - **Templates.** 45 hand-written Kazakh templates across seven topics: banking, loans, corporate finance, tax, depreciation, pensions and personal finance. Each has two or three wordings, at least one of which describes the quantity instead of naming it, so a model cannot just pattern-match the term.
-- **Numbers and answers.** Code samples realistic values (tenge amounts, rates near the National Bank base rate, current Tax Code rates such as 16% VAT), checks the constraints, and a solver computes the answer at full precision and rounds once, half-up. Every question states its unit and rounding, and every item stores its worked steps.
+- **Numbers and answers.** Code samples realistic values (tenge amounts, rates near the National Bank base rate, 2026 Tax Code rates such as 16% VAT), checks the constraints, and a solver computes the answer at full precision and rounds once, half-up. Every question states its unit and rounding, and every item stores its worked steps.
 - **Difficulty from finance, not language.** Easy items need one formula; hard items need an intermediate quantity first (for example, tax before ROE, or the remaining balance before refinancing).
 - **Real-data items.** 22 candidates use figures from the annual reports, each checked against the rendered PDF page. They ask for a ratio the report does not print, so a model cannot answer from a memorised report.
 
@@ -103,7 +103,7 @@ Keep the documents in [sources/benchmark_blocklist.yaml](sources/benchmark_block
 
 - Track A items were written by models and curated mostly by a coding agent; the human review came last and did not edit them. A few items may still be guessable from everyday Kazakh.
 - Kazakh financial terminology is not fully settled. Track A follows the terms used in our sources, and another correct term may exist.
-- Track B tests standard formulas and Kazakhstan's current tax rules, not judgement calls.
+- Track B tests standard formulas and Kazakhstan's 2026 tax rules, not judgement calls.
 
 ## Rebuilding
 
