@@ -88,9 +88,9 @@ single track's interval is about ±8 and ±6 points at 50% accuracy.
 ## Quality control
 
 Independent audits and external reviews are summarised in [AUDITS.md](AUDITS.md). All Kazakh text
-follows `docs/kazakh_style_guide.md`. A native-speaker review of Track A was pending at freeze,
-and two Track A items (#144, #145) were written by hand in the last round and have not had an
-independent review yet (see AUDITS.md).
+follows `docs/kazakh_style_guide.md`. Two Track A items (#144, #145) were written by hand in the
+last round and had no model review (see AUDITS.md). After the freeze, two human reviewers read
+every item in both tracks, these two included, and changed nothing.
 
 ## Contamination
 
@@ -99,8 +99,8 @@ must be excluded from any training corpus (document-level split plus an n-gram o
 
 ## Limitations
 
-- Track A items were written, critiqued and curated mostly by LLMs, and the native-speaker review
-  was not finished at freeze. Some items may still be answerable from everyday Kazakh without
+- Track A items were written, critiqued and curated mostly by LLMs; the human review that followed
+  changed no item. Some items may still be answerable from everyday Kazakh without
   finance knowledge (see AUDITS.md).
 - Terminology follows the sources used. Where Kazakh financial usage is not settled, another
   correct term may exist.

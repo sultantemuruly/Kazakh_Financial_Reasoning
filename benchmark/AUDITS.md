@@ -27,5 +27,6 @@ after the last blind review, and no critic or reviewer has seen them:
 They are first on the native reviewer's priority list in `CURATION.md`. That review is the only
 change the frozen items allow.
 
-A native-speaker review of Track A was still pending at freeze. Its priority list is at the top of
-`CURATION.md`, and only that review may change frozen items.
+**Human review (2026-12-14).** After the freeze, two human reviewers read every item in both
+tracks by hand, including #144 and #145 and the priority list at the top of `CURATION.md`. They
+found the items good and changed none, so the frozen files are final.
