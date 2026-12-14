@@ -310,7 +310,7 @@ Fixes for [benchmark/audit/track_a_audit.md](../../audit/track_a_audit.md), made
 | 6 → 6 | `ardfm_insurance_market_reform_2026.kk.p00032.c1` (тәуекелге бағдарланған қадағалау) | Key the only balanced «both» option; distractors had absolute words | Distractors are three real supervisory models with no absolute words (formula-based compliance, reactive supervision, prior approval of tariffs). Every option mentions «қатер». Key reworded with the same meaning. |
 | 50 → 47 | `ardfm_insurance_market_reform_2026.kk.p00003.c1` (залалдылық) | «Табыстылық», «Өтімділік» implausible | Four insurance ratios: combined ratio, claims frequency, expense ratio. Key «Залалдылық» → «Залалдылық коэффициенті» to match their form. |
 | 58 → 55 | `enpf_ar_2025.kk.p00044.c1` (өзгермелі мөлшерлеме) | Stem defined «өзгермелі» | Defining clause dropped; asks for the type both coupons share. «Тиімді мөлшерлеме» → «Инфляцияға индекстелген мөлшерлеме» (fits one formula only), «Нақты мөлшерлеме» → «Нақты сыйақы мөлшерлемесі». |
-| 103 → 97 | `enpf_ar_2025.kk.p00013.c4` (ынтымақты зейнетақы) | «бюджет қаражаты есебінен» ruled out the funded and voluntary options | Stem states the pay-as-you-go principle. «Ерікті» → «Кәсіптік зейнетақы». |
+| 103 → 97 | `enpf_ar_2025.kk.p00013.c4` (ынтымақты зейнетақы) | «бюджет қаражаты есебінен» ruled out the funded and voluntary options | The stem keeps the Kazakhstan fact (paid from current budget revenue, amount set by past wage and length of service). The distractors are now options a budget does not rule out: «Ерікті» → «Кәсіптік зейнетақы», «Жинақтаушы» → «Әлеуметтік зейнетақы» (non-contributory and not wage-related, like the basic pension). A first draft described pay-as-you-go through current workers' contributions; that does not fit Kazakhstan's budget-paid solidarity pension, so it was dropped. |
 | 105 → 99 | `enpf_ar_2025.kk.p00039.c1` (индекстік басқарудағы активтер) | Stem ruled out active management; trust and external management were on another axis | Stem describes replication and tracking error. Distractors are management styles: active, absolute-return, liability-matched. |
 | 111 → 105 | `halyk_ar_2023.kk.p00069.c3` (CIR) | Stem named the numerator and denominator | Stem asks for the operating-efficiency ratio where lower is better. Distractors: cost of risk (also lower-is-better), net interest margin, interest expense over operating income. |
 | 113 → 107 | `halyk_ar_2023.kk.p00308.c8` (IBNR) | Key paraphrased the stem | Stem describes how the reserve is estimated: in aggregate from development triangles, not claim by claim like RBNS; large in liability lines. «Сақтандыру сыйлықақыларының резерві» → «Ірі залалдарға арналған тұрақтандыру резерві». |
@@ -335,7 +335,7 @@ Fixes for [benchmark/audit/track_a_audit.md](../../audit/track_a_audit.md), made
 | gap analysis | «ГЭП-талдау» | «GAP-талдау» | Already in 2 of 3 items; Cyrillic | 90 |
 | coinsurance | «ортақ сақтандыру» | «бірлескен сақтандыру» | Hand-built reinsurance item; reviewer to confirm | 16 |
 | insurance premium | «сыйлықақы» | «жарна» | Most items and the IBNR/UPR reserve names. «Жарна» stays for pension contributions. The «тоғыспалы субсидиялау» excerpt (new #141) keeps the source's «сақтандыру жарнасын». | 18, 49 |
-| income | «кіріс» | «табыс» | §2 (income: кіріс preferred) | 7 (key and one distractor) |
+| income | «кіріс» | «табыс» | §2 (income: кіріс preferred). Checked: in this item and its ENPF passage, «табыс» means income, never profit: «таза комиссиялық табыс» is net fee income (21 − 1), and «операциялық табыс» is the fund's total operating income (54,1 млрд, of which net fee income is 19,9). Net profit stays «Таза пайда», untouched. No other item swapped «табыс». | 7 (key and one distractor) |
 | residual value | «тарату құны» | «таратылу құны» | §7.4 and Track B | 79 (key) |
 | benchmark portfolio | «эталондық портфель» | «эталон портфель» | Adjective form, like «эталондық үлес» | 58 (key) |
 
@@ -371,8 +371,8 @@ There is a test in `tests/test_checks.py`.
 
 ### For the native reviewer (audit-01, read first)
 
-- New terms to confirm: «Құрама коэффициент» (combined ratio), «Жиілік коэффициенті», «Шекті үлес», «Ірі залалдарға арналған тұрақтандыру резерві» (equalisation reserve), «Кәсіптік зейнетақы», «Абсолюттік кірістілікке бағдарланған активтер», «Міндеттемелерге сәйкестендірілген активтер», «Инфляцияға индекстелген мөлшерлеме».
-- New #97 (ынтымақты зейнетақы): the stem gives the general PAYG principle («жұмыс істеп жүрген буынның аударымдары мен бюджет түсімдері»). The Kazakhstan solidarity pension is paid from the budget. Check that the wording is acceptable for both readings.
+- New terms to confirm: «Құрама коэффициент» (combined ratio), «Жиілік коэффициенті», «Шекті үлес», «Ірі залалдарға арналған тұрақтандыру резерві» (equalisation reserve), «Кәсіптік зейнетақы», «Әлеуметтік зейнетақы», «Абсолюттік кірістілікке бағдарланған активтер», «Міндеттемелерге сәйкестендірілген активтер», «Инфляцияға индекстелген мөлшерлеме».
+- New #97 (ынтымақты зейнетақы): the stem now says the pension is paid from the budget, as in Kazakhstan. Check that «Әлеуметтік зейнетақы» and «Базалық зейнетақы» are both clearly wrong once «бұрынғы жалақысы» is in the stem.
 - New #3: check that «BBB» with no national-scale suffix reads as an international long-term rating, and the Kazakh for outlook («болжам»).
 - New #105 (CIR): check that «операциялық тиімділік» rules out cost of risk for an expert.
 - The term choices in the table above, especially «ортақ сақтандыру» and «тәуекел-тәбет».
