@@ -247,6 +247,20 @@ def test_made_up_abbreviations_in_options():
     assert checks.made_up_abbreviations(["Резерв (ЖІӨ-ге)"], "", "") == []  # not a bracketed abbreviation
 
 
+def test_abbreviation_term_spelled_out_is_present():
+    # final/ re-run false alarms: the mined term is «ККЗ» / «ETF», the item spells it out
+    text = "Банк күтілетін кредиттік зиян сомасын бағалайды. Күтілетін кредиттік зиян"
+    assert checks.abbreviation_spelled_out("ККЗ", text, "")
+    passage = "алғашқы биржалық инвестициялық қорлардың (ETF) пайларымен сауда"
+    assert checks.abbreviation_spelled_out("ETF", "Биржалық инвестициялық қор", passage)
+    assert not checks.abbreviation_spelled_out("ETF", "Хедж-қор", passage)
+    assert not checks.abbreviation_spelled_out("ККЗ", "Кредиттік тәуекел", "")
+    assert not checks.abbreviation_spelled_out("өтімділік", "өтімділік", "")  # not an abbreviation
+    d = good(question_kk="Банк қарыздар бойынша қандай шаманы бағалайды?", correct_option_kk="Күтілетін кредиттік зиян")
+    e, _ = errs(d, term="ККЗ")
+    assert not any("appears in neither" in x for x in e)
+
+
 def test_key_clearly_longest_is_an_error():
     def drs(*texts):
         return [{"text_kk": t, "why_wrong": "x"} for t in texts]

@@ -166,6 +166,28 @@ def term_present(term: str, text: str) -> bool:
     return hits * 2 >= len(words)
 
 
+ABBREVIATION = re.compile(r"^[A-ZА-ЯӘҒҚҢӨҰҮҺІЁ]{2,8}$")
+
+
+def abbreviation_spelled_out(abbr: str, text: str, passage_text: str) -> bool:
+    """The mined term is an abbreviation («ККЗ», «ETF») and the item spells it out instead
+    (style guide §8: no bracketed abbreviation on one option only). Accepted if consecutive
+    words of the text have the abbreviation's initials («Күтілетін кредиттік зиян»), or if the
+    text contains the words the passage puts before «(ABBR)» («биржалық инвестициялық
+    қорлардың (ETF)»)."""
+    abbr = abbr.strip()
+    if not ABBREVIATION.match(abbr):
+        return False
+    words = WORD.findall(text)
+    n = len(abbr)
+    if any("".join(w[0] for w in words[i : i + n]).upper() == abbr for i in range(len(words) - n + 1)):
+        return True
+    for m in re.finditer(rf"((?:\w+\s+){{{n}}})\(\s*{re.escape(abbr)}\s*\)", passage_text):
+        if term_present(m.group(1), text):
+            return True
+    return False
+
+
 def _same(a: str, b: str) -> bool:
     """Two stems match if one is a prefix of the other (the stemmer is simple, so «қабілеті»
     and «қабілетін» can stem one letter apart)."""
@@ -257,7 +279,9 @@ def run_checks(draft: MCQDraft, passage: dict, term_kk: str, style_guide: str) -
     if not GOOD_ENDING.search(draft.question_kk.strip()):
         errors.append("question must end with '?' or a polite imperative such as «… анықтаңыз.» (style guide §3.6)")
 
-    if not term_present(term_kk, " ".join(kazakh_text)):
+    if not term_present(term_kk, " ".join(kazakh_text)) and not abbreviation_spelled_out(
+        term_kk, " ".join(kazakh_text), passage["text"]
+    ):
         errors.append(f"the key term «{term_kk}» appears in neither the question nor the options")
 
     leak = leaked_words(draft)

@@ -10,7 +10,7 @@ Curated on 2026-12-13 by a coding agent (Claude), by hand and with no model call
 - Output: [`items.jsonl`](items.jsonl), one `TrackAItem` per line (schema in `schemas.py`), plus `source_run`, `original_id`, `status` (`as_is` / `revised`; `hand_built` from topup-01 on) and `change_note`. `id` equals `original_id`. `near_duplicates` from postprocess is removed (no item had one).
 - Every kept item was re-run through the free code checks (`tools/checks.run_checks`: leak check, made-up abbreviation check, Latin letters, question ending, term present, lengths; plus the excerpt-leak check for items with an excerpt). No item has a check error. `validation_warnings` holds the new check warnings.
 - On revised items, `critic_warnings` and `critic_scores` are the pilot critics' output on the **pre-edit** text. They were not re-run, since that would mean paid calls.
-- No answer was changed. Gold letters were not re-shuffled, so they are unbalanced for now (A 16, B 13, C 11, D 9); `postprocess.py`'s seeded re-shuffle balances them when these items join the full run's items.
+- No answer was changed. Gold letters were not re-shuffled at this stage; audit-01 (below) re-shuffled all of final/ with one seed, and the option letters named in the per-item tables of this file are the current ones.
 - `mining.exclude_runs` in `config.yaml` lists pilot-03, pilot-04 and pilot-05 (plus pilot-04-extra, smoke-01 and each reviewed batch), so later runs skip these concepts. It reads each run's `concept_queue.jsonl`, so the 20 concepts those runs gave up on are skipped too, and so are the 7 dropped below.
 
 ### Counts
@@ -51,9 +51,9 @@ Largest source share: halyk_ar_2023 9/49 (18%), under the 20% cap.
 | pilot-05 | `A.ardfm_insurance_market_reform_2026.kk.p00004.c1` | interpret_in_context | SOUNDS_TRANSLATED: key «сақтандыру қорғанысын алу үшін» → «сақтандыру қорғанысы үшін»; same meaning. |
 | pilot-05 | `A.ardfm_insurance_market_reform_2026.kk.p00011.c1` | near_synonyms | SOUNDS_TRANSLATED: dropped the unnatural «қаржыда»; «құру кезінде … ұйымды тіркеу барысында нақты мөлшері» → «құрған кезде … мөлшері тіркеу кезінде». |
 | pilot-05 | `A.ardfm_insurance_market_reform_2026.kk.p00017.c2` | interpret_in_context | SOUNDS_TRANSLATED: distractor «ешқандай дисконттаусыз» → «дисконттамай». |
-| pilot-05 | `A.enpf_ar_2025.kk.p00080.c1` | interpret_in_context | TERM_NOT_NEEDED: the fee and salary-deduction distractors were ruled out by everyday words. New distractors are meanings the word parts could carry: an amount credited to the account (state inflation compensation) and the invested money itself; D (total balance) kept. Key unchanged. |
+| pilot-05 | `A.enpf_ar_2025.kk.p00080.c1` | interpret_in_context | TERM_NOT_NEEDED: the fee and salary-deduction distractors were ruled out by everyday words. New distractors are meanings the word parts could carry: an amount credited to the account (state inflation compensation) and the invested money itself; B (total balance) kept. Key unchanged. |
 | pilot-05 | `A.halyk_ar_2023.kk.p00099.c2` | pick_instrument | SOUNDS_TRANSLATED: «жеке тұлғаларды қаржыландыруға … бөлді», «Клиенттер мерзімінде қайтаруға тиіс осы жиынтық қаражат … бабын құрайды» → plainer wording. |
-| pilot-05 | `A.halyk_ar_2023.kk.p00235.c1` | pick_instrument | TERM_WRONG: removed the made-up abbreviations «(ННШ)», «(ТТҚ)», «(ДКТ)»; dropped the real «(ККЗ)» too, so the key is not the only option with an abbreviation. One term for credit: stem «несие портфеліндегі қарыздар» → «кредит портфелі», option A «несиелік» → «кредиттік» (the key's word). |
+| pilot-05 | `A.halyk_ar_2023.kk.p00235.c1` | pick_instrument | TERM_WRONG: removed the made-up abbreviations «(ННШ)», «(ТТҚ)», «(ДКТ)»; dropped the real «(ККЗ)» too, so the key is not the only option with an abbreviation. One term for credit: stem «несие портфеліндегі қарыздар» → «кредит портфелі», option D «несиелік» → «кредиттік» (the key's word). |
 | pilot-05 | `A.halyk_ar_2023.kk.p00370.c1` | pick_instrument | SOUNDS_TRANSLATED (§3.4): «дайындау барысында» → «дайындағанда». |
 | pilot-05 | `A.halyk_ar_2023.kk.p00103.c1` | near_synonyms | ANSWER_LEAK (single-out by synonym): the stem names «сыйақы мөлшерлемелерінің құбылуы» and the key was the only rate-related option. B «Кредиттік тәуекел» → «Кредиттік спред тәуекелі». Key unchanged. |
 | pilot-05 | `A.kase_ar_2025.kk.p00031.c1` | near_synonyms | DISTRACTOR_IMPLAUSIBLE: «Жария орналастыру» and «Бастапқы жария ұсыныс (IPO)» were both ruled out by the everyday word «жария» against «шектеулі топ». C is now «Андеррайтинг» (another placement term); one weak distractor (IPO) remains, a WARNING. |
@@ -65,7 +65,7 @@ Largest source share: halyk_ar_2023 9/49 (18%), under the 20% cap.
 | pilot-05 | `A.kaztransoil_ar_2023.kk.p00508.c1` | interpret_in_context | SOUNDS_TRANSLATED: «қаржылық процедурада» → «бағалауда» (critics' fix). §2 preferred term: «қазіргі құн» (not in §2) → «келтірілген құн» in the key. |
 | pilot-05 | `A.nbk_mpr_2025_11.kk.p00028.c1` | pick_instrument | §2 / §3.5 preferred term: «сатылым көлемі» → «сатудан түскен түсім»; dropped the extra clause «қаражаттың түсу жиілігін есептеді». |
 | pilot-05 | `A.nbk_mpr_2026_08.kk.p00031.c2` | near_synonyms | SOUNDS_TRANSLATED: «жиынтық сұранысқа тигізетін бағытын» → «жиынтық сұранысқа ықпалының бағытын» (critic's fix); dropped the hint «(кеңейтуші немесе тарылтушы)». |
-| pilot-05 | `A.nbk_mpr_2026_08.kk.p00037.c1` | interpret_in_context | §2 one term per item: options mixed «салым» and «депозит» for the same thing; now «депозит» throughout, as in the excerpt. MULTIPLE_CORRECT risk: B (share of USD deposits) was a narrower version of the key; now the exchange-rate weakening pace. Key unchanged. |
+| pilot-05 | `A.nbk_mpr_2026_08.kk.p00037.c1` | interpret_in_context | §2 one term per item: options mixed «салым» and «депозит» for the same thing; now «депозит» throughout, as in the excerpt. MULTIPLE_CORRECT risk: A (share of USD deposits) was a narrower version of the key; now the exchange-rate weakening pace. Key unchanged. |
 | pilot-05 | `A.otbasy_ar_2025.kk.p00047.c1` | pick_instrument | §2 one term per item: «қарыз» and «несие» mixed → «қарыз» throughout; «несиесін толық жапты» → «қарызын толық өтеді» (critic's fix); dropped «қаржыда». |
 
 ### Dropped items
@@ -116,10 +116,10 @@ Every edited item was re-run through `tools/checks.run_checks` (draft rebuilt fr
 |---|---|---|---|
 | `A.enpf_ar_2025.kk.p00044.c1` | pick_instrument | capital_markets | SOUNDS_TRANSLATED / AMBIGUOUS wording: «Зейнетақы қоры кірісі … облигацияларға қаражат салды» read as the fund's own income; now the bonds' coupon is the subject. Key unchanged. |
 | `A.halyk_ar_2023.kk.p00237.c2` | near_synonyms | banking | §2 one term per item: stem mixed «несие шарты» and «қарыздары»; now «қарыз» throughout. |
-| `A.halyk_ar_2023.kk.p00365.c2` | pick_instrument | banking | §2 one term per item: D said «несиелік қоржын» while the stem says «несие портфелі»; now «несие портфелі». |
+| `A.halyk_ar_2023.kk.p00365.c2` | pick_instrument | banking | §2 one term per item: C said «несиелік қоржын» while the stem says «несие портфелі»; now «несие портфелі». |
 | `A.kase_ar_2025.kk.p00027.c1` | near_synonyms | capital_markets | MULTIPLE_CORRECT: «Клирингілік функциялар» was defensible (the clearing centre guarantees settlement), and the key was the longest option. Now asks which participant does this; distractors are other market participants (market maker, custodian, broker). Key concept unchanged. |
 | `A.kase_ar_2025.kk.p00066.c1` | interpret_in_context | capital_markets | ANSWER_LEAK (single-out) / TERM_NOT_NEEDED: «жасыл» means environmental in everyday Kazakh and the key was the only environmental option. Distractors are now other environment-linked bonds (sustainability-linked, bond of an eco company with general use of proceeds, catastrophe bond). Key shortened to the same length as the others, same meaning. |
-| `A.kase_ar_2025.kk.p00125.c1` | pick_instrument | capital_markets | ANSWER_LEAK (code: key over 30% longer): B and C now also name a «… мөлшерлемесі», like the key. |
+| `A.kase_ar_2025.kk.p00125.c1` | pick_instrument | capital_markets | ANSWER_LEAK (code: key over 30% longer): D and A now also name a «… мөлшерлемесі», like the key. |
 | `A.kaztransoil_ar_2023.kk.p00456.c2` | near_synonyms | accounting_ifrs | ANSWER_LEAK (single-out): the stem says the items are not in «пайда немесе залал» and all three distractors were «… пайда», so the key was the only option without «пайда». New distractors are income terms (deferred income, other operating income, total comprehensive income). Key unchanged. |
 | `A.kaztransoil_ar_2023.kk.p00479.c2` | near_synonyms | pensions_social | TERM_WRONG: «таза келтірілген құн» is NPV; the obligation is measured at present value («келтірілген құн»). |
 | `A.kaztransoil_ar_2023.kk.p00491.c1` | pick_instrument | public_finance_tax | SOUNDS_TRANSLATED / LANGUAGE: calque «кіріс ҚҚС-ын» (входящий НДС) → «сатып алулар бойынша төлеген ҚҚС сомасын»; the question now asks for the VAT treatment, so «Өтеуге жататын ҚҚС» (an amount, not a treatment) is not a second reading. Key unchanged. |
@@ -144,11 +144,11 @@ Every edited item was re-run through `tools/checks.run_checks` (draft rebuilt fr
 
 ### For the native reviewer
 
-- `ardfm_insurance_market_reform_2026.kk.p00027.c1` (сақтандырумен қамту): D (premiums to GDP) is what «insurance penetration» means internationally. The excerpt (3,2% nationally, 7,7% in Almaty, for housing) points to the share of insured objects, so the key holds, but check the reading.
+- `ardfm_insurance_market_reform_2026.kk.p00027.c1` (сақтандырумен қамту): C (premiums to GDP) is what «insurance penetration» means internationally. The excerpt (3,2% nationally, 7,7% in Almaty, for housing) points to the share of insured objects, so the key holds, but check the reading.
 - `nbk_mpr_2025_11.kk.p00008.c1` (инфляциялық күтулер): «Инфляциялық болжам» is close; the stem's «пікірі мен бағалауы» of agents points to expectations.
 - `nbk_mpr_2025_11.kk.p00018.c1` (негізгі капиталға инвестициялар): «Жалпы инвестициялар» is broader (adds inventories), not the same; check it reads that way.
 - `kaztransoil_ar_2023.kk.p00456.c2` (өзге жиынтық кіріс), revised: the new distractor «Жиынтық кіріс» (total comprehensive income) includes profit or loss, so it does not fit «not recognised in profit or loss»; check it is not read as a second key.
-- `kaztransoil_ar_2023.kk.p00570.c1` (трансфертті баға белгілеу бойынша бақылау): in management accounting «трансферттік баға» means internal prices (option A); «бақылау» and the excerpt point to tax control.
+- `kaztransoil_ar_2023.kk.p00570.c1` (трансфертті баға белгілеу бойынша бақылау): in management accounting «трансферттік баға» means internal prices (option C); «бақылау» and the excerpt point to tax control.
 - `nbk_mpr_2026_08.kk.p00007.c1` (нысаналы трансферттер): «нысаналы» is close to its everyday meaning (earmarked), and «Бюджеттік кредиттер» is ruled out by «қайтарымсыз». Passes §8 but is easy. It also mirrors `otbasy_ar_2025.kk.p00049.c1` (бюджеттік кредит).
 - `kaztransoil_ar_2023.kk.p00479.c2` (ағымдағы қызметтер құны): the stem's «есепті кезеңдегі» lines up with «ағымдағы» against «бұрынғы»; transparent, easy.
 - `kase_ar_2025.kk.p00027.c1` (орталық контрагент), revised: check «Кастодиан банк» and «Биржалық маркет-мейкер» read naturally.
@@ -206,7 +206,7 @@ Every kept item was re-run through `tools/checks.run_checks` (draft rebuilt from
 | `enpf_ar_2025.kk.p00048.c2` | pick_instrument | pensions_social | MULTIPLE_CORRECT risk: «Эталондық үлес» (benchmark weight) often equals the strategic target weight, so an expert could defend it; now «Нарықтық үлес». TOO_LONG: stem cut to about 30 words, set in a pension portfolio (the source is ENPF). Key unchanged. |
 | `enpf_ar_2025.kk.p00054.c2` | near_synonyms | pensions_social | ANSWER_LEAK (single-out): no distractor was on the key's dimension (return over a whole period), so «басынан аяғына дейінгі толық өсім» pointed to «жинақталған»; «Салыстырмалы кірістілік» was weak, and «Нақты кірістілік» could also be stated for the whole period. Distractors now: annualised average return, current yield, dividend yield. Key unchanged. |
 | `enpf_ar_2025.kk.p00080.c9` | pick_instrument | pensions_social | DISTRACTOR_IMPLAUSIBLE: «Инвестициялық шығын» ran against the stem's «табыстан»; now «Кастодиандық төлем» (another fee on the same assets). «Дивиденд» → «Дивидендтік төлем» so the options are similar in length. SOUNDS_TRANSLATED: stiffer stem «басқарушы ұйымның пайдасына белгілі бір сома ұсталады» reworded. Key unchanged. |
-| `halyk_ar_2023.kk.p00069.c2` | pick_instrument | banking | TOO_LONG: dropped the unused figures (1,5 and 150 млрд теңге). Dropped «пайыздық» from «пайыздық көрсеткіш», which only distractor B («таза пайыздық маржа») repeated. Key unchanged. |
+| `halyk_ar_2023.kk.p00069.c2` | pick_instrument | banking | TOO_LONG: dropped the unused figures (1,5 and 150 млрд теңге). Dropped «пайыздық» from «пайыздық көрсеткіш», which only distractor D («таза пайыздық маржа») repeated. Key unchanged. |
 | `halyk_ar_2023.kk.p00069.c3` | pick_instrument | banking | TERM_NOT_NEEDED / ANSWER_LEAK: the key is a descriptive name and was the only option comparing costs with income (ROA, ROE and non-interest costs to assets), so the stem's words matched it. All four options are now cost or profit ratios to income or assets; the reader must know that salaries, IT and rent are operating (not interest) costs. Stem's «барлық сома» (would include interest) replaced by a list. Key unchanged. |
 | `halyk_ar_2023.kk.p00269.c8` | near_synonyms | insurance | MULTIPLE_CORRECT risk: «Кейінге қалдырылған сақтандыру кірісі» reads as the pre-IFRS 17 unearned profit; now «Қаржылық емес тәуекелге түзету» (the other IFRS 17 component). SOUNDS_TRANSLATED: «полистер тобын жасасу» → «сақтандыру шарттарының тобын жасасқан кезде». Key unchanged. |
 | `halyk_ar_2023.kk.p00308.c8` | pick_instrument | insurance | TERM_WRONG: «Табыс етілмеген сыйлықақылар резерві» reads as 'not submitted'; the Kazakh regulatory name of the unearned premium reserve is «еңбекпен табылмаған сыйлықақылар резерві». Key unchanged. |
@@ -281,12 +281,12 @@ Reviewed on 2026-12-14 by a coding agent (Claude), by hand and with no paid call
 | Item | Subtype | Field | Status | Change and reason |
 |---|---|---|---|---|
 | `otbasy_ar_2025.kk.p00046.c1` (аралық қарыз) | near_synonyms | banking | as_is | Stem is general bridge financing, no programme rules, no «ара-» root; distractors are other loan structures (tranche, subordinated, revolving), none broader than the key. A critic warned that «уақытша» is close in meaning to «аралық» (warning only). |
-| `ardfm_insurance_market_reform_2026.kk.p00041.c4` (тоғыспалы субсидиялау) | interpret_in_context | insurance | revised | D «Тәуекелдің бір бөлігін және оны өтеу жауапкершілігін басқа ұйымға қайта табыстау» (stiff calque «қайта табыстау»; it also described reinsurance, which the hand-built item tests) → «Сақтандыру жағдайы кезінде залалды сақтанушы мен сақтандырушы арасында үлеспен бөлісу» (loss sharing, same length). |
-| `otbasy_ar_2025.kk.p00250.c8` (үш қорғаныс желісі) | pick_instrument | corporate_finance_risk | revised | D «Тәуекел-аппетит стратегиясы» (loan word mixed into the term) → «Тәуекел-тәбет шеңбері», as in batch-02's residual-risk item. «Төрт көз қағидаты» keeps a number among the distractors so «Үш» alone does not single out the key. |
+| `ardfm_insurance_market_reform_2026.kk.p00041.c4` (тоғыспалы субсидиялау) | interpret_in_context | insurance | revised | A «Тәуекелдің бір бөлігін және оны өтеу жауапкершілігін басқа ұйымға қайта табыстау» (stiff calque «қайта табыстау»; it also described reinsurance, which the hand-built item tests) → «Сақтандыру жағдайы кезінде залалды сақтанушы мен сақтандырушы арасында үлеспен бөлісу» (loss sharing, same length). |
+| `otbasy_ar_2025.kk.p00250.c8` (үш қорғаныс желісі) | pick_instrument | corporate_finance_risk | revised | B «Тәуекел-аппетит стратегиясы» (loan word mixed into the term) → «Тәуекел-тәбет шеңбері», as in batch-02's residual-risk item. «Төрт көз қағидаты» keeps a number among the distractors so «Үш» alone does not single out the key. |
 | `otbasy_ar_2025.kk.p00212.c8` (ЖТСМ) | near_synonyms | banking | **dropped** | The writer made the key «Номиналды пайыздық мөлшерлеме» and put ЖТСМ, the concept, among the distractors, where the stem's own words («несиенің толық құнын көрсететін ЖТСМ») rule it out. The item no longer tested ЖТСМ, nominal vs real rate is already in final/, and fixing it would change the key's meaning. It also mixed «несие/қарыз». |
 | `ardfm_insurance_market_reform_2026.kk.p00028.c4` (қайта сақтандыру) | near_synonyms | insurance | **hand_built** | Built by hand (no LLM call, not seen by the critics) from the verbatim sentence «Коммерциялық сақтандыру ұйымдарын мемлекет қайта сақтандырады, бұл ауқымды тәуекелдерге байланысты негізделген.» of an already-mined passage. Reinsurance is not tested anywhere in final/; pilot-03 tried it (`p00014.c1`) and gave up only because critics flagged typos in that passage. Distractors: coinsurance, mutual insurance, double insurance, all two words with «сақтандыру», so no option is singled out by form. Insurance was the thinnest field. |
 
-Kept letters: B, D, C and A for the hand-built item.
+Letters were kept as rendered; audit-01 later re-shuffled them.
 
 **Free checks on all 150.** `tools/checks.run_checks` was re-run on every row of final/ (draft rebuilt from the row; excerpt span found from `context_kk`). Two errors, both false positives in pilot items: the mined term was an abbreviation («ETF», «ККЗ») and the items spell it out («Биржалық инвестициялық қор», «Күтілетін кредиттік зиян»). Warnings: 99 terms not in §2, 6 stems over 35 words, 4 keys more than 30% longer than the distractors (pilot-03 to pilot-05 items, below the error threshold, unchanged). `topup-01` added to `mining.exclude_runs`.
 
@@ -297,33 +297,113 @@ Kept letters: B, D, C and A for the hand-built item.
 - `ardfm_insurance_market_reform_2026.kk.p00041.c4` (тоғыспалы субсидиялау): is «тоғыспалы» the established word (vs «өзара субсидиялау»)? The excerpt explains the cause (flat premium), so check it does not state the key.
 - `otbasy_ar_2025.kk.p00250.c8` (үш қорғаныс желісі): check «Тәуекел-тәбет шеңбері» and «Өкілеттіктер матрицасы» as Kazakh terms; a critic noted the three described roles make the count easy.
 
-## Coverage (final, 150 items; Track A frozen)
+## audit-01 (2026-12-14): fixes from the pre-freeze audit, 150 → 144
 
-Target: every field 10–25% of final/, no source above 20%. Both are met.
+Fixes for [benchmark/audit/track_a_audit.md](../../audit/track_a_audit.md), made by a coding agent (Claude) by hand with no model calls, against the §8 Track A critic block and §2. Input: final/ at ce5f683. A native speaker has not reviewed these changes. On every item changed here, `critic_warnings` and `critic_scores` describe the text before this edit. They were not re-run, because that needs paid calls. Each changed item's `change_note` ends with an `audit-01 (2026-12-14): …` part.
 
-| Field | Pilots | batch-01 | batch-02 | topup-01 | Total | Share |
-|---|---|---|---|---|---|---|
-| accounting_ifrs (accounting & reporting, IFRS) | 11 | 4 | 6 | 0 | 21 | 14.0% |
-| capital_markets | 5 | 9 | 6 | 0 | 20 | 13.3% |
-| banking | 6 | 8 | 4 | 1 | 19 | 12.7% |
-| corporate_finance_risk | 7 | 6 | 5 | 1 | 19 | 12.7% |
-| insurance | 8 | 5 | 3 | 2 | 18 | 12.0% |
-| monetary_macro (monetary policy & macro) | 6 | 5 | 7 | 0 | 18 | 12.0% |
-| public_finance_tax (public finance & tax) | 3 | 6 | 9 | 0 | 18 | 12.0% |
-| pensions_social (pensions & social funds) | 3 | 6 | 8 | 0 | 17 | 11.3% |
-| **All** | **49** | **49** | **48** | **4** | **150** | |
+**MAJOR items fixed (10).** `#` is the line number in the audit (old) and in items.jsonl now (new). No key's meaning changed.
+
+| Old # → new # | Item | Audit finding | Change |
+|---|---|---|---|
+| 107 → 101 | `enpf_ar_2025.kk.p00048.c2` (нысаналы үлес) | «Инвестициялық шектеу» defensible (stem showed only selling down to 20%) | Stem rebalances both ways (sell above 20%, buy back below), which a ceiling never requires. «Инвестициялық шектеу» → «Шекті үлес» (same ceiling reading, same length as the others). |
+| 3 → 3 | `kase_ar_2025.kk.p00044.c1` (ұзақмерзімді кредиттік рейтинг) | Stem paraphrased the key («өтеу мерзімі бір жылдан асатын») | Stem gives a Fitch triple: «BBB» (long-term scale), «F2» (short-term scale), outlook «Тұрақты». Each distractor matches one part. |
+| 6 → 6 | `ardfm_insurance_market_reform_2026.kk.p00032.c1` (тәуекелге бағдарланған қадағалау) | Key the only balanced «both» option; distractors had absolute words | Distractors are three real supervisory models with no absolute words (formula-based compliance, reactive supervision, prior approval of tariffs). Every option mentions «қатер». Key reworded with the same meaning. |
+| 50 → 47 | `ardfm_insurance_market_reform_2026.kk.p00003.c1` (залалдылық) | «Табыстылық», «Өтімділік» implausible | Four insurance ratios: combined ratio, claims frequency, expense ratio. Key «Залалдылық» → «Залалдылық коэффициенті» to match their form. |
+| 58 → 55 | `enpf_ar_2025.kk.p00044.c1` (өзгермелі мөлшерлеме) | Stem defined «өзгермелі» | Defining clause dropped; asks for the type both coupons share. «Тиімді мөлшерлеме» → «Инфляцияға индекстелген мөлшерлеме» (fits one formula only), «Нақты мөлшерлеме» → «Нақты сыйақы мөлшерлемесі». |
+| 103 → 97 | `enpf_ar_2025.kk.p00013.c4` (ынтымақты зейнетақы) | «бюджет қаражаты есебінен» ruled out the funded and voluntary options | Stem states the pay-as-you-go principle. «Ерікті» → «Кәсіптік зейнетақы». |
+| 105 → 99 | `enpf_ar_2025.kk.p00039.c1` (индекстік басқарудағы активтер) | Stem ruled out active management; trust and external management were on another axis | Stem describes replication and tracking error. Distractors are management styles: active, absolute-return, liability-matched. |
+| 111 → 105 | `halyk_ar_2023.kk.p00069.c3` (CIR) | Stem named the numerator and denominator | Stem asks for the operating-efficiency ratio where lower is better. Distractors: cost of risk (also lower-is-better), net interest margin, interest expense over operating income. |
+| 113 → 107 | `halyk_ar_2023.kk.p00308.c8` (IBNR) | Key paraphrased the stem | Stem describes how the reserve is estimated: in aggregate from development triangles, not claim by claim like RBNS; large in liability lines. «Сақтандыру сыйлықақыларының резерві» → «Ірі залалдарға арналған тұрақтандыру резерві». |
+| 149 → 143 | `otbasy_ar_2025.kk.p00250.c8` (үш қорғаныс желісі) | Stem listed three roles; key starts with «Үш» | Stem describes only internal audit's place, so the number has to be known. |
+
+**Dropped (6).** These could not be fixed without changing the key's concept. Top-up slots: banking 3, monetary_macro 2, public_finance_tax 1.
+
+| Old # | Item | Field | Why |
+|---|---|---|---|
+| 17 | `ardfm_insurance_market_reform_2026.kk.p00033.c1` (реттеу ортасы) | banking | The key «Реттеу ортасы» is not a recognisable name for a regulatory sandbox. The source passage uses it, so another term would not be grounded. |
+| 25 | `halyk_ar_2023.kk.p00099.c2` (несие портфелі) | banking | «Несие портфелі» is everyday Kazakh for loans given. No stem makes it depend on the term. |
+| 33 | `kase_ar_2025.kk.p00085.c2` (инфляция деңгейі) | monetary_macro | Inflation as a definition is everyday knowledge. Four other inflation items remain. |
+| 92 | `nbk_mpr_2026_08.kk.p00007.c1` (нысаналы трансферттер) | public_finance_tax | «Нысаналы» is transparent, and the real confusion (guaranteed vs targeted transfer) is a National Fund rule. It also mirrored another item. |
+| 94 | `otbasy_ar_2025.kk.p00023.c1` (бастапқы жарна) | banking | Everyday meaning (TERM_NOT_NEEDED). |
+| 102 | `enpf_ar_2025.kk.p00011.c8` (медиандық жалақы) | monetary_macro | A median is school maths, not a finance term. |
+
+**Term consistency (one form across final/).** These are the choices for the native reviewer. Items in source excerpts (`context_kk`) keep the source's wording.
+
+| Concept | Chosen | Replaced | Basis | Items changed (new #) |
+|---|---|---|---|---|
+| risk appetite | «тәуекел-тәбет» | «тәуекел-аппетит» | Already in 2 of 3 items; avoids the loan word | 46 (key) |
+| gap analysis | «ГЭП-талдау» | «GAP-талдау» | Already in 2 of 3 items; Cyrillic | 90 |
+| coinsurance | «ортақ сақтандыру» | «бірлескен сақтандыру» | Hand-built reinsurance item; reviewer to confirm | 16 |
+| insurance premium | «сыйлықақы» | «жарна» | Most items and the IBNR/UPR reserve names. «Жарна» stays for pension contributions. The «тоғыспалы субсидиялау» excerpt (new #141) keeps the source's «сақтандыру жарнасын». | 18, 49 |
+| income | «кіріс» | «табыс» | §2 (income: кіріс preferred) | 7 (key and one distractor) |
+| residual value | «тарату құны» | «таратылу құны» | §7.4 and Track B | 79 (key) |
+| benchmark portfolio | «эталондық портфель» | «эталон портфель» | Adjective form, like «эталондық үлес» | 58 (key) |
+
+Fixed terms that keep «табыс» are not changed: «корпоративтік табыс салығы» (§2), ENPF's «инвестициялық табыс» and «жоғалған табысты алмастыру коэффициенті».
+
+**Key length.** Rank 1 is the longest option. A key tied with a distractor gets the better rank.
+
+- Items touched here (18): before 4 / 8 / 5 / 1, after 6 / 3 / 4 / 5.
+- All of final/:
+  - before (150): 28 / 45 / 50 / 27, χ² = 11.0, p = 0.012.
+  - after (144): 28 / 39 / 47 / 30, χ² = 6.4, p = 0.09.
+- The audit counted ties against the key, by letter order. By that rule the counts are 25 / 34 / 56 / 35 before and 20 / 41 / 48 / 35 after (p = 0.008).
+- Untouched items were not rewritten for length, so most of the skew toward middle-length keys remains.
+
+**Re-shuffle (seed 20261214).** One seeded re-shuffle of all 144:
+- `rng = random.Random(20261214)`. Shuffle the list `"ABCD" * 36` to get the gold letters, one per row in file order.
+- Then, for each row in file order, `rng.shuffle` its three distractors (taken in old-letter order). They fill the free letters in A–D order.
+- Gold letters are now A 36 / B 36 / C 36 / D 36.
+- Option letters named in `change_note` and in `critic_warnings` (`location`, `explanation`, `suggested_fix`) were remapped to the new letters, and so were the per-item tables in this file.
+- 6 older notes quote an option's text from before a curator revision (for example «D "old" → "new"»). Their letter now names the same slot, which holds the revised text.
+
+**Code check.** The check for a term missing from the question and options gave false alarms when the mined term was an abbreviation and the item spells it out («ETF», «ККЗ»). `tools/checks.abbreviation_spelled_out` now accepts:
+- consecutive words whose initials spell the abbreviation («Күтілетін кредиттік зиян»);
+- the words the passage puts before «(ABBR)» («биржалық инвестициялық қорлардың (ETF)»).
+
+There is a test in `tests/test_checks.py`.
+
+**Free checks on all 144.**
+- `tools/checks.run_checks` was re-run on every row: 0 errors.
+- Warnings, all already there before audit-01: 4 keys more than 30% longer than the average distractor (new #3, 7, 9, 16), 6 stems over 35 words, terms not in §2.
+- No mixed loan words. Latin in options only in the six acronym items already noted in the audit.
+- `uv run pytest`: all tests pass.
+
+### For the native reviewer (audit-01, read first)
+
+- New terms to confirm: «Құрама коэффициент» (combined ratio), «Жиілік коэффициенті», «Шекті үлес», «Ірі залалдарға арналған тұрақтандыру резерві» (equalisation reserve), «Кәсіптік зейнетақы», «Абсолюттік кірістілікке бағдарланған активтер», «Міндеттемелерге сәйкестендірілген активтер», «Инфляцияға индекстелген мөлшерлеме».
+- New #97 (ынтымақты зейнетақы): the stem gives the general PAYG principle («жұмыс істеп жүрген буынның аударымдары мен бюджет түсімдері»). The Kazakhstan solidarity pension is paid from the budget. Check that the wording is acceptable for both readings.
+- New #3: check that «BBB» with no national-scale suffix reads as an international long-term rating, and the Kazakh for outlook («болжам»).
+- New #105 (CIR): check that «операциялық тиімділік» rules out cost of risk for an expert.
+- The term choices in the table above, especially «ортақ сақтандыру» and «тәуекел-тәбет».
+
+## Coverage (final, 144 items after audit-01; 6 slots to top up)
+
+Target: every field 10–25% of final/, no source above 20%. Both are met at 144.
+
+| Field | Pilots | batch-01 | batch-02 | topup-01 | audit-01 | Total | Share |
+|---|---|---|---|---|---|---|---|
+| accounting_ifrs (accounting & reporting, IFRS) | 11 | 4 | 6 | 0 | 0 | 21 | 14.6% |
+| capital_markets | 5 | 9 | 6 | 0 | 0 | 20 | 13.9% |
+| corporate_finance_risk | 7 | 6 | 5 | 1 | 0 | 19 | 13.2% |
+| insurance | 8 | 5 | 3 | 2 | 0 | 18 | 12.5% |
+| public_finance_tax (public finance & tax) | 3 | 6 | 9 | 0 | −1 | 17 | 11.8% |
+| pensions_social (pensions & social funds) | 3 | 6 | 8 | 0 | 0 | 17 | 11.8% |
+| banking | 6 | 8 | 4 | 1 | −3 | 16 | 11.1% |
+| monetary_macro (monetary policy & macro) | 6 | 5 | 7 | 0 | −2 | 16 | 11.1% |
+| **All** | **49** | **49** | **48** | **4** | **−6** | **144** | |
 
 | Source | Items | Share |
 |---|---|---|
-| kaztransoil_ar_2023 | 27 | 18.0% |
-| halyk_ar_2023 | 24 | 16.0% |
-| kase_ar_2025 | 19 | 12.7% |
-| ardfm_insurance_market_reform_2026 | 19 | 12.7% |
-| enpf_ar_2025 | 19 | 12.7% |
-| otbasy_ar_2025 | 15 | 10.0% |
-| nbk_mpr_2025_11 | 14 | 9.3% |
-| nbk_mpr_2026_08 | 10 | 6.7% |
-| kase_results_q2_2026 | 2 | 1.3% |
+| kaztransoil_ar_2023 | 27 | 18.8% |
+| halyk_ar_2023 | 23 | 16.0% |
+| kase_ar_2025 | 18 | 12.5% |
+| ardfm_insurance_market_reform_2026 | 18 | 12.5% |
+| enpf_ar_2025 | 18 | 12.5% |
+| otbasy_ar_2025 | 14 | 9.7% |
+| nbk_mpr_2025_11 | 14 | 9.7% |
+| nbk_mpr_2026_08 | 9 | 6.3% |
+| kase_results_q2_2026 | 2 | 1.4% |
 | ardfm_insurance_guarantee_explainer_2022 | 1 | 0.7% |
 
-Subtypes: near_synonyms 78, pick_instrument 43, interpret_in_context 29. Status: 71 as_is, 78 revised, 1 hand_built. Gold letters over all 150: A 42, B 39, C 36, D 33 (pilot letters were never re-shuffled; see above).
+Subtypes: near_synonyms 75, pick_instrument 41, interpret_in_context 28. Status: 61 as_is, 82 revised, 1 hand_built. Gold letters: A 36, B 36, C 36, D 36 (audit-01 re-shuffle, seed 20261214).
