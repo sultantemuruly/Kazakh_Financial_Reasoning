@@ -7,7 +7,7 @@ Each item carries a `field` (one of the eight Track A fields below), set by hand
 Curated on 2026-12-13 by a coding agent (Claude), by hand and with no model calls, against the Track A critic block in [style guide §8](../../../docs/kazakh_style_guide.md) and the preferred terms in §2. Pilots 01 and 02 are left out: they used old prompts and lenient critics, and the full run redoes their concepts. A native speaker has not reviewed these items yet.
 
 - Input: every accepted item in `runs/pilot-0{3,4,5}/final_candidates.jsonl` (56 items; `runs/` is gitignored).
-- Output: [`items.jsonl`](items.jsonl), one `TrackAItem` per line (schema in `schemas.py`), plus `source_run`, `original_id`, `status` (`as_is` / `revised`) and `change_note`. `id` equals `original_id`. `near_duplicates` from postprocess is removed (no item had one).
+- Output: [`items.jsonl`](items.jsonl), one `TrackAItem` per line (schema in `schemas.py`), plus `source_run`, `original_id`, `status` (`as_is` / `revised`; `hand_built` from topup-01 on) and `change_note`. `id` equals `original_id`. `near_duplicates` from postprocess is removed (no item had one).
 - Every kept item was re-run through the free code checks (`tools/checks.run_checks`: leak check, made-up abbreviation check, Latin letters, question ending, term present, lengths; plus the excerpt-leak check for items with an excerpt). No item has a check error. `validation_warnings` holds the new check warnings.
 - On revised items, `critic_warnings` and `critic_scores` are the pilot critics' output on the **pre-edit** text. They were not re-run, since that would mean paid calls.
 - No answer was changed. Gold letters were not re-shuffled, so they are unbalanced for now (A 16, B 13, C 11, D 9); `postprocess.py`'s seeded re-shuffle balances them when these items join the full run's items.
@@ -268,32 +268,62 @@ A second read of all 146 items found three batch-02 items to fix. No key letter 
 | `kase_ar_2025.kk.p00104.c1` | near_synonyms | Too easy: the key was the only cash-settled option, so «жеткізілімсіз» matched the stem. «Жеткізіліммен фьючерс» → «Есептік валюталық форвард» (cash-settled, over the counter; the stem's «биржада» separates it), «Валюталық форвард» → «Валюталық своп». Was as_is. |
 | `nbk_mpr_2026_08.kk.p00035.c2` | pick_instrument | Key wording: «айналау» → «бейтараптандыру» (sterilisation), same meaning; «бейтараптандыру» dropped from the stem to avoid a shared root. |
 
-## Coverage (after batch-02, 146 items)
+## topup-01 (2026-12-14): 146 → 150, then freeze
 
-Target: every field 10–25% of final/, no source above 20%.
+Reviewed on 2026-12-14 by a coding agent (Claude), by hand and with no paid calls in review, against the §8 Track A critic block, §2 and the traps found in batch-02. A native speaker has not reviewed these items yet. No new sources. Run at commit a751b89 plus the hint change below.
 
-| Field | Pilots | batch-01 | batch-02 | Total | Share |
-|---|---|---|---|---|---|
-| accounting_ifrs (accounting & reporting, IFRS) | 11 | 4 | 6 | 21 | 14.4% |
-| capital_markets | 5 | 9 | 6 | 20 | 13.7% |
-| banking | 6 | 8 | 4 | 18 | 12.3% |
-| corporate_finance_risk | 7 | 6 | 5 | 18 | 12.3% |
-| monetary_macro (monetary policy & macro) | 6 | 5 | 7 | 18 | 12.3% |
-| public_finance_tax (public finance & tax) | 3 | 6 | 9 | 18 | 12.3% |
-| pensions_social (pensions & social funds) | 3 | 6 | 8 | 17 | 11.6% |
-| insurance | 8 | 5 | 3 | 16 | 11.0% |
+**What ran.** The four batch-02 give-ups marked salvageable, in that order: interim loan, cross-subsidy, three lines of defence, ЖТСМ. Each concept got a curator hint (new optional `writer_hint` in the concept queue; the writer sees it as a `user_hint` block, added to [gen_v5](../../../docs/prompts/track_a/gen_v5.md), only when set, so earlier runs are unchanged). Each hint said why the concept failed before and what to avoid; they are in `runs/topup-01/concept_queue.jsonl`. Three lines of defence was re-run as pick_instrument without an excerpt, because every interpret_in_context excerpt had stated the key.
+
+**Spend.** Run counter $0.3901 (cap $1.00, passed as `--max-spend`). OpenRouter key usage rose from $32.1067 to $32.4968 ($0.3901). Credit left: $7.50.
+
+**Counts.** 4 concepts, 4 accepted by the pipeline (at attempts 2, 2, 1, 3). In review: 1 kept as is, 2 revised, 1 dropped; 1 item built by hand to reach 150.
+
+| Item | Subtype | Field | Status | Change and reason |
+|---|---|---|---|---|
+| `otbasy_ar_2025.kk.p00046.c1` (аралық қарыз) | near_synonyms | banking | as_is | Stem is general bridge financing, no programme rules, no «ара-» root; distractors are other loan structures (tranche, subordinated, revolving), none broader than the key. A critic warned that «уақытша» is close in meaning to «аралық» (warning only). |
+| `ardfm_insurance_market_reform_2026.kk.p00041.c4` (тоғыспалы субсидиялау) | interpret_in_context | insurance | revised | D «Тәуекелдің бір бөлігін және оны өтеу жауапкершілігін басқа ұйымға қайта табыстау» (stiff calque «қайта табыстау»; it also described reinsurance, which the hand-built item tests) → «Сақтандыру жағдайы кезінде залалды сақтанушы мен сақтандырушы арасында үлеспен бөлісу» (loss sharing, same length). |
+| `otbasy_ar_2025.kk.p00250.c8` (үш қорғаныс желісі) | pick_instrument | corporate_finance_risk | revised | D «Тәуекел-аппетит стратегиясы» (loan word mixed into the term) → «Тәуекел-тәбет шеңбері», as in batch-02's residual-risk item. «Төрт көз қағидаты» keeps a number among the distractors so «Үш» alone does not single out the key. |
+| `otbasy_ar_2025.kk.p00212.c8` (ЖТСМ) | near_synonyms | banking | **dropped** | The writer made the key «Номиналды пайыздық мөлшерлеме» and put ЖТСМ, the concept, among the distractors, where the stem's own words («несиенің толық құнын көрсететін ЖТСМ») rule it out. The item no longer tested ЖТСМ, nominal vs real rate is already in final/, and fixing it would change the key's meaning. It also mixed «несие/қарыз». |
+| `ardfm_insurance_market_reform_2026.kk.p00028.c4` (қайта сақтандыру) | near_synonyms | insurance | **hand_built** | Built by hand (no LLM call, not seen by the critics) from the verbatim sentence «Коммерциялық сақтандыру ұйымдарын мемлекет қайта сақтандырады, бұл ауқымды тәуекелдерге байланысты негізделген.» of an already-mined passage. Reinsurance is not tested anywhere in final/; pilot-03 tried it (`p00014.c1`) and gave up only because critics flagged typos in that passage. Distractors: coinsurance, mutual insurance, double insurance, all two words with «сақтандыру», so no option is singled out by form. Insurance was the thinnest field. |
+
+Kept letters: B, D, C and A for the hand-built item.
+
+**Free checks on all 150.** `tools/checks.run_checks` was re-run on every row of final/ (draft rebuilt from the row; excerpt span found from `context_kk`). Two errors, both false positives in pilot items: the mined term was an abbreviation («ETF», «ККЗ») and the items spell it out («Биржалық инвестициялық қор», «Күтілетін кредиттік зиян»). Warnings: 99 terms not in §2, 6 stems over 35 words, 4 keys more than 30% longer than the distractors (pilot-03 to pilot-05 items, below the error threshold, unchanged). `topup-01` added to `mining.exclude_runs`.
+
+### For the native reviewer (topup-01, read first)
+
+- `ardfm_insurance_market_reform_2026.kk.p00028.c4` (қайта сақтандыру): hand-built and never seen by a critic. Check that the stem («өзі қабылдаған ... тәуекелдің бір бөлігін ... береді») separates reinsurance from «Ортақ сақтандыру» (coinsurance) clearly, and the wording overall.
+- `otbasy_ar_2025.kk.p00046.c1` (аралық қарыз): the passage's term is Otbasy's interim loan in the housing-savings system; the item asks for general bridge financing. Check that «аралық қарыз» is the natural general term (vs «көпір қарызы»), and whether «уақытша» makes it too easy.
+- `ardfm_insurance_market_reform_2026.kk.p00041.c4` (тоғыспалы субсидиялау): is «тоғыспалы» the established word (vs «өзара субсидиялау»)? The excerpt explains the cause (flat premium), so check it does not state the key.
+- `otbasy_ar_2025.kk.p00250.c8` (үш қорғаныс желісі): check «Тәуекел-тәбет шеңбері» and «Өкілеттіктер матрицасы» as Kazakh terms; a critic noted the three described roles make the count easy.
+
+## Coverage (final, 150 items; Track A frozen)
+
+Target: every field 10–25% of final/, no source above 20%. Both are met.
+
+| Field | Pilots | batch-01 | batch-02 | topup-01 | Total | Share |
+|---|---|---|---|---|---|---|
+| accounting_ifrs (accounting & reporting, IFRS) | 11 | 4 | 6 | 0 | 21 | 14.0% |
+| capital_markets | 5 | 9 | 6 | 0 | 20 | 13.3% |
+| banking | 6 | 8 | 4 | 1 | 19 | 12.7% |
+| corporate_finance_risk | 7 | 6 | 5 | 1 | 19 | 12.7% |
+| insurance | 8 | 5 | 3 | 2 | 18 | 12.0% |
+| monetary_macro (monetary policy & macro) | 6 | 5 | 7 | 0 | 18 | 12.0% |
+| public_finance_tax (public finance & tax) | 3 | 6 | 9 | 0 | 18 | 12.0% |
+| pensions_social (pensions & social funds) | 3 | 6 | 8 | 0 | 17 | 11.3% |
+| **All** | **49** | **49** | **48** | **4** | **150** | |
 
 | Source | Items | Share |
 |---|---|---|
-| kaztransoil_ar_2023 | 27 | 18.5% |
-| halyk_ar_2023 | 24 | 16.4% |
-| kase_ar_2025 | 19 | 13.0% |
-| enpf_ar_2025 | 19 | 13.0% |
-| ardfm_insurance_market_reform_2026 | 17 | 11.6% |
-| nbk_mpr_2025_11 | 14 | 9.6% |
-| otbasy_ar_2025 | 13 | 8.9% |
-| nbk_mpr_2026_08 | 10 | 6.8% |
-| kase_results_q2_2026 | 2 | 1.4% |
+| kaztransoil_ar_2023 | 27 | 18.0% |
+| halyk_ar_2023 | 24 | 16.0% |
+| kase_ar_2025 | 19 | 12.7% |
+| ardfm_insurance_market_reform_2026 | 19 | 12.7% |
+| enpf_ar_2025 | 19 | 12.7% |
+| otbasy_ar_2025 | 15 | 10.0% |
+| nbk_mpr_2025_11 | 14 | 9.3% |
+| nbk_mpr_2026_08 | 10 | 6.7% |
+| kase_results_q2_2026 | 2 | 1.3% |
 | ardfm_insurance_guarantee_explainer_2022 | 1 | 0.7% |
 
-Gold letters in batch-02: A 12, B 13, C 12, D 11 (postprocess re-shuffle, before the two drops). Pilot letters are still unbalanced (see above).
+Subtypes: near_synonyms 78, pick_instrument 43, interpret_in_context 29. Status: 71 as_is, 78 revised, 1 hand_built. Gold letters over all 150: A 42, B 39, C 36, D 33 (pilot letters were never re-shuffled; see above).

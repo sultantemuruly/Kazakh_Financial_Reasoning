@@ -76,6 +76,7 @@ class Concept(Strict):
     subtype: Subtype
     evidence_quote: str
     confusable_terms_kk: list[str] = Field(default_factory=list)  # from mine_v2 on; empty for older queues
+    writer_hint: str = ""  # curator's note on why an earlier run failed (topup-01 on); empty otherwise
 
 
 # ---------------------------------------------------------------- writer

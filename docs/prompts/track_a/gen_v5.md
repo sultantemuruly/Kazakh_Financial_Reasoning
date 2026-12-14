@@ -157,6 +157,17 @@ Terms often confused with this concept (from the concept miner; use them for dis
 where they fit): {confusable_terms}
 ```
 
+## user_hint
+
+```text
+CURATOR NOTE: an earlier run could not write an acceptable question for this concept.
+Why it failed, and what to do instead:
+{writer_hint}
+```
+
+Appended to the first user message only when the concept carries a curator hint (`writer_hint`,
+added for topup-01: concepts that gave up in an earlier run and are tried again).
+
 ## user_revision
 
 ```text

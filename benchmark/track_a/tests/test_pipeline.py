@@ -282,3 +282,16 @@ def test_single_weak_distractor_is_a_warning():
     assert two.verdict == "revise" and {i.severity for i in two.issues} == {"ERROR"}
     item = enforce_severity(CritiqueOutput(verdict="revise", term_dependent=True, issues=[weak("item")], scores=scores))
     assert item.verdict == "revise"
+
+
+def test_writer_message_adds_curator_hint_only_when_set(make_rt):
+    from mock import MockScript
+    from nodes.generate import first_user_message
+    from ta_helpers import concept
+
+    rt = make_rt(MockScript())
+    p = rt.index.get_passage(concept().passage_id)
+    assert "CURATOR NOTE" not in first_user_message(rt, concept(), p)["content"]
+    c = concept().model_copy(update={"writer_hint": "Сұрақта «ара» түбірін қолданба."})
+    msg = first_user_message(rt, c, p)["content"]
+    assert "CURATOR NOTE" in msg and msg.rstrip().endswith("Сұрақта «ара» түбірін қолданба.")

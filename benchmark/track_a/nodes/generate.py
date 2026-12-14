@@ -181,6 +181,8 @@ def first_user_message(rt: Runtime, concept: Concept, passage: dict) -> dict:
         evidence_quote=concept.evidence_quote,
         confusable_terms=", ".join(f"«{t}»" for t in concept.confusable_terms_kk) or "(none given)",  # gen_v2+
     )
+    if concept.writer_hint:  # only for re-run concepts; `user_hint` block of gen_v5
+        text += "\n\n" + fill(rt.prompt("gen")["user_hint"], writer_hint=concept.writer_hint)
     return {"role": "user", "content": text}
 
 
