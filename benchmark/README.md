@@ -11,7 +11,7 @@ This page tells the story of how it was made and why it was made that way. For f
 
 A few rules shaped every later decision:
 
-1. **Kazakh only.** Every item is written in Kazakh. English editions of the sources were used only to check meanings and figures. No English or Russian text was translated into an item, because translated questions test translationese, not Kazakh financial language.
+1. **Kazakh only.** Every item is written directly in Kazakh, so the benchmark tests Kazakh financial language as it is actually used. Parallel editions of the sources, where available, were used only to cross-check meanings and figures.
 2. **No single model decides.** In Track A the writer and the critics come from different model families. In Track B no model writes a number at all.
 3. **Grounded and traceable.** Each Track A item points to the passage it came from. Each Track B answer can be recomputed from the question text.
 4. **Frozen and kept apart from training data.** Every document used for an item is on a blocklist, so any training corpus can exclude it.
@@ -21,15 +21,15 @@ One shared rulebook, the [Kazakh style guide](../docs/kazakh_style_guide.md), co
 
 ## 1. Choosing the sources
 
-We needed real, current Kazakh financial text. Most Kazakh financial publishing is either a translation of Russian or not published in Kazakh at all, so the source research looked for documents that are:
+We needed real, current Kazakh financial text, so the source research looked for documents that are:
 
-- **Actually written and published in Kazakh**, with clean text that extracts well from PDF. Some obvious candidates, such as Kaspi's reports and AIFC documents, have no Kazakh edition and were left out.
-- **Published in English too, where possible.** A parallel English edition lets the pipeline and reviewers check that a Kazakh term means what we think it means.
+- **Published in Kazakh**, with clean text that extracts well from PDF.
+- **Available in a parallel edition, where possible**, so the pipeline and reviewers can cross-check that a term means what we think it means.
 - **Authoritative and current.** Audited annual reports, central bank and regulator publications from 2023 to 2026, which use 2026 tax rules and current terms.
 - **Safe to quote briefly.** Official state texts are not copyrighted in Kazakhstan; corporate reports may be quoted in short passages with attribution. That is why raw files and extracted text are never committed, and items keep only a short evidence quote.
 - **Spread across fields**: banking, capital markets, monetary policy, pensions, insurance, housing finance and corporate reporting.
 
-[sources/sources.yaml](sources/sources.yaml) lists the 19 documents that passed, with a provenance note for each, and [sources/download.py](sources/download.py) fetches them from their exact URLs. [extract/extract.py](extract/extract.py) turns them into passages and tables and links each Kazakh section to its English counterpart ([extract/README.md](extract/README.md)).
+[sources/sources.yaml](sources/sources.yaml) lists the 19 documents that passed, with a provenance note for each, and [sources/download.py](sources/download.py) fetches them from their exact URLs. [extract/extract.py](extract/extract.py) turns them into passages and tables and links each section to its counterpart in the parallel edition ([extract/README.md](extract/README.md)).
 
 Not every source went into the benchmark. Track A drew on a pool of ten: annual reports of Halyk Bank, Otbasy Bank, KazTransOil, ENPF and KASE, KASE's Q2 2026 results, two National Bank monetary policy reports and two ARDFM insurance publications. The Tax Code, KMG, KEGOC, KDIF and Samruk-Kazyna were deliberately kept out, so they stay available as training data. Track B's real-data items use four of the same reports (Halyk, Otbasy, KazTransOil, ENPF). All of them are on [sources/benchmark_blocklist.yaml](sources/benchmark_blocklist.yaml).
 
@@ -48,7 +48,7 @@ Track A asks whether a model knows Kazakh financial terms well enough to use the
 **What the critics test.** Each item has to pass four tests, defined once in style guide §8:
 
 - **Accuracy**: the finance is right and the key is supported by the source.
-- **Natural Kazakh**: established terms, correct grammar, nothing that reads as translated.
+- **Natural Kazakh**: established terms, correct grammar, nothing stiff or unnatural.
 - **One defensible answer**: an expert could not argue for a second option.
 - **Not answerable from everyday Kazakh**: a fluent speaker with no finance knowledge cannot get the key from word roots, literal meanings, option length or elimination. This was the hardest test to pass and the one most rounds of fixes were about.
 
@@ -112,7 +112,7 @@ From this folder:
 ```bash
 uv sync
 uv run python sources/download.py      # fetch the source documents
-uv run python extract/extract.py       # passages, tables, kk-en alignment
+uv run python extract/extract.py       # passages, tables, section alignment
 uv run python track_b/generate.py      # 322 Track B candidates (seed 20261209)
 uv run python track_b/select.py --n 6 --n-easy 5 --n-hard 8 \
     --extra roe_from_income_statement pension_real_value asset_sale_result --write
