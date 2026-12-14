@@ -51,7 +51,7 @@ mining:
   # pilot-01 and pilot-02 used old prompts and lenient critics, so their concepts may be mined again.
   # Add each batch here after its review.
   # Reads each run's concept_queue.jsonl, so it also skips those runs' gave-up concepts.
-  exclude_runs: [pilot-03, pilot-04, pilot-04-extra, pilot-05, smoke-01, batch-01, batch-02, topup-01]
+  exclude_runs: [pilot-03, pilot-04, pilot-04-extra, pilot-05, smoke-01, batch-01, batch-02, topup-01, topup-02]
   # Terms that only make trivia items (pilot-01: «лицензия», document titles, ethics code).
   # Regexes, matched case-insensitively against term_kk.
   reject_term_patterns:

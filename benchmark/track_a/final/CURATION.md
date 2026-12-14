@@ -491,33 +491,84 @@ Not flagged, because general knowledge picks the key even where the item has Kaz
 - #136: confirm that «айналау операциялары» is the form an NBK reader expects.
 - #142: confirm the distinction between interim and preliminary loans matches Otbasy's current terms.
 
-## Coverage (final, 144 items after audit-01 and external-review-01; 6 slots to top up)
+## topup-02 (2026-12-14): 144 → 150
 
-Target: every field 10–25% of final/, no source above 20%. Both are met at 144.
+Fills the six audit-01 drops by field: banking 3, monetary_macro 2, public_finance_tax 1. Reviewed by hand by a coding agent (Claude) against the §8 Track A critic block, §2, and the traps listed in audit-01 and external-review-01. A native speaker has not reviewed these items yet. No new sources. Tax Code, KMG, KEGOC and KDIF passages were not used.
 
-| Field | Pilots | batch-01 | batch-02 | topup-01 | audit-01 | Total | Share |
-|---|---|---|---|---|---|---|---|
-| accounting_ifrs (accounting & reporting, IFRS) | 11 | 4 | 6 | 0 | 0 | 21 | 14.6% |
-| capital_markets | 5 | 9 | 6 | 0 | 0 | 20 | 13.9% |
-| corporate_finance_risk | 7 | 6 | 5 | 1 | 0 | 19 | 13.2% |
-| insurance | 8 | 5 | 3 | 2 | 0 | 18 | 12.5% |
-| public_finance_tax (public finance & tax) | 3 | 6 | 9 | 0 | −1 | 17 | 11.8% |
-| pensions_social (pensions & social funds) | 3 | 6 | 8 | 0 | 0 | 17 | 11.8% |
-| banking | 6 | 8 | 4 | 1 | −3 | 16 | 11.1% |
-| monetary_macro (monetary policy & macro) | 6 | 5 | 7 | 0 | −2 | 16 | 11.1% |
-| **All** | **49** | **49** | **48** | **4** | **−6** | **144** | |
+**Candidates.** 10 concepts from passages already mined in earlier runs (batch-01 and pilot-01 `mined_candidates.jsonl`), none in final/ or near a final/ key, none a dropped concept. Two are batch-01 give-ups that CURATION had marked salvageable (жинақтау нормасы, базалық салықтық шегерім). Each concept got a `writer_hint` naming its own traps, the distractors to use and avoid, and the general trap list; see `runs/topup-02/concept_queue.jsonl`.
+
+**Spend.** Run counter $0.6686 (cap $1.00, `--max-spend 1.00`). No paid calls in review.
+
+**Pipeline result.** 8 accepted, 2 gave up. In review: 6 kept (5 revised, 1 as is), 2 rejected.
+
+### Kept
+
+T/L/U/C = technical, linguistic, uniqueness, construct; ✓ = passes after the edit shown.
+
+| # | Item | Concept | Field | Source | Origin | Status | Edit and reason | T/L/U/C |
+|---|---|---|---|---|---|---|---|---|
+| 145 | `otbasy_ar_2025.kk.p00252.c1` | ICAAP (капитал жеткіліктілігін бағалаудың ішкі процесі) | banking | otbasy_ar_2025 (+ halyk_ar_2023.kk.p00337) | pipeline | revised | Stem rewritten. The pipeline stem paraphrased the key («өзіне қанша меншікті қаражат қажет екенін ... дербес анықтайды»), so a word-matcher could pick it. It now gives what only ICAAP covers: concentration risk and banking-book interest rate risk that the regulatory minimum does not cover, stress scenarios, and the Pillar 2 supervisory review. It has no capital, adequacy, assessment, internal or process word. D «Кредиттік тәуекелді бағалаудың стандартталған тәсілі», which the stem's «барлық елеулі тәуекелдер» ruled out, → «Қаржылық тұрақтылықты қалпына келтіру жоспары». ILAAP and the contingency funding plan (both from the same passage) are kept. | ✓/✓/✓/✓ |
+| 146 | `halyk_ar_2023.kk.p00294.c1` | minimum reserve requirements | banking | halyk_ar_2023 | pipeline | revised | «Ақша-несие саясатында» → «Ақша-кредит саясатында» (form in final/ and the NBK and Halyk sources). Distractors are other bank requirements (open FX position limit, countercyclical buffer, LCR). LCR is wrong because it is a prudential ratio of liquid assets to outflows, not a set share of deposits held at the central bank. The stem's «өтімділік» shares a root with distractor D, which pulls away from the key, not toward it. | ✓/✓/✓/✓ |
+| 147 | `otbasy_ar_2025.kk.p00135.c2` | provisions-to-loans ratio | banking | otbasy_ar_2025 | pipeline | revised | «ықтимал шығындарды жабуға арналған қор» (not a banking term) → «күтілетін кредиттік шығындарға құрылған резервтер»; the year's charge reworded to match. The four ratios give 0,09%, 50%, 0,27% and 0,54% from the stem's figures, so matching 0,27% needs the definitions. «резерв» does not single out the key, because B also names provisions. | ✓/✓/✓/✓ |
+| 148 | `nbk_mpr_2026_08.kk.p00023.c3` | leading indicator | monetary_macro | nbk_mpr_2026_08 | pipeline | revised | B «Базалық индикатор» (not part of the indicator classification) → «Контрциклдік индикатор» (a real class; stock indices, the yield spread and PMI are procyclical). The stem lists textbook leading indicators and says nothing about timing, so the literal meaning of «озыңқы» does not help. | ✓/✓/✓/✓ |
+| 149 | `nbk_mpr_2026_08.kk.p00034.c2` | household saving rate | monetary_macro | nbk_mpr_2026_08 | pipeline | revised | The stem defined the ratio in words, which paraphrased the key and ruled out all three distractors by its own words (three critic warnings). It is now a two-year scenario: saving rate 4,68/40 = 11,7% (the passage's figure), average propensity to consume 88,3%, marginal propensity to save 29%, marginal propensity to consume 71%. All four can be computed from the stem, so only the definitions separate them. C «Ішкі жинақтың ЖІӨ-ге қатынасы», which needed GDP the stem does not give, → «Тұтынуға шекті бейімділік». | ✓/✓/✓/✓ |
+| 150 | `enpf_ar_2025.kk.p00056.c1` | basic tax deduction | public_finance_tax | enpf_ar_2025 | pipeline | as_is | Text unchanged; options C and D swapped to place the key. The stem (a fixed sum in MCI multiples taken off monthly pay) has no word that fits only the key. The investment, social and property deductions are each tied to a specific expense or investment. | ✓/✓/✓/✓ (L: see native-reviewer notes) |
+
+On #145 and #149 the stored `critic_warnings` and `critic_scores` describe the pipeline text before these edits. They were not re-run, because that needs paid calls. requires_local_knowledge is false for all six: a generalist banker, economist or tax practitioner knows each concept, and the MCI in #150 is only the unit of the amount.
+
+### Rejected
+
+| Concept | Item id | Field | Pipeline | Why not kept |
+|---|---|---|---|---|
+| second-round effects (қайталама әсерлер) | `nbk_mpr_2026_08.kk.p00016.c1` | monetary_macro | accepted | Literal elimination: «Тікелей әсер» and «Бастапқы баға шокы» name the first impact, and the stem describes a later chain, so «қайталама» (secondary) can be picked from its plain meaning. The key is also the only plural option. Better distractors (wage-price spiral, cost-push inflation) would be a second defensible answer. |
+| non-oil deficit (мұнай емес тапшылық) | `nbk_mpr_2025_11.kk.p00022.c1` | public_finance_tax | accepted (3rd attempt) | The only clue is that National Fund transfers are oil money, which is Kazakhstan-specific. «оған қатысты экспорттық баждар» is unclear. The public-finance slot went to #150, which needs no local knowledge. |
+| loan modification (модификация) | `halyk_ar_2023.kk.p00300.c2` | banking | gave up | Attempt 1: two implausible distractors. Attempt 2: evidence quote not verbatim. Attempt 3: TERM_NOT_NEEDED. Also borderline accounting_ifrs rather than banking. |
+| money multiplier (M3/M0) | `nbk_mpr_2025_11.kk.p00032.c1` | monetary_macro | gave up | All three attempts failed validation: the mined term «M3/M0» appeared in neither the stem nor the options. |
+
+Also not queued: Stage 3 ratio (near repeat of problem loans, #59), capital adequacy ratio (near Tier 1 and RWA, #66 and #67), liquidity absorption (near sterilisation, #136), LTV «К/К» (the slash-form key can be matched by dividing the stem's two amounts), and SICR (accounting rather than banking).
+
+### Letters, length, checks
+
+- Gold letters: new keys placed A, B, C, D, A, D (distractor order in each item chosen by hand; no existing item re-shuffled). Totals: A 38, B 37, C 37, D 38.
+- Key length rank (1 = longest, ties to the key) for the six new items: 0 / 1 / 2 / 3, so no key is the longest. All 150: 27 / 41 / 51 / 31 (χ² = 9.3, p ≈ 0.03; 144 before: 27 / 40 / 49 / 28, χ² = 9.2, p ≈ 0.03). The middle-length skew comes from older items and is unchanged.
+- `tools/checks.run_checks` on all 150 rows: 0 errors. New warnings: stems over 35 words (#145, #147, #149), terms not in §2.
+- `uv run pytest`: 453 passed. `topup-02` added to `mining.exclude_runs`.
+
+### For the native reviewer (topup-02, read first)
+
+- #145: «Базель II-нің екінші компоненті» for Pillar 2, and «Қаржылық тұрақтылықты қалпына келтіру жоспары» (recovery plan; not attested in our extracts). Check that «банктік портфельдегі пайыздық тәуекел» reads as interest rate risk in the banking book.
+- #146: is «Ең төменгі резервтік талаптар» (Halyk's form) the usual name, or «міндетті резервтік талаптар»? Check «Өтімділікті өтеу коэффициенті» for LCR.
+- #148: «Қатар жүретін индикатор» and «Кешігетін индикатор» as the Kazakh classification terms, and «Контрциклдік индикатор».
+- #149: the propensity terms «Тұтынуға орташа бейімділік», «Жинақтауға шекті бейімділік», «Тұтынуға шекті бейімділік».
+- #150: whether «Инвестициялық», «Әлеуметтік», «Мүліктік салықтық шегерім» are natural as deduction names in Kazakh (they exist in other tax systems; plausible as distractors but not Kazakhstan's own list).
+
+## Coverage (final, 150 items after topup-02)
+
+Target: every field 10–25% of final/, no source above 19%. Both are met.
+
+| Field | Pilots | batch-01 | batch-02 | topup-01 | audit-01 | topup-02 | Total | Share |
+|---|---|---|---|---|---|---|---|---|
+| accounting_ifrs (accounting & reporting, IFRS) | 11 | 4 | 6 | 0 | 0 | 0 | 21 | 14.0% |
+| capital_markets | 5 | 9 | 6 | 0 | 0 | 0 | 20 | 13.3% |
+| banking | 6 | 8 | 4 | 1 | −3 | 3 | 19 | 12.7% |
+| corporate_finance_risk | 7 | 6 | 5 | 1 | 0 | 0 | 19 | 12.7% |
+| insurance | 8 | 5 | 3 | 2 | 0 | 0 | 18 | 12.0% |
+| public_finance_tax (public finance & tax) | 3 | 6 | 9 | 0 | −1 | 1 | 18 | 12.0% |
+| monetary_macro (monetary policy & macro) | 6 | 5 | 7 | 0 | −2 | 2 | 18 | 12.0% |
+| pensions_social (pensions & social funds) | 3 | 6 | 8 | 0 | 0 | 0 | 17 | 11.3% |
+| **All** | **49** | **49** | **48** | **4** | **−6** | **6** | **150** | |
 
 | Source | Items | Share |
 |---|---|---|
-| kaztransoil_ar_2023 | 27 | 18.8% |
-| halyk_ar_2023 | 23 | 16.0% |
-| kase_ar_2025 | 18 | 12.5% |
-| ardfm_insurance_market_reform_2026 | 18 | 12.5% |
-| enpf_ar_2025 | 18 | 12.5% |
-| otbasy_ar_2025 | 14 | 9.7% |
-| nbk_mpr_2025_11 | 14 | 9.7% |
-| nbk_mpr_2026_08 | 9 | 6.3% |
-| kase_results_q2_2026 | 2 | 1.4% |
+| kaztransoil_ar_2023 | 27 | 18.0% |
+| halyk_ar_2023 | 24 | 16.0% |
+| enpf_ar_2025 | 19 | 12.7% |
+| kase_ar_2025 | 18 | 12.0% |
+| ardfm_insurance_market_reform_2026 | 18 | 12.0% |
+| otbasy_ar_2025 | 16 | 10.7% |
+| nbk_mpr_2025_11 | 14 | 9.3% |
+| nbk_mpr_2026_08 | 11 | 7.3% |
+| kase_results_q2_2026 | 2 | 1.3% |
 | ardfm_insurance_guarantee_explainer_2022 | 1 | 0.7% |
 
-Subtypes: near_synonyms 75, pick_instrument 41, interpret_in_context 28. Status: 54 as_is, 89 revised, 1 hand_built (after external-review-01). Gold letters: A 36, B 36, C 36, D 36 (audit-01 re-shuffle, seed 20261214; unchanged by external-review-01). requires_local_knowledge: 8 true, 136 false.
+Subtypes: near_synonyms 78, pick_instrument 44, interpret_in_context 28. Status: 55 as_is, 94 revised, 1 hand_built. Gold letters: A 38, B 37, C 37, D 38 (audit-01 re-shuffle for the first 144; topup-02 keys placed by hand). Key length rank (1 = longest): 27 / 41 / 51 / 31. requires_local_knowledge: 8 true, 142 false.
