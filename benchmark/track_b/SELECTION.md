@@ -486,3 +486,10 @@ Per template (template items only; candidates → kept):
 | B-0320 | real_return (real) | pensions | easy | keep | real-data item (not capped) |
 | B-0321 | real_return (real) | pensions | easy | keep | real-data item (not capped) |
 | B-0322 | real_return (real) | pensions | easy | keep | real-data item (not capped) |
+
+## Metadata fix (2026-12-14, after selection)
+
+All 22 real-data figures (B-0301 to B-0322) were compared with the rendered PDF pages (Otbasy AR 2025
+p.42, Halyk AR 2023 p.6, KazTransOil AR 2023 pp.105, 120, 121, ENPF AR 2025 p.26) and all match.
+`real_data.yaml` records this as `pdf_checked: 2026-12-14`, and `needs_manual_check` is now `false`
+on those items. No question, answer or selection changed.

@@ -2,6 +2,8 @@
 
 > **FROZEN, 2026-12-14, at commit f31ac5c (`f31ac5c5f87a99b5f2611642d0e9da894f9c6ab0`), 145 items.** Do not change items.jsonl after this commit (CLAUDE.md: the benchmark is frozen before any training). Only the native-speaker review below may change it. Each change it makes must be logged here as its own section, with before/after per item.
 >
+> **Metadata fix, 2026-12-14 (after the freeze):** `split` set from `null` to `"test"` on all 145 items, so an evaluator that filters on `split == "test"` finds them. No question, option, key or other field changed.
+>
 > **Native-reviewer priority list** (new numbers; do the blind pack first):
 > 1. **#144 ЖТСМ** and **#145 duration**: hand-built in final-fix-01 and never seen by a critic. Check «Жылдық тиімді пайыздық мөлшерлеме» vs «Тиімді пайыздық мөлшерлеме» (IFRS) as names, and that IFRS EIR is clearly not the disclosed rate. Check «Дюрация», «Орташа өлшенген өтеу мерзімі», «Купондық кезең» and «Реттеушінің талаптарына сәйкес».
 > 2. **#93 ORSA**: «Тәуекелдерді жеке бағалау» (the source's term) vs the full «Тәуекелдер мен төлем қабілеттілігін өзіндік бағалау» (not in our sources).

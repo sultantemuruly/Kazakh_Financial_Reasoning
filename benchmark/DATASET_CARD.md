@@ -6,7 +6,7 @@ their base model.
 
 ## Summary
 
-| | Track A: term-dependent understanding | Track B: multi-step calculation |
+| | Track A: term-dependent understanding | Track B: single- and multi-step calculation |
 |---|---|---|
 | File | `track_a/final/items.jsonl` | `track_b/items.jsonl`, rows with `selection == "keep"` |
 | Items | 145 | 250 (of 322 candidates; the dropped rows stay in the file with a reason) |
@@ -15,7 +15,7 @@ their base model.
 | Frozen at | `f31ac5c` | `4660f10` |
 | Language | Kazakh (Cyrillic) | Kazakh (Cyrillic) |
 
-All items are a test split. There is no training split, by design.
+All items are test data (`split == "test"` in both files). There is no training split, by design.
 
 ## Track A
 
@@ -38,8 +38,11 @@ versioned prompts in `docs/prompts/track_a/`, then curated by hand. Every round 
 
 ## Track B
 
-Word problems with several calculation steps, generated from 45 templates in `track_b/templates_kk.yaml`.
-21 of the 250 use figures from real annual reports (`track_b/real_data.yaml`).
+Calculation word problems, generated from 45 templates in `track_b/templates_kk.yaml`. Some are
+single-formula ratios (ROA, ROE, current ratio and similar); the rest take two or more steps (loan
+schedules, NPV and IRR, VAT chains, tax then ROE, depreciation). 21 of the 250 use figures from real
+annual reports (`track_b/real_data.yaml`). Every one of those figures was checked against the
+rendered PDF page on 2026-12-14 (`pdf_checked`), so their `needs_manual_check` is `false`.
 
 - **Topics:** banking 50, corporate 50, tax 35, pensions 31, loans 30, personal_finance 28,
   depreciation 26.
@@ -51,10 +54,43 @@ Rates follow the 2026 Tax Code (VAT 16%, CIT 20%, 25% for second-tier banks, IIT
 in tenge, and interest rates sit near the current National Bank base rate. Selection rules are in
 `track_b/SELECTION.md`.
 
+## Evaluation
+
+Show the model only the prompt fields. Every other field holds the answer, a hint to it, or
+curation notes.
+
+| | Shown to the model | Hidden (never put in the prompt) |
+|---|---|---|
+| Track A | `question_kk`; `context_kk` when it is not empty (17 items); `options_kk` as lettered options A–D | `answer`, `key_terms_kk`, `source`, `provenance`, `critic_warnings`, `critic_scores`, `validation_warnings`, `review`, `change_note`, `original_id`, `status`, `source_run` |
+| Track B | `question` (it already states the unit and the rounding) | `answer`, `answer_numeric`, `solution_steps`, `params`, `template_id`, `source`, `table`, `warnings`, `selection_reason` |
+
+Filter Track B to `selection == "keep"` (equivalently `split == "test"`): the file also holds the
+72 dropped candidates.
+
+**Scoring, Track A.** Take the single letter A, B, C or D that the model gives as its answer. An
+answer with no letter, or with more than one, is wrong. Report accuracy.
+
+**Scoring, Track B.** Take the model's final number and parse it like this:
+
+1. Remove thousands separators: spaces, no-break spaces (U+00A0, U+202F) and apostrophes.
+2. Read a comma as the decimal separator, as Kazakh writes it (`21,6`). A dot is accepted as well.
+3. Accept a minus sign written as `-` or `−` (U+2212).
+4. Ignore the unit text (`%`, `теңге`, `млн теңге`, `жыл`). Do not rescale: the question fixes the
+   unit, so `21,6%` is 21.6, not 0.216.
+
+The answer is correct if `|parsed − answer_numeric| ≤ tolerance` (boundary included; compare with a
+1e-9 margin for floating point). `tolerance` is half a unit of the last required digit, so either
+neighbour of an exact half is accepted. Report accuracy.
+
+For both tracks, report a 95% confidence interval (Wilson or bootstrap). With 145 and 250 items, a
+single track's interval is about ±8 and ±6 points at 50% accuracy.
+
 ## Quality control
 
 Independent audits and external reviews are summarised in [AUDITS.md](AUDITS.md). All Kazakh text
-follows `docs/kazakh_style_guide.md`. A native-speaker review of Track A was pending at freeze.
+follows `docs/kazakh_style_guide.md`. A native-speaker review of Track A was pending at freeze,
+and two Track A items (#144, #145) were written by hand in the last round and have not had an
+independent review yet (see AUDITS.md).
 
 ## Contamination
 
@@ -70,6 +106,17 @@ must be excluded from any training corpus (document-level split plus an n-gram o
   correct term may exist.
 - Track B covers standard formulas and Kazakhstan's 2026 tax rules. It does not test judgement
   calls or regulation beyond those rules.
+
+## Checksums
+
+SHA-256 of the release files. The items were frozen at the commits in the summary table; the only
+later change is metadata (`split` on Track A, `needs_manual_check` on Track B's real-data items,
+2026-12-14).
+
+```
+c7c858829ea12124def59e774f7102f53ec8454fc84a3d92c720b9087c1bb4fe  track_a/final/items.jsonl
+4b563fa573f4d64affe7c1a214523faaea355b50cb0c23f7bbeee515179bbcb4  track_b/items.jsonl
+```
 
 ## License
 

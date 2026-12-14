@@ -23,7 +23,7 @@ Options: `--total` (default 300), `--seed` (default 20261209), `--out`, `--no-re
 | `checks.py` | The automatic style guide §8 checks: errors drop an item, warnings are written into it. |
 | `numfmt.py` | Half-up rounding with `Decimal` and §3.2 number formatting (space thousands separator, decimal comma). |
 | `generate.py` | Sampling, rendering, checks, balancing, `items.jsonl`, summary. |
-| `real_data.yaml` | 22 items with real figures from the extracted Kazakh tables (`needs_manual_check: true`). Each asks for a ratio the source report does **not** print, so it cannot be answered from a memorised report. |
+| `real_data.yaml` | 22 items with real figures from the extracted Kazakh tables (each figure checked against the PDF page on 2026-12-14, `pdf_checked`). Each asks for a ratio the source report does **not** print, so it cannot be answered from a memorised report. |
 | `items.jsonl` | Output: 300 template items (B-0001 to B-0300) and 22 real-data items (B-0301 to B-0322). |
 
 The documents used in `real_data.yaml` are listed in [`../sources/benchmark_blocklist.yaml`](../sources/benchmark_blocklist.yaml), so the training-corpus builder can exclude them.

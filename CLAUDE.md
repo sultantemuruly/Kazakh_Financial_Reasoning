@@ -8,7 +8,7 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 
 1. **Benchmark** (frozen before any training): Kazakh-only questions in two tracks.
    - **Track A**, term-dependent understanding, grounded in real Kazakh financial sources.
-   - **Track B**, multi-step calculation (ROE, loan payments, NPV, VAT, depreciation, ...). Questions come from templates and **code computes every answer**.
+   - **Track B**, single- and multi-step calculation (ROE, loan payments, NPV, VAT, depreciation, ...). Questions come from templates and **code computes every answer**.
 2. **Fine-tuning**: LoRA adapters compared against the base model: A0 base, A1 terminology, A2 terminology + reasoning, A3 reasoning only.
 3. **Evaluation**: accuracy per track with confidence intervals, plus a general Kazakh knowledge check.
 

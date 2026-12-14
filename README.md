@@ -7,7 +7,7 @@ Does fine-tuning on Kazakh financial terminology improve an LLM's financial reas
 ## Benchmark
 
 - **Track A**: term-dependent questions grounded in real Kazakh financial documents (annual reports, National Bank publications, the Tax Code).
-- **Track B**: multi-step calculations (ROE, loan payments, NPV, VAT, depreciation, ...) generated from templates, with every answer computed in Python.
+- **Track B**: single- and multi-step calculations (ROE, loan payments, NPV, VAT, depreciation, ...) generated from templates, with every answer computed in Python.
 
 All items are written in Kazakh. English versions of sources are used only to check facts and terms. Wording follows [docs/kazakh_style_guide.md](docs/kazakh_style_guide.md), and every item is reviewed by a native speaker before the benchmark is frozen.
 

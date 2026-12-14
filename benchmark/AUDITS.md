@@ -1,7 +1,8 @@
 # Audits and external reviews
 
-Every Track A and Track B item was checked by reviewers other than the pipeline that wrote it before
-the benchmark was frozen on 2026-12-14. The full reports are archived in
+Before the benchmark was frozen on 2026-12-14, every Track B item and all but two Track A items were
+checked by at least one reviewer other than the pipeline or agent that wrote them. The two exceptions
+are listed below. The full reports are archived in
 [docs/archive/audits/](../docs/archive/audits/). Item-level changes are logged in
 [track_a/final/CURATION.md](track_a/final/CURATION.md) and [track_b/SELECTION.md](track_b/SELECTION.md).
 Item numbers in the reports refer to the version each report reviewed, not the frozen numbering.
@@ -16,6 +17,15 @@ Item numbers in the reports refer to the version each report reviewed, not the f
 
 Track B answers are also recomputed from the stem text alone by [track_b/verify.py](track_b/verify.py),
 which shares no code with `solvers.py`: 322/322 candidates and 250/250 selected items match.
+
+**Not independently reviewed at freeze.** Two Track A items were written by hand in final-fix-01,
+after the last blind review, and no critic or reviewer has seen them:
+
+- #144 `A.otbasy_ar_2025.kk.p00042.c1` (annual effective interest rate, ЖТСМ)
+- #145 `A.kase_results_q2_2026.kk.p00007.c1` (duration)
+
+They are first on the native reviewer's priority list in `CURATION.md`. That review is the only
+change the frozen items allow.
 
 A native-speaker review of Track A was still pending at freeze. Its priority list is at the top of
 `CURATION.md`, and only that review may change frozen items.
