@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import io
 import json
+import ssl
 import re
 import sys
 import time
@@ -34,6 +35,21 @@ HERE = Path(__file__).resolve().parent
 SOURCES_YAML = HERE / "sources.yaml"
 RAW_DIR = HERE / "raw"
 MANIFEST = HERE / "manifest.json"
+GENERATED_BY = "benchmark/sources/download.py"
+
+
+def configure(base: Path, generated_by: str) -> None:
+    """Point the downloader at another source folder (sources.yaml, raw/, manifest.json).
+
+    datasets/sources/download.py uses this to reuse this module for the training pool.
+    The benchmark's own defaults are unchanged.
+    """
+    global HERE, SOURCES_YAML, RAW_DIR, MANIFEST, GENERATED_BY
+    HERE = Path(base).resolve()
+    SOURCES_YAML = HERE / "sources.yaml"
+    RAW_DIR = HERE / "raw"
+    MANIFEST = HERE / "manifest.json"
+    GENERATED_BY = generated_by
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -160,6 +176,25 @@ def check_language(path: Path, declared: str) -> dict:
     if error:
         res["lang_check_error"] = error
     return res
+
+
+# TLS -----------------------------------------------------------------------
+
+
+def tls_verify() -> ssl.SSLContext | bool:
+    """Certificate verification for downloads. Verification is never turned off.
+
+    If the optional `truststore` package is installed, use the operating system's
+    certificate verifier (macOS Keychain, Windows store, system CAs on Linux). Some
+    servers (adilet.zan.kz) send an incomplete chain; the OS verifier fills in the
+    missing intermediate the way a browser does, while certifi's bundle cannot.
+    Without truststore, httpx's default (certifi) is used.
+    """
+    try:
+        import truststore
+    except ImportError:
+        return True
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
 
 # Config --------------------------------------------------------------------
@@ -344,7 +379,7 @@ def save_manifest(manifest: dict, sources: list[Source]) -> None:
         for sid, langs in sorted(manifest.get("files", {}).items())
     }
     files = {k: v for k, v in files.items() if v}
-    out = {"generated_by": "benchmark/sources/download.py", "files": files}
+    out = {"generated_by": GENERATED_BY, "files": files}
     tmp = MANIFEST.with_suffix(".json.part")
     tmp.write_text(json.dumps(out, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     tmp.replace(MANIFEST)
@@ -375,6 +410,7 @@ def main(argv: list[str] | None = None) -> int:
     client = httpx.Client(
         headers={"User-Agent": USER_AGENT, "Accept": "*/*"},
         follow_redirects=True,
+        verify=tls_verify(),
         timeout=httpx.Timeout(args.timeout, connect=min(args.timeout, 30.0)),
     )
     try:

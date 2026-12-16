@@ -55,6 +55,30 @@ ALIGNMENT = HERE / "alignment.jsonl"
 DOCUMENTS = OUT / "documents.json"
 REPORT = OUT / "report.md"
 MANUAL_ALIGNMENT = HERE / "manual_alignment.yaml"
+GENERATED_BY = "benchmark/extract/extract.py"
+
+
+def configure(base: Path, sources_dir: Path, generated_by: str) -> None:
+    """Point the extractor at another source folder and output folder.
+
+    datasets/extract/extract.py uses this to reuse this module for the training pool.
+    The benchmark's own defaults are unchanged. Worker processes get the paths through
+    each job (see load_jobs), so this only has to run in the parent process.
+    """
+    global HERE, SOURCES_DIR, SOURCES_YAML, MANIFEST, OUT, PASSAGES, TABLES, ALIGNMENT
+    global DOCUMENTS, REPORT, MANUAL_ALIGNMENT, GENERATED_BY
+    HERE = Path(base).resolve()
+    SOURCES_DIR = Path(sources_dir).resolve()
+    SOURCES_YAML = SOURCES_DIR / "sources.yaml"
+    MANIFEST = SOURCES_DIR / "manifest.json"
+    OUT = HERE / "out"
+    PASSAGES = HERE / "passages.jsonl"
+    TABLES = HERE / "tables.jsonl"
+    ALIGNMENT = HERE / "alignment.jsonl"
+    DOCUMENTS = OUT / "documents.json"
+    REPORT = OUT / "report.md"
+    MANUAL_ALIGNMENT = HERE / "manual_alignment.yaml"
+    GENERATED_BY = generated_by
 
 LANG_ORDER = ("kk", "en")
 
@@ -772,8 +796,12 @@ class _HtmlExtractor(HTMLParser):
 
 
 def parse_html(path: Path, lang: str) -> Parsed:
+    return parse_html_text(path.read_text(encoding="utf-8", errors="replace"), lang)
+
+
+def parse_html_text(html: str, lang: str) -> Parsed:
     p = _HtmlExtractor()
-    p.feed(path.read_text(encoding="utf-8", errors="replace"))
+    p.feed(html)
     p.close()
     p._flush()
     if p.content_depth is None:
@@ -816,6 +844,51 @@ def parse_html(path: Path, lang: str) -> Parsed:
         elements.append(Element("heading" if heading else "para", 1, text))
     add_tables(len(p.blocks))
     return Parsed(elements, 1, fixes, 0, skipped)
+
+
+# adilet.zan.kz API (JSON) ---------------------------------------------------
+
+ADILET_DROP = [
+    re.compile(r'<span class="note">.*?</span>', re.S),               # amendment notes ("Ескерту. ...")
+    re.compile(r'<font color="#FF0000">.*?</font>', re.S | re.I),    # editor's notes (РҚАО-ның ескертпесі)
+]
+ADILET_JUNK_PARA = re.compile(
+    r"^(МАЗМҰНЫ|Ескерту\b.*|РҚАО\b.*|(?:\d+(?:-\d+)*-бап\.\s*)?[\d.)\s–-]*Алып тасталды\b.*|[№\s\d\-–—.,;:()IVXLC]+|\(алғашқы ресми жарияланған.*|Заңдарымен\.?|Заңымен\.?)$",
+    re.S,
+)
+
+
+def _kk_letters(text: str) -> int:
+    return sum(ch in "әғқңөұүһіӘҒҚҢӨҰҮҺІ" for ch in text)
+
+
+def parse_adilet_json(path: Path, lang: str) -> Parsed:
+    """A law from the public adilet.zan.kz API: {"document": {"text_content": "<article>...", ...}}.
+
+    The act's HTML is wrapped in the same container parse_html expects. Amendment notes,
+    editor's notes and leftover note fragments are removed; they are not part of the law's text.
+    Articles (<p><b>N-бап. ...</b></p>) become headings through parse_html's bold-paragraph rule.
+    """
+    doc = json.loads(path.read_text(encoding="utf-8"))["document"]
+    html = doc.get("text_content") or ""
+    if not html.strip():
+        raise ValueError("adilet JSON has no text_content")
+    for pat in ADILET_DROP:
+        html = pat.sub(" ", html)
+    titles = [t for t in (doc.get("title_kz"), doc.get("title_ru")) if t and _kk_letters(t)]
+    title = min(titles, key=len) if titles else ""
+    wrapped = f'<html><body><h1>{title}</h1><div class="inner-html">{html}</div></body></html>'
+    parsed = parse_html_text(wrapped, lang)
+    kept = []
+    for e in parsed.elements:
+        if e.kind == "heading" and e.text.strip() == "МАЗМҰНЫ":  # table-of-contents link
+            continue
+        if e.kind == "para" and ADILET_JUNK_PARA.match(e.text.strip()):
+            parsed.noise_paragraphs += 1
+            continue
+        kept.append(e)
+    parsed.elements = kept
+    return parsed
 
 
 # --------------------------------------------------------------------------- sections and passages
@@ -924,10 +997,13 @@ def extract_file(job: dict) -> dict:
         parsed = parse_docx(path, lang)
     elif ext in (".html", ".htm"):
         parsed = parse_html(path, lang)
+    elif ext == ".json":
+        parsed = parse_adilet_json(path, lang)
     else:
         raise ValueError(f"unsupported file type {ext}")
 
-    out_dir = OUT / sid
+    base = Path(job.get("base_dir", HERE))
+    out_dir = Path(job.get("out_dir", OUT)) / sid
     out_dir.mkdir(parents=True, exist_ok=True)
     tdir = out_dir / f"{lang}.tables"
     if tdir.exists():
@@ -951,7 +1027,7 @@ def extract_file(job: dict) -> dict:
             tdir.mkdir(exist_ok=True)
             csv_path = tdir / f"{e.table_name}.csv"
             _write_csv(csv_path, e.rows)
-            rel = csv_path.relative_to(HERE).as_posix()
+            rel = csv_path.relative_to(base).as_posix()
             md += [f"<!-- table {e.table_name}: {csv_path.relative_to(out_dir).as_posix()} -->", ""]
             tables.append({
                 "table_id": f"{sid}.{lang}.{e.table_name}",
@@ -1056,6 +1132,8 @@ def load_jobs(only: set[str] | None) -> tuple[list[dict], list[tuple[str, str]]]
                 "path": str(path),
                 "rel_path": "sources/" + rec["path"],
                 "sha256": rec["sha256"],
+                "base_dir": str(HERE),
+                "out_dir": str(OUT),
             })
     return jobs, order
 
@@ -1326,7 +1404,7 @@ def step_report() -> str:
     lines = [
         "# Extraction report",
         "",
-        "Generated by `benchmark/extract/extract.py`. Pages are physical PDF pages (1-based); "
+        f"Generated by `{GENERATED_BY}`. Pages are physical PDF pages (1-based); "
         "the docx file has no pages. *Non-Cyrillic* is the share of kk passages where under half the "
         "letters are Cyrillic: a high value suggests a broken font mapping, an English section, or chart noise.",
         "",
