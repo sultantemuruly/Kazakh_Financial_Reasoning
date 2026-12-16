@@ -28,8 +28,22 @@ def test_measure_weights_fragments_by_words():
     assert 0 < m["fragment_share"] < 0.1
 
 
-def test_short_passage_is_dropped():
-    assert q.verdict(q.measure("Банк есеп береді."), 30, 0.5) == "short"
+def test_short_fragment_or_stub_is_dropped():
+    assert q.verdict(q.measure("Банк есеп береді."), 30, 0.5) == "short"  # under 8 words
+    assert q.verdict(q.measure("Тәуекелдерді басқару жүйесін дамыту бағыттары"), 30, 0.5) == "short"
+    assert q.verdict(q.measure("Активтер мен міндеттемелердің географиялық шоғырлануы туралы ақпарат төмендегі кестелерде көрсетілген:"), 30, 0.5) == "short"
+    assert q.verdict(q.measure("сондай-ақ жеңілдікті кредиттеу шеңберінде банк жаңа кредиттік конвейерді іске қосты."), 30, 0.5) == "short"
+
+
+def test_short_complete_article_is_kept():
+    text = "Салықтық міндеттеме – салық төлеушінің осы Кодекске сәйкес мемлекет алдында туындайтын міндеттемесі."
+    assert q.verdict(q.measure(text), 30, 0.5) is None
+
+
+def test_bullets_split_and_page_breaks_rejoined():
+    assert q.units("Мақсаттар: • бірінші бағыт • екінші бағыт") == ["Мақсаттар:", "бірінші бағыт", "екінші бағыт"]
+    assert q.units("Қор бірлескен инвести\n\nциялық қор құрды.") == ["Қор бірлескен инвести циялық қор құрды."]
+    assert q.units("Тәуекелдер\n\nБанк есеп береді.") == ["Тәуекелдер", "Банк есеп береді."]
 
 
 def test_bullet_list_passage_is_dropped():
@@ -46,6 +60,7 @@ def test_run_writes_outputs_and_short_report(tmp_path, monkeypatch):
     rows = [
         {"passage_id": "a.kk.p00001", "source_id": "a", "text": SENTENCES + "\n\n" + SENTENCES},
         {"passage_id": "a.kk.p00002", "source_id": "a", "text": "Банк есеп береді."},
+        {"passage_id": "a.kk.p00003", "source_id": "a", "text": SENTENCES.split(". ")[0] + "."},
     ]
     src = tmp_path / "in.jsonl"
     src.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
@@ -53,6 +68,14 @@ def test_run_writes_outputs_and_short_report(tmp_path, monkeypatch):
                        "REPORT": tmp_path / "r.md"}.items():
         monkeypatch.setattr(q, name, path)
     report = q.run(30, 0.5)
-    assert [json.loads(x)["passage_id"] for x in (tmp_path / "k.jsonl").read_text().splitlines()] == ["a.kk.p00001"]
+    assert [json.loads(x)["passage_id"] for x in (tmp_path / "k.jsonl").read_text().splitlines()] == ["a.kk.p00001", "a.kk.p00003"]
     assert json.loads((tmp_path / "d.jsonl").read_text())["rule"] == "short"
-    assert "1 kept" in report and "1 dropped as short" in report
+    assert "2 kept" in report and "1 dropped as short" in report
+
+
+def test_broken_font_characters_are_fixed():
+    assert q.fix_chars("жəне", "any") == ("және", 1)
+    assert q.fix_chars("ХҚЕС сƐйкес «Банк¬", "bcc_fs_2024") == ("ХҚЕС сәйкес «Банк»", 2)
+    assert q.fix_chars("сƐйкес", "other_doc")[1] == 0  # source-specific fixes stay with their source
+    text, _ = q.fix_chars("Нысандар: ■ жел станциясы; ‣ күн станциясы;", "any")
+    assert q.units(text) == ["Нысандар:", "жел станциясы;", "күн станциясы;"]

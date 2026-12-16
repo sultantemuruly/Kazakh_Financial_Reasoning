@@ -22,6 +22,13 @@ def test_adilet_law_becomes_headings_and_clean_paragraphs():
     assert any(p.startswith("1. Бухгалтерлік құжаттама") for p in paras)
 
 
+def test_repealed_article_stub_is_junk():
+    for stub in ("55-бап. Алып тасталды - ҚР 2003.07.10 № 483 (01.01.2004 бастап қолданысқа енгізіледі) Заңымен.",
+                 "36-1-бап. Алып тасталды", "3. Алып тасталды"):
+        assert dx.bx.ADILET_JUNK_PARA.match(stub), stub
+    assert not dx.bx.ADILET_JUNK_PARA.match("55-бап. Ұлттық Банктің сыртқы экономикалық қызметі")
+
+
 def test_extract_file_writes_to_the_datasets_folder(tmp_path):
     job = {
         "source_id": "law_accounting", "lang": "kk", "topic": "accounting", "license": "official_public",
