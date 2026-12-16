@@ -46,7 +46,7 @@ The search adds new issuers and documents: other KASE issuers, banks, insurers a
 
 1. **Extract terms only from the clean pool.** The term list comes from the Tax Code and the other clean documents. It is never built from benchmark concepts or items, because picking training terms with the test set in view would inflate A1's score.
 2. **Check coverage.** Group the terms by area (tax, banking, insurance, pensions, securities, corporate reporting) and see which areas are thin. The source search then targets those gaps.
-3. **Build examples** from the terms and the passages that use them.
+3. **Build examples** from the terms and the passages that use them: instruction tasks generated from the passages and checked for grounding. [dataset1/DESIGN.md](dataset1/DESIGN.md) records the agreed design.
 4. **Measure and report term overlap afterwards.** Some terms will also appear in the benchmark. That is expected, since it is the effect being measured. The overlap is reported, and the n-gram check makes sure no benchmark sentence or item text leaks in.
 
 ## dataset2: worked reasoning
