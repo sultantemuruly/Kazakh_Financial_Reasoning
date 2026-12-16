@@ -23,6 +23,7 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 | `docs/kazakh_style_guide.md` | Terminology, grammar, precision and QA rules for all Kazakh text |
 | `docs/prompts/` | Generation, critique and revision prompts (published with the dataset) |
 | `docs/archive/` | Finished audit reports and research notes (read-only; summary in `benchmark/AUDITS.md`) |
+| `datasets/` | Training data for the adapters. `PLAN.md` records the agreed approach (dataset1 terminology, dataset2 worked reasoning, separation from the benchmark). |
 | `training/`, `eval/` | Planned: fine-tuning and evaluation code, each its own uv project |
 
 Each top-level folder is an independent uv project (`uv init --bare`, not a workspace). Run commands from that folder.
