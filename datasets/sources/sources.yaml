@@ -383,9 +383,9 @@ sources:
     license: quote_with_citation
     year: 2024
     files:
-      kk: "https://theeurasia.kz/documents/186/0efeaeaea96ff02d49cfef8551579b09.pdf"
+      kk: "https://theeurasia.kz/media/documents/0efeaeaea96ff02d49cfef8551579b09.pdf"
     note: >-
-      84 pages. Audited consolidated financial statements 2024. Listed on the Kazakh page theeurasia.kz/kz/reinsurance/.
+      84 pages. Audited consolidated financial statements 2024. Listed on the Kazakh page theeurasia.kz/kz/reinsurance/ as /documents/186/...; that link redirects to this /media/ URL (same file name).
 
   - id: eurasia_insurance_fs_2025
     publisher: Eurasia Insurance Company
@@ -394,7 +394,7 @@ sources:
     year: 2025
     needs_manual_check: true
     files:
-      kk: "https://theeurasia.kz/documents/187/62a75e14bee814558ac53b65c685706e.pdf"
+      kk: "https://theeurasia.kz/media/documents/62a75e14bee814558ac53b65c685706e.pdf"
     note: >-
       86 pages. Audited consolidated financial statements 2025. The PDF is encrypted, so the browser check could not confirm the text layer.
 

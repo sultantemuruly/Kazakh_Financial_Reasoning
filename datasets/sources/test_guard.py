@@ -58,3 +58,13 @@ def test_downloader_reuses_benchmark_code_with_datasets_paths():
     assert dl.RAW_DIR == download.HERE / "raw"
     assert dl.MANIFEST == download.HERE / "manifest.json"
     assert all(f.ext for s in sources for f in s.files), "every file needs a known extension"
+
+
+def test_downloads_verify_certificates_with_the_os_store():
+    import ssl
+
+    import download
+
+    ctx = download._load_benchmark_downloader().tls_verify()
+    assert isinstance(ctx, ssl.SSLContext)  # truststore is a datasets dependency
+    assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname

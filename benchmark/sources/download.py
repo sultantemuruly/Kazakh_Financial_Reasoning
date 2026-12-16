@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import io
 import json
+import ssl
 import re
 import sys
 import time
@@ -175,6 +176,25 @@ def check_language(path: Path, declared: str) -> dict:
     if error:
         res["lang_check_error"] = error
     return res
+
+
+# TLS -----------------------------------------------------------------------
+
+
+def tls_verify() -> ssl.SSLContext | bool:
+    """Certificate verification for downloads. Verification is never turned off.
+
+    If the optional `truststore` package is installed, use the operating system's
+    certificate verifier (macOS Keychain, Windows store, system CAs on Linux). Some
+    servers (adilet.zan.kz) send an incomplete chain; the OS verifier fills in the
+    missing intermediate the way a browser does, while certifi's bundle cannot.
+    Without truststore, httpx's default (certifi) is used.
+    """
+    try:
+        import truststore
+    except ImportError:
+        return True
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
 
 # Config --------------------------------------------------------------------
@@ -390,6 +410,7 @@ def main(argv: list[str] | None = None) -> int:
     client = httpx.Client(
         headers={"User-Agent": USER_AGENT, "Accept": "*/*"},
         follow_redirects=True,
+        verify=tls_verify(),
         timeout=httpx.Timeout(args.timeout, connect=min(args.timeout, 30.0)),
     )
     try:

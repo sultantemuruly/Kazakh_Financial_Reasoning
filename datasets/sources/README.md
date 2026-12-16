@@ -41,3 +41,7 @@ The guard works on document identity. Text overlap is checked later, after extra
 Add an entry to `sources.yaml` with the same fields as the benchmark list. Open the URL yourself first and record the page count and any caveat in `note`. Run `uv run pytest` before committing; the last test fails if the new entry trips the guard.
 
 Laws come from the public adilet.zan.kz API (`/api/documents/by-ngr/<id>?language=kaz`). It returns JSON with the act's HTML in `document.text_content`. The extraction step needs a small reader for this format before the laws can be used.
+
+## TLS
+
+Certificates are always verified. `truststore` (a dependency here) makes the downloader use the operating system's verifier. adilet.zan.kz fails with certifi's bundle (`CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate`), most likely because the server does not send its full chain. Browsers and the OS verifier fill that gap; plain certifi cannot.
