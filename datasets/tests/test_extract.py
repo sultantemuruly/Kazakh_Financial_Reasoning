@@ -16,7 +16,8 @@ def test_adilet_law_becomes_headings_and_clean_paragraphs():
     assert "1-бап. Осы Заңда пайдаланылатын негізгі ұғымдар" in heads
     assert "7-бап. Бухгалтерлік құжаттама" in heads
     text = " ".join(paras)
-    for junk in ("Ескерту", "РҚАО", "№ 71-VIII", "МАЗМҰНЫ", "Заңдарымен"):
+    assert "МАЗМҰНЫ" not in heads
+    for junk in ("Ескерту", "РҚАО", "№ 71-VIII", "МАЗМҰНЫ", "Заңдарымен", "Алып тасталды"):
         assert junk not in text, junk
     assert any(p.startswith("1. Бухгалтерлік құжаттама") for p in paras)
 

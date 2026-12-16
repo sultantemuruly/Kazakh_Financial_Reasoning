@@ -853,7 +853,7 @@ ADILET_DROP = [
     re.compile(r'<font color="#FF0000">.*?</font>', re.S | re.I),    # editor's notes (РҚАО-ның ескертпесі)
 ]
 ADILET_JUNK_PARA = re.compile(
-    r"^(МАЗМҰНЫ|Ескерту\b.*|РҚАО\b.*|[№\s\d\-–—.,;:()IVXLC]+|\(алғашқы ресми жарияланған.*|Заңдарымен\.?|Заңымен\.?)$",
+    r"^(МАЗМҰНЫ|Ескерту\b.*|РҚАО\b.*|[\d.)\s–-]*Алып тасталды\b.*|[№\s\d\-–—.,;:()IVXLC]+|\(алғашқы ресми жарияланған.*|Заңдарымен\.?|Заңымен\.?)$",
     re.S,
 )
 
@@ -881,6 +881,8 @@ def parse_adilet_json(path: Path, lang: str) -> Parsed:
     parsed = parse_html_text(wrapped, lang)
     kept = []
     for e in parsed.elements:
+        if e.kind == "heading" and e.text.strip() == "МАЗМҰНЫ":  # table-of-contents link
+            continue
         if e.kind == "para" and ADILET_JUNK_PARA.match(e.text.strip()):
             parsed.noise_paragraphs += 1
             continue
