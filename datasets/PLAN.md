@@ -40,7 +40,7 @@ Clean documents already downloaded and extracted (no benchmark item uses them), 
 | `kdif_fs_2023` | Kazakhstan Deposit Insurance Fund financial statements 2023 | ~12k |
 | `kdif_ar_2023` | Kazakhstan Deposit Insurance Fund annual report 2023 | ~11k |
 
-The search adds new issuers and documents: other KASE issuers, banks, insurers and quasi-state companies, regulator explainers (ARDFM, National Bank of Kazakhstan) and laws on adilet.zan.kz. Each new document is added to `benchmark/sources/sources.yaml` with its date and passes the overlap check before use.
+The search adds new issuers and documents: other KASE issuers, banks, insurers and quasi-state companies, regulator explainers (ARDFM, National Bank of Kazakhstan) and laws on adilet.zan.kz. Each new document is listed in [`sources/sources.yaml`](sources/sources.yaml) with its date, passes the blocklist guard before download and the overlap check before use. [`sources/RESEARCH.md`](sources/RESEARCH.md) records how the candidates were checked.
 
 ## dataset1: terminology
 

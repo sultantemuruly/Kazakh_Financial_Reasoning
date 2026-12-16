@@ -1,0 +1,18 @@
+[project]
+name = "datasets-build"
+version = "0.1.0"
+description = "Training data (dataset1, dataset2) for the Kazakh financial reasoning adapters"
+requires-python = ">=3.13"
+dependencies = [
+    "httpx>=0.29.0",
+    "pypdf>=7.3.1",
+    "pyyaml>=6.0.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["sources"]

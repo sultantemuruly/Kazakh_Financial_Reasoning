@@ -34,6 +34,21 @@ HERE = Path(__file__).resolve().parent
 SOURCES_YAML = HERE / "sources.yaml"
 RAW_DIR = HERE / "raw"
 MANIFEST = HERE / "manifest.json"
+GENERATED_BY = "benchmark/sources/download.py"
+
+
+def configure(base: Path, generated_by: str) -> None:
+    """Point the downloader at another source folder (sources.yaml, raw/, manifest.json).
+
+    datasets/sources/download.py uses this to reuse this module for the training pool.
+    The benchmark's own defaults are unchanged.
+    """
+    global HERE, SOURCES_YAML, RAW_DIR, MANIFEST, GENERATED_BY
+    HERE = Path(base).resolve()
+    SOURCES_YAML = HERE / "sources.yaml"
+    RAW_DIR = HERE / "raw"
+    MANIFEST = HERE / "manifest.json"
+    GENERATED_BY = generated_by
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -344,7 +359,7 @@ def save_manifest(manifest: dict, sources: list[Source]) -> None:
         for sid, langs in sorted(manifest.get("files", {}).items())
     }
     files = {k: v for k, v in files.items() if v}
-    out = {"generated_by": "benchmark/sources/download.py", "files": files}
+    out = {"generated_by": GENERATED_BY, "files": files}
     tmp = MANIFEST.with_suffix(".json.part")
     tmp.write_text(json.dumps(out, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     tmp.replace(MANIFEST)

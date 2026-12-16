@@ -1,0 +1,439 @@
+# Training-pool source documents for dataset1 (terminology) and dataset2 (worked reasoning).
+# Researched 2026-12-16; see RESEARCH.md for how each candidate was checked and what was rejected.
+# Kazakh only (kk). Fields and licenses as in benchmark/sources/README.md.
+#
+# Every entry was checked against the benchmark by guard.py (run automatically by download.py
+# and by the tests): no benchmark document, no year of Otbasy, Halyk, KazTransOil or ENPF,
+# no other issue of the KASE annual report, KASE quarterly results or NBK Monetary Policy Report.
+#
+# Already in the clean pool and NOT repeated here (they live in benchmark/sources/sources.yaml):
+# tax_code_2026, kmg_ar_2024, kegoc_fs_2024, kdif_fs_2023, kdif_ar_2023.
+#
+# Laws come from the public adilet.zan.kz API as JSON (the HTML text is in document.text_content);
+# the docx download needs a login. Every URL was opened on 2026-12-16 and returned the expected
+# Kazakh document, unless needs_manual_check is true.
+
+sources:
+  # ------------------------------------------------------------------- laws
+  - id: law_banks_2026
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z2600000258)
+    topic: banking
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z2600000258?language=kaz", ext: json}
+    note: >-
+      Law on Banks and Banking Activity (new law signed 16 Jan 2026). ~75k words. Replaces Z950002444_, which is not used.
+
+  - id: law_insurance_activity
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z000000126_)
+    topic: insurance
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z000000126_?language=kaz", ext: json}
+    note: >-
+      Law on Insurance Activity, current consolidated text. ~62k words.
+
+  - id: law_securities_market
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z030000461_)
+    topic: capital_markets
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z030000461_?language=kaz", ext: json}
+    note: >-
+      Law on the Securities Market, current text. ~52k words.
+
+  - id: law_payments
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z1600000011)
+    topic: banking
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z1600000011?language=kaz", ext: json}
+    note: >-
+      Law on Payments and Payment Systems, current text. ~39k words.
+
+  - id: law_microfinance
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z1200000056)
+    topic: banking
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z1200000056?language=kaz", ext: json}
+    note: >-
+      Law on Microfinance Activity, current text. ~28k words.
+
+  - id: law_nbk
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z950002155_)
+    topic: monetary_policy
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z950002155_?language=kaz", ext: json}
+    note: >-
+      Law on the National Bank, current text. ~17k words.
+
+  - id: law_investment_funds
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z040000576_)
+    topic: capital_markets
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z040000576_?language=kaz", ext: json}
+    note: >-
+      Law on Investment and Venture Funds, current text. ~16k words.
+
+  - id: law_collection
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z1700000062)
+    topic: banking
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z1700000062?language=kaz", ext: json}
+    note: >-
+      Law on Collection Activity, current text. ~16k words.
+
+  - id: law_credit_bureaus
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z040000573_)
+    topic: banking
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z040000573_?language=kaz", ext: json}
+    note: >-
+      Law on Credit Bureaus and Credit Histories, current text. ~14k words.
+
+  - id: law_deposit_insurance
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z060000169_)
+    topic: banking
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z060000169_?language=kaz", ext: json}
+    note: >-
+      Law on Compulsory Deposit Insurance, current text. ~8k words.
+
+  - id: law_accounting
+    publisher: Republic of Kazakhstan (adilet.zan.kz, Z070000234_)
+    topic: accounting
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/Z070000234_?language=kaz", ext: json}
+    note: >-
+      Law on Accounting and Financial Reporting, current text. ~6k words.
+
+  - id: social_code
+    publisher: Republic of Kazakhstan (adilet.zan.kz, K2300000224)
+    topic: pensions
+    license: official_public
+    year: 2026
+    files:
+      kk: {url: "https://adilet.zan.kz/api/documents/by-ngr/K2300000224?language=kaz", ext: json}
+    note: >-
+      Social Code (2023), current text. ~88k words; only the pension chapters matter. The 2013 pension law Z1300000105 has lost force and is not used.
+
+  # -------------------------------------------- issuers, regulators, funds
+  - id: kdif_ar_2025
+    publisher: Kazakhstan Deposit Insurance Fund (KDIF)
+    topic: banking
+    license: quote_with_citation
+    year: 2025
+    files:
+      kk: "https://kdif.kz/files/annual-reports/2025/KDIF_AR_KZ.pdf"
+    note: >-
+      52 pages. Annual report 2025.
+
+  - id: kdif_ar_2024
+    publisher: Kazakhstan Deposit Insurance Fund (KDIF)
+    topic: banking
+    license: quote_with_citation
+    year: 2024
+    files:
+      kk: "https://kdif.kz/files/annual-reports/2024/%D0%93%D0%BE%D0%B4%D0%BE%D0%B2%D0%BE%D0%B9%20%D0%BE%D1%82%D1%87%D0%B5%D1%82%20%D0%A4%D0%BE%D0%BD%D0%B4%D0%B0%20%D0%B7%D0%B0%202024%20%D0%9A%D0%90%D0%97.pdf"
+    note: >-
+      44 pages. Annual report 2024.
+
+  - id: kdif_ar_2022
+    publisher: Kazakhstan Deposit Insurance Fund (KDIF)
+    topic: banking
+    license: quote_with_citation
+    year: 2022
+    files:
+      kk: "https://kdif.kz/files/annual-reports/2022/%D0%93%D0%BE%D0%B4%D0%BE%D0%B2%D0%BE%D0%B9%20%D0%BE%D1%82%D1%87%D0%B5%D1%82%20%D0%9A%D0%A4%D0%93%D0%94%20%D0%B7%D0%B0%202022%20%D0%B3%D0%BE%D0%B4-%D0%BA%D0%B7.pdf"
+    note: >-
+      59 pages. Annual report 2022.
+
+  - id: kdif_ar_2021
+    publisher: Kazakhstan Deposit Insurance Fund (KDIF)
+    topic: banking
+    license: quote_with_citation
+    year: 2021
+    files:
+      kk: "https://kdif.kz/files/annual-reports/2021/%D0%93%D0%BE%D0%B4%D0%BE%D0%B2%D0%BE%D0%B9%20%D0%BE%D1%82%D1%87%D0%B5%D1%82%202021%20%D0%9A%D0%B0%D0%B7.pdf"
+    note: >-
+      52 pages. Annual report 2021. Many images (423); check the share of image-only pages after download.
+
+  - id: kdif_fs_2024
+    publisher: Kazakhstan Deposit Insurance Fund (KDIF)
+    topic: banking
+    license: quote_with_citation
+    year: 2024
+    files:
+      kk: "https://kdif.kz/files/annual-reports/2024/KDIF_FS_FY2024_Kaz.pdf"
+    note: >-
+      52 pages. Audited financial statements 2024. The 2022 and 2025 statements are scanned images and are not listed.
+
+  - id: kegoc_fs_2023
+    publisher: KEGOC (via KASE issuer disclosures)
+    topic: accounting
+    license: quote_with_citation
+    year: 2023
+    files:
+      kk: "https://kase.kz/files/emitters/KEGC/kegcf6_2023_cons_kaz.pdf"
+    note: >-
+      61 pages. Consolidated audited financial statements 2023. The 2021 "_kaz" annual report is English/Russian inside and is not listed.
+
+  - id: kmg_ar_2025
+    publisher: KazMunayGas (via KASE issuer disclosures)
+    topic: accounting
+    license: quote_with_citation
+    year: 2025
+    files:
+      kk: "https://kase.kz/files/emitters/KMGZ/9863-kazmunaygas-ar2025.pdf"
+    note: >-
+      249 pages. Annual report 2025. KASE also lists 5624-kazmunaygas-ar2025.pdf, the same size; one copy is enough.
+
+  - id: kmg_ar_2023
+    publisher: KazMunayGas (via KASE issuer disclosures)
+    topic: accounting
+    license: quote_with_citation
+    year: 2023
+    files:
+      kk: "https://kase.kz/files/emitters/KMGZ/kmgzp_2023_kaz.pdf"
+    note: >-
+      200 pages. Annual report 2023. The 2024 report is already in the pool as kmg_ar_2024 (benchmark sources.yaml).
+
+  - id: baiterek_ar_2025
+    publisher: Baiterek National Managing Holding (via KASE)
+    topic: banking
+    license: quote_with_citation
+    year: 2025
+    files:
+      kk: "https://kase.kz/files/emitters/BTRK/1487-baiterek-kz-web.pdf"
+    note: >-
+      102 pages. Annual report 2025 (development finance, state lending programmes).
+
+  - id: baiterek_ar_2024
+    publisher: Baiterek National Managing Holding (via KASE)
+    topic: banking
+    license: quote_with_citation
+    year: 2024
+    files:
+      kk: "https://kase.kz/files/emitters/BTRK/9820-baiterek-2024-ar-kz.pdf"
+    note: >-
+      101 pages. Annual report 2024.
+
+  - id: baiterek_ar_2023
+    publisher: Baiterek National Managing Holding (via KASE)
+    topic: banking
+    license: quote_with_citation
+    year: 2023
+    files:
+      kk: "https://kase.kz/files/emitters/BTRK/btrkp_2023_kaz.pdf"
+    note: >-
+      97 pages. Annual report 2023.
+
+  - id: bcc_ar_2024
+    publisher: Bank CenterCredit (via KASE issuer disclosures)
+    topic: banking
+    license: quote_with_citation
+    year: 2024
+    files:
+      kk: "https://kase.kz/files/emitters/CCBN/8462-zhyldykesep2024.pdf"
+    note: >-
+      168 pages. Annual report 2024.
+
+  - id: bcc_ar_2023
+    publisher: Bank CenterCredit (via KASE issuer disclosures)
+    topic: banking
+    license: quote_with_citation
+    year: 2023
+    files:
+      kk: "https://kase.kz/files/emitters/CCBN/ccbnp_2023_kaz.pdf"
+    note: >-
+      150 pages. Annual report 2023.
+
+  - id: bcc_ar_2022
+    publisher: Bank CenterCredit (via KASE issuer disclosures)
+    topic: banking
+    license: quote_with_citation
+    year: 2022
+    files:
+      kk: "https://kase.kz/files/emitters/CCBN/ccbnp_2022_kaz.pdf"
+    note: >-
+      139 pages. Annual report 2022.
+
+  - id: bcc_fs_2024
+    publisher: Bank CenterCredit (via KASE issuer disclosures)
+    topic: accounting
+    license: quote_with_citation
+    year: 2024
+    files:
+      kk: "https://kase.kz/files/emitters/CCBN/3646-bcc-cons-fs-2024-kaz.pdf"
+    note: >-
+      110 pages. Consolidated audited financial statements 2024. The 2025 statements are scanned images and are not listed.
+
+  - id: acb_fs_2025
+    publisher: Alatau City Bank, formerly First Heartland Jusan Bank (via KASE)
+    topic: accounting
+    license: quote_with_citation
+    year: 2025
+    files:
+      kk: "https://kase.kz/files/emitters/TSBN/2452-fs-kaz-conso-acb-jsc.pdf"
+    note: >-
+      120 pages. Consolidated audited financial statements 2025.
+
+  - id: jusan_fs_2024
+    publisher: First Heartland Jusan Bank, now Alatau City Bank (via KASE)
+    topic: accounting
+    license: quote_with_citation
+    year: 2024
+    files:
+      kk: "https://kase.kz/files/emitters/TSBN/6577-fs-kaz-conso-fhjb-24.pdf"
+    note: >-
+      113 pages. Consolidated audited financial statements 2024.
+
+  - id: eurasian_bank_ar_2022
+    publisher: Eurasian Bank (via KASE issuer disclosures)
+    topic: banking
+    license: quote_with_citation
+    year: 2022
+    files:
+      kk: "https://kase.kz/files/emitters/EUBN/eubnp_2022_kaz.pdf"
+    note: >-
+      177 pages. Annual report 2022.
+
+  - id: eurasian_bank_ar_2025
+    publisher: Eurasian Bank (via KASE issuer disclosures)
+    topic: banking
+    license: quote_with_citation
+    year: 2025
+    needs_manual_check: true
+    files:
+      kk: "https://kase.kz/files/emitters/EUBN/6176-eurasian-bank-go-2.pdf"
+    note: >-
+      Annual report 2025, 112 MB. The PDF is encrypted, so the browser check could not read its fonts or count pages.
+
+  - id: kazakhtelecom_ar_2022
+    publisher: Kazakhtelecom (via KASE issuer disclosures)
+    topic: accounting
+    license: quote_with_citation
+    year: 2022
+    files:
+      kk: "https://kase.kz/files/emitters/KZTK/kztkp_2022_kaz_2.pdf"
+    note: >-
+      189 pages. Annual report 2022. No Kazakh report for later years on KASE.
+
+  - id: samruk_kazyna_ar_2025
+    publisher: Samruk-Kazyna (via KASE issuer disclosures)
+    topic: accounting
+    license: quote_with_citation
+    year: 2025
+    files:
+      kk: "https://kase.kz/files/emitters/SKKZ/9017-samrukkazyna-ar2025.pdf"
+    note: >-
+      178 pages. Annual report 2025 (sovereign wealth fund).
+
+  - id: khc_ar_2025
+    publisher: Kazakhstan Housing Company (via KASE issuer disclosures)
+    topic: mortgages
+    license: quote_with_citation
+    year: 2025
+    files:
+      kk: "https://kase.kz/files/emitters/KZIK/2659-khc-ar-2025-kz-web.pdf"
+    note: >-
+      76 pages. Annual report 2025. A Baiterek subsidiary, separate from Otbasy Bank; covers mortgage and rental-housing programmes.
+
+  - id: air_astana_ar_2025
+    publisher: Air Astana (via KASE issuer disclosures)
+    topic: accounting
+    license: quote_with_citation
+    year: 2025
+    files:
+      kk: "https://kase.kz/files/emitters/AIRA/5558-air-astana-ar-2025.pdf"
+    note: >-
+      182 pages. Annual report 2025 (non-financial corporate, IFRS figures).
+
+  - id: air_astana_fs_h1_2026
+    publisher: Air Astana (via KASE issuer disclosures)
+    topic: accounting
+    license: quote_with_citation
+    year: 2026
+    files:
+      kk: "https://kase.kz/files/emitters/AIRA/8100-26-hy-aa-fs-kaz-kzt.pdf"
+    note: >-
+      47 pages. Interim consolidated financial statements H1 2026.
+
+  - id: eurasia_insurance_fs_2024
+    publisher: Eurasia Insurance Company
+    topic: insurance
+    license: quote_with_citation
+    year: 2024
+    files:
+      kk: "https://theeurasia.kz/documents/186/0efeaeaea96ff02d49cfef8551579b09.pdf"
+    note: >-
+      84 pages. Audited consolidated financial statements 2024. Listed on the Kazakh page theeurasia.kz/kz/reinsurance/.
+
+  - id: eurasia_insurance_fs_2025
+    publisher: Eurasia Insurance Company
+    topic: insurance
+    license: quote_with_citation
+    year: 2025
+    needs_manual_check: true
+    files:
+      kk: "https://theeurasia.kz/documents/187/62a75e14bee814558ac53b65c685706e.pdf"
+    note: >-
+      86 pages. Audited consolidated financial statements 2025. The PDF is encrypted, so the browser check could not confirm the text layer.
+
+  - id: vtb_kz_fs_2024
+    publisher: VTB Bank (Kazakhstan)
+    topic: accounting
+    license: quote_with_citation
+    year: 2024
+    files:
+      kk: "https://kz.vtb-bank.kz/about/finansovye-dokumenty/finansovaya-otchetnost/FS_VTB_2024_каз.pdf"
+    note: >-
+      76 pages. Audited financial statements 2024.
+
+  - id: nbk_fsr_2025
+    publisher: National Bank of Kazakhstan
+    topic: banking
+    license: quote_with_citation
+    year: 2025
+    files:
+      kk: {url: "https://nationalbank.kz/file/download/136631", ext: pdf}
+    note: >-
+      167 pages. Financial Stability Report 2025 ("ОФС 2025 қаз.pdf"). Same publisher as two benchmark documents (Monetary Policy Reports), but a different series; the n-gram check must pass before use.
+
+  - id: nbk_ar_2025
+    publisher: National Bank of Kazakhstan
+    topic: monetary_policy
+    license: quote_with_citation
+    year: 2025
+    files:
+      kk: {url: "https://nationalbank.kz/file/download/130768", ext: pdf}
+    note: >-
+      51 pages. NBK annual report 2025 ("ГО2025 кз.pdf"). Same caveat as nbk_fsr_2025: its monetary policy section may reuse MPR wording.
+
+  - id: ardfm_ai_finance_2026
+    publisher: ARDFM (Agency for Regulation and Development of the Financial Market)
+    topic: banking
+    license: official_public
+    year: 2026
+    files:
+      kk: "https://www.gov.kz/uploads/2026/12/11/97076e15656971a403e777c2da8c8342ecf7f114fe21c48c1567f68d279e06c0_original.2077820.pdf"
+    note: >-
+      48 pages. Responsible use of AI in the financial sector (published 10 Dec 2026, gov.kz/org/ardfm/documents/details/1111926). Covers banking, insurance, securities and consumer protection.

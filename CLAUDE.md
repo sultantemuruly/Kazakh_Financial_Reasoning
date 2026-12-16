@@ -24,6 +24,7 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 | `docs/prompts/` | Generation, critique and revision prompts (published with the dataset) |
 | `docs/archive/` | Finished audit reports and research notes (read-only; summary in `benchmark/AUDITS.md`) |
 | `datasets/` | Training data for the adapters. `PLAN.md` records the agreed approach (dataset1 terminology, dataset2 worked reasoning, separation from the benchmark). |
+| `datasets/sources/` | Training-pool `sources.yaml`, `guard.py` (blocks benchmark material) and `download.py` (reuses the benchmark downloader). See its README and RESEARCH.md. |
 | `training/`, `eval/` | Planned: fine-tuning and evaluation code, each its own uv project |
 
 Each top-level folder is an independent uv project (`uv init --bare`, not a workspace). Run commands from that folder.
@@ -36,6 +37,15 @@ From `benchmark/`:
 uv sync
 uv run python sources/download.py   # fetch sources into sources/raw/
 uv run python extract/extract.py    # extract + align + write extract/out/report.md
+uv run pytest                       # tests
+```
+
+From `datasets/`:
+
+```bash
+uv sync
+uv run python sources/guard.py      # check sources.yaml against the benchmark (no network)
+uv run python sources/download.py   # guard, then fetch into sources/raw/
 uv run pytest                       # tests
 ```
 
