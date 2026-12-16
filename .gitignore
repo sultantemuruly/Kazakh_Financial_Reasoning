@@ -43,5 +43,6 @@ benchmark/extract/tables.jsonl
 # Track A runs: passage text, LLM call logs, checkpoints (rebuildable; never commit)
 benchmark/track_a/runs/
 # Training pool: extracted text and generated data are rebuilt from datasets/sources/sources.yaml
-datasets/**/out/
+datasets/extract/out/*
+!datasets/extract/out/report.md
 datasets/**/*.jsonl

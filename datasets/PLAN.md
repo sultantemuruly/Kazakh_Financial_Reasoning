@@ -1,6 +1,6 @@
 # Training data plan
 
-This folder will hold the code and documentation for the two training datasets used to build the LoRA adapters. It is separate from [`benchmark/`](../benchmark/), which was frozen on 2026-12-14 and does not change. No adapter has been trained yet; this file records how I plan to build the data.
+This folder holds the code and documentation for the two training datasets used to build the LoRA adapters. It is separate from [`benchmark/`](../benchmark/), which was frozen on 2026-12-14 and does not change. No adapter has been trained yet; this file records how I plan to build the data.
 
 ## Datasets and adapters
 
