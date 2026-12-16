@@ -321,11 +321,10 @@ sources:
     topic: banking
     license: quote_with_citation
     year: 2025
-    needs_manual_check: true
     files:
       kk: "https://kase.kz/files/emitters/EUBN/6176-eurasian-bank-go-2.pdf"
     note: >-
-      Annual report 2025, 112 MB. The PDF is encrypted, so the browser check could not read its fonts or count pages.
+      Annual report 2025, 112 MB. The PDF is encrypted (no password needed to read); the 2026-12-16 download read it as Kazakh (kk_ratio 0.144).
 
   - id: kazakhtelecom_ar_2022
     publisher: Kazakhtelecom (via KASE issuer disclosures)
@@ -392,11 +391,10 @@ sources:
     topic: insurance
     license: quote_with_citation
     year: 2025
-    needs_manual_check: true
     files:
       kk: "https://theeurasia.kz/media/documents/62a75e14bee814558ac53b65c685706e.pdf"
     note: >-
-      86 pages. Audited consolidated financial statements 2025. The PDF is encrypted, so the browser check could not confirm the text layer.
+      86 pages. Audited consolidated financial statements 2025. The PDF is encrypted (no password needed to read); the 2026-12-16 download read it as Kazakh (kk_ratio 0.141).
 
   - id: vtb_kz_fs_2024
     publisher: VTB Bank (Kazakhstan)

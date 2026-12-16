@@ -28,7 +28,7 @@ Page counts per file are in each entry's `note`.
 | Entry | Why |
 |---|---|
 | `nbk_fsr_2025`, `nbk_ar_2025` | Same publisher as two benchmark documents (Monetary Policy Reports). A different series, so the guard allows it, but macro sections may reuse MPR sentences. The n-gram check decides which passages survive. |
-| `eurasian_bank_ar_2025`, `eurasia_insurance_fs_2025` | Encrypted PDFs; text layer not confirmed. `needs_manual_check: true`, so they download only with `--include-unverified`. |
+| `eurasian_bank_ar_2025`, `eurasia_insurance_fs_2025` | Encrypted PDFs. The first download confirmed a Kazakh text layer (kk_ratio 0.14), so the manual-check flag was removed. |
 | `kdif_ar_2021` | 423 images in 52 pages; some pages may be image-only. |
 | `khc_ar_2025` | Mortgage programmes, the same topic area as the excluded Otbasy Bank, from a different company. |
 
@@ -62,3 +62,7 @@ Page counts per file are in each entry's `note`.
 ## Licenses
 
 Laws and ARDFM papers are official texts (`official_public`, Copyright Law Art. 8). Company and NBK reports are `quote_with_citation`: they are used to train and to draw terms and figures from, and no passage is redistributed verbatim. KASE's site footer requires written permission to copy KASE's own materials; the issuer reports it hosts belong to the issuers.
+
+## Download result (2026-12-16)
+
+All 42 files downloaded on a local machine. The language check reads every one as Kazakh (kk_ratio 0.13 to 0.16), with no mismatches.
