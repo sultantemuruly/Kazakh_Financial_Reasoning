@@ -51,6 +51,10 @@ CLEAN = HERE / "passages.clean.jsonl"
 DROPPED = HERE / "dropped.jsonl"
 REPORT = HERE / "report.md"
 
+# Clean documents already extracted by the benchmark (never used by an item, see PLAN.md).
+# They join the pool from benchmark/extract/passages.jsonl and go through the same check.
+BENCHMARK_CLEAN_DOCS = ("tax_code_2026", "kmg_ar_2024", "kegoc_fs_2024", "kdif_fs_2023", "kdif_ar_2023")
+
 ITEM_N = 8
 DOC_N = 13
 DOC_SHARE = 0.10
@@ -170,6 +174,11 @@ def run(item_n: int, doc_n: int, doc_share: float) -> str:
     if not POOL_PASSAGES.exists():
         raise SystemExit(f"{POOL_PASSAGES} is missing. Run extract/extract.py first.")
     pool = read_jsonl(POOL_PASSAGES)
+    pool_ids = {p["source_id"] for p in pool}
+    pool += [
+        p for p in read_jsonl(BENCH_PASSAGES)
+        if p["source_id"] in BENCHMARK_CLEAN_DOCS and p["lang"] == "kk" and p["source_id"] not in pool_ids
+    ]
     items = item_texts()
     docs = benchmark_doc_texts()
     item_idx = build_index(items, item_n)
@@ -199,6 +208,9 @@ def run(item_n: int, doc_n: int, doc_share: float) -> str:
         f"{item_n}-word sequence with a benchmark item or Track B template (*item*), or when at least "
         f"{doc_share:.0%} of its {doc_n}-word sequences occur in a blocklisted benchmark document (*doc*). "
         "Numbers are masked before comparing.",
+        "",
+        f"Pool: `datasets/extract/passages.jsonl` plus the clean documents already extracted by the benchmark "
+        f"({', '.join(BENCHMARK_CLEAN_DOCS)}).",
         "",
         f"Benchmark side: {len(items)} item and template texts ({len(item_idx)} distinct {item_n}-grams), "
         f"{len(docs)} benchmark document passages ({len(doc_idx)} distinct {doc_n}-grams).",

@@ -45,3 +45,10 @@ def test_benchmark_items_load_from_the_repo():
     ids = {t[0] for t in texts}
     assert any(i.startswith("A.") for i in ids) and any(i.startswith("B-") for i in ids)
     assert any(i.startswith("template:") for i in ids)
+
+
+def test_clean_benchmark_docs_are_not_blocklisted():
+    import yaml
+
+    blocked = {d["source_id"] for d in yaml.safe_load(o.BLOCKLIST.read_text(encoding="utf-8"))["documents"]}
+    assert not blocked & set(o.BENCHMARK_CLEAN_DOCS)
