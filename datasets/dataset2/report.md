@@ -95,7 +95,7 @@ Every question and solution (3400 each) against all 438 Track B items and wordin
 | `inflation_required_nominal` | 0.199 | B-0278 | 0.131 | 0 | 0 |
 | `loan_affordable_principal` | 0.190 | B-0044 | 0.140 | 0 | 0 |
 | `units_of_production_dep` | 0.187 | B-0196 | 0.113 | 0 | 0 |
-| `loan_prepay_interest_saved` | 0.184 | B-0060 | 0.090 | 0 | 0 |
+| `loan_prepay_interest_saved` | 0.184 | B-0060 | 0.098 | 0 | 0 |
 | `loan_months_to_repay` | 0.181 | B-0066 | 0.099 | 0 | 0 |
 | `mortgage_down_payment` | 0.177 | B-0045 | 0.144 | 0 | 0 |
 | `wacc` | 0.173 | B-0138 | 0.163 | 0 | 0 |
@@ -117,7 +117,7 @@ Every question and solution (3400 each) against all 438 Track B items and wordin
 | `simplified_regime_tax` | 0.086 | B-0138 | 0.058 | 0 | 0 |
 | `bond_accrued_coupon` | 0.085 | B-0265 | 0.076 | 0 | 0 |
 | `gordon_share_value` | 0.078 | B-0102 | 0.080 | 0 | 0 |
-| `dividend_withholding` | 0.074 | B-0146 | 0.073 | 0 | 0 |
+| `dividend_withholding` | 0.077 | B-0152 | 0.073 | 0 | 0 |
 | `break_even_units` | 0.073 | B-0197 | 0.038 | 0 | 0 |
 | `cash_conversion_cycle` | 0.072 | B-0165 | 0.038 | 0 | 0 |
 | `target_profit_units` | 0.067 | B-0133 | 0.037 | 0 | 0 |

@@ -246,7 +246,7 @@ Language: the wording follows the style guide and passes `style.py` with no erro
 
 ### Final statistics (2026-12-18)
 
-Recorded after the terminology decisions (style guide §2.1 straight-line method, §2.5 earned premiums), from `datasets/` with `uv run`:
+Recorded after the terminology decisions (style guide §2.1 straight-line method, §2.5 earned premiums) and the sanity-check fixes below, from `datasets/` with `uv run`:
 
 | Item | Value |
 |---|---|
@@ -256,10 +256,17 @@ Recorded after the terminology decisions (style guide §2.1 straight-line method
 | By skill | seen 1,680, new 1,720 |
 | By difficulty | easy 840, medium 1,720, hard 840 |
 | By area | taxes 560, personal_finance 520, investment 480, loans 440, company 440, banking_insurance 360, depreciation 240, pensions 240, securities 120 |
-| SHA-256 (first 16 hex) | `dataset2.jsonl` 6f5ade88701d444f, `train.jsonl` 25d3e694a440c3e8, `dev.jsonl` bdef302898bdaeaa |
+| SHA-256 (first 16 hex) | `dataset2.jsonl` 6d79af336199c865, `train.jsonl` d7327663297fbe30, `dev.jsonl` 41b8df535591b58c |
 | `style.py` | 0 errors, 0 warnings |
 | `leak_check.py` | 0 of 3,400 questions and 0 of 3,400 solutions flagged; 0 shared word 8-grams |
 | Highest char 6-gram Jaccard | question 0.299 (`bank_roe_avg_equity` vs B-0007), solution 0.261 (`bank_profit_then_roe`) |
-| `pytest` | 158 passed |
+| `pytest` | 159 passed |
+
+Sanity-check fixes (2026-12-17). A quick check recomputed answers from the question text alone (one pass by hand, one by an independent agent over all 3,400 examples) and found no major issues. Five minor points were fixed:
+
+- `loan_prepay_interest_saved`: the prepayment is now rounded up to whole tenge, and the solution has a step for the smaller last payment, so the answer matches a month-by-month schedule exactly. Before, rounding the prepayment to the nearest tenge could leave up to 1 tenge of difference. Wording 0 also says «бонусын» instead of «сыйақы ретінде алған», because in loan questions «сыйақы» means interest.
+- `cash_conversion_cycle`, wording 0: it now states that inventory and payables days use cost of sales and receivables days use revenue, as wordings 1 and 2 do.
+- `property_tax_avg_value`, wording 0: removed the repeated date phrase.
+- `dividend_withholding`, wordings 1 and 2: they now state that the investor is a resident individual with no exemptions, as wording 0 does.
 
 How to read the leak score: the highest question similarity, 0.299, is below the threshold of 0.30 that was set before the check was run (calibrated in advance on hand rewordings of Track B, which scored 0.34 to 0.51, and on fresh text, 0.08 to 0.17). Being under the threshold is not proof that no leakage exists; it only means no example was close enough to be flagged. Scores near the threshold come from `seen` templates, which share the domain terms of the same Track B question types (ROE, current ratio, refinancing); that overlap is expected and is the reason seen and new results are reported separately.

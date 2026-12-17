@@ -275,3 +275,30 @@ def test_leak_check_passes_on_full_output(rows):
     assert not flagged, flagged
     worst = max(max(t["q_jaccard"], t["s_jaccard"]) for t in result.values())
     assert worst < lc.JACCARD_MAX
+
+
+def test_prepay_answer_matches_month_by_month_schedule(rows):
+    """loan_prepay_interest_saved: the stated term m2 and the saved interest agree with a
+    month-by-month schedule after the (rounded-up) prepayment X."""
+    checked = 0
+    for r in rows:
+        if r["template_id"] != "loan_prepay_interest_saved":
+            continue
+        p = r["params"]
+        i = p["rate"] / 1200
+        a = p["P"] * i / (1 - (1 + i) ** -p["n"])
+        bal = p["P"]
+        for _ in range(p["k"]):
+            bal = bal * (1 + i) - a
+        interest_without = a * (p["n"] - p["k"]) - bal
+        b2, interest_with, months = bal - p["X"], 0.0, 0
+        while b2 > 1e-6:
+            interest = b2 * i
+            pay = min(a, b2 + interest)
+            b2 += interest - pay
+            interest_with += interest
+            months += 1
+        assert months == p["m2"], r["id"]
+        assert abs(interest_without - interest_with - r["answer"]) <= 0.5, r["id"]
+        checked += 1
+    assert checked == 40

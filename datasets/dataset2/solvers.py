@@ -297,9 +297,16 @@ def loan_prepay_interest_saved(p):
     a = annuity(p["P"], p["rate"], p["n"])
     rest = p["n"] - p["k"]
     without = a * rest
-    with_ = p["X"] + a * p["m2"]
-    return without - with_, {"A": a, "rest": rest, "without": without, "am2": a * p["m2"],
-                             "with": with_, "saved": without - with_}
+    # X is rounded up to whole tenge, so the balance left after it is a little below
+    # A x annuity_factor(m2): m2 - 1 full payments, then a smaller last one that clears it.
+    i = p["rate"] / 1200
+    b2 = balance_after(p["P"], p["rate"], p["n"], p["k"]) - p["X"]
+    m2m1 = p["m2"] - 1
+    g = (1 + i) ** m2m1
+    last = (b2 * g - a * (g - 1) / i) * (1 + i)
+    with_ = p["X"] + a * m2m1 + last
+    return without - with_, {"A": a, "rest": rest, "without": without, "m2m1": m2m1,
+                             "last": last, "with": with_, "saved": without - with_}
 
 
 @solver("mortgage_down_payment")
