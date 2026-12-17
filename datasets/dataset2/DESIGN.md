@@ -1,6 +1,6 @@
 # dataset2 design: worked reasoning templates (proposal)
 
-This file proposes how to build dataset2, the worked-reasoning data for adapters A2 and A3 (see [../PLAN.md](../PLAN.md)). It is a proposal for review, written on 2026-12-17. No template has been built yet.
+This file proposes how to build dataset2, the worked-reasoning data for adapters A2 and A3 (see [../PLAN.md](../PLAN.md)). It is a proposal for review, written on 2026-12-17 and revised the same day to cover Track B's question types as well. No template has been built yet.
 
 ## Approach
 
@@ -16,7 +16,32 @@ Rules that apply to every template:
 
 ## Proposed templates
 
-42 templates in 8 areas. "Variant" means the formula family also appears in Track B, so the template asks a different unknown or adds a step. "New" means Track B has no item of that kind.
+85 templates in two groups, and every example carries a `skill` tag so results can be reported separately:
+
+- **seen** (42 templates): the same question types as Track B (ROE, NIM, annuity payment, NPV, IRR, current ratio, VAT, CIT, depreciation, pensions and so on). This follows the usual split, as in GSM8K or MATH: training and test share skills, and only the items differ. Each template is written fresh, with its own scenario, sentence structure, companies and number ranges, and must pass the leak check.
+- **new** (43 templates): question types Track B does not ask. 12 of them reuse a Track B formula but ask for a different unknown or add a step; these also carry `kind: variant` and `track_b_family`, so the analysis can group them either way.
+
+## Group 1: seen skills (Track B question types, written fresh)
+
+Real figures for the banking and company templates come from clean issuers (BCC, Jusan, Eurasian Bank, VTB Kazakhstan, ACB, KHC, KEGOC, KMG, Kazakhtelecom, Air Astana). Difficulty follows the matching Track B type.
+
+| Area | Templates |
+|---|---|
+| Banking (6) | `bank_roe_avg_equity`, `bank_roa`, `bank_capital_adequacy`, `bank_loan_to_deposit`, `bank_nim`, `bank_profit_then_roe` (net profit from income lines, then ROE) |
+| Loans (5) | `annuity_monthly_payment`, `annuity_overpayment` (total interest), `refinance_saving`, `differentiated_payment_month_k`, `nominal_to_effective_rate` |
+| Investment and company ratios (9) | `npv_flows_3y`, `npv_flows_4y`, `npv_flows_5y`, `irr_flows`, `simple_payback`, `current_ratio_co`, `debt_to_equity_co`, `ebitda_margin_co`, `npv_from_revenue_costs` (cash flows derived first) |
+| Taxes (7) | `vat_inside_gross_price`, `cit_from_taxable_income`, `vat_payable_period`, `salary_iit_after_pension`, `vat_supply_chain`, `cit_after_depreciation`, `cit_then_roe` |
+| Depreciation (4) | `sl_annual_dep`, `db_dep_year_k`, `sl_book_value`, `asset_disposal_result` |
+| Pensions (5) | `pension_contributions_sum`, `pension_balance_growth`, `pension_fv_monthly`, `pension_fv_with_balance`, `pension_real_value` |
+| Personal finance (6) | `compound_growth`, `present_value_goal`, `compound_minus_simple`, `real_rate`, `deposit_purchasing_power`, `monthly_saving_for_goal` |
+
+Pensions are covered with the contribution rates of the Social Code, which is in the clean pool. No ENPF report figures or ENPF wording are used, so the scenarios are a worker, an employer or a household planning savings, not the fund's results.
+
+Seen-skill templates are the ones most likely to be flagged by the char 6-gram check, because the same quantities need some of the same nouns. To keep them apart from Track B they use other scenarios (for example a family, a farm or a regional company instead of a bank's annual figures), give inputs as a short list or table where Track B uses a sentence, and change the order of facts. A flagged wording is rewritten, never kept.
+
+## Group 2: new skills
+
+In the Kind column, "variant" means the formula family appears in Track B but the template asks a different unknown or adds a step, and "new" means Track B has no item of that kind. All of them are tagged `skill: new`.
 
 ### Loans (household and SME)
 
@@ -102,14 +127,14 @@ The exact rates and thresholds (IIT threshold and higher rate, simplified-regime
 | `npl_and_coverage` | NPL share of the loan book, then provision coverage of NPLs | medium | new |
 | `insurance_combined_ratio` | Loss ratio, expense ratio and combined ratio of an insurer | medium | new |
 
-Not proposed: ROE, ROA, capital adequacy, NIM, the plain annuity payment, differentiated payment, NPV and IRR of given flows, simple payback, current ratio, D/E, EBITDA margin, VAT from a gross price, basic CIT, straight-line and declining-balance depreciation, and the pension templates. These are Track B's own question types, and asking them again with new wording would test the leak check more than it would teach anything new. Pensions are left out because all five Track B pension templates depend on ENPF-style framing.
+Pensions also get one new template if the Social Code rule is clear: `employer_pension_contribution`, the employer's contribution on a salary, then the total sent to the worker's account.
 
-Difficulty mix: 11 easy, 21 medium, 10 hard, following §6 of the style guide (hard means two or more dependent steps).
+Difficulty mix of group 2: 11 easy, 21 medium, 10 hard (plus the pension one, easy), following §6 of the style guide (hard means two or more dependent steps).
 
 ## Counts
 
 - 3 wordings per template, each describing exactly the same problem (§4 rule 1), with different scenarios and sentence order.
-- About 75 fills per template, so about **3,000 examples**, in the same range as dataset1.
+- About 40 fills per template, so about **3,400 examples** (about 1,700 seen and 1,700 new), in the same range as dataset1.
 - Variables are sampled with constraints between them (§4 rule 3), for example the payment is always above the first month's interest, and break-even volumes are whole numbers.
 - About 5% of the examples are held back as a dev set for watching training loss. The split is by fill, so every template appears in both parts.
 
@@ -154,7 +179,7 @@ Every template must pass all of these before it is used:
    - flag any word 8-gram shared with a Track B item, except 8-grams that occur in two or more Track B templates;
    - flag a char 6-gram Jaccard similarity of 0.30 or more with any Track B item or template.
 
-   The check runs on the question and on the solution text, for several fills of each wording. Any flagged wording is rewritten and checked again. The report lists the highest score per template.
+   The check runs on the question and on the solution text, for several fills of each wording. Any flagged wording is rewritten and checked again. The report lists the highest score per template, with seen and new templates shown separately.
 4. **Language review.** The wording is reviewed by an LLM for grammar, terms and naturalness, using a prompt saved under [`docs/prompts/`](../../docs/prompts/) with a version header. Fixes go back into the template file, and the checks above run again.
 
 ## Files
@@ -162,6 +187,6 @@ Every template must pass all of these before it is used:
 - `datasets/dataset2/templates_kk.yaml`: all Kazakh wording and step phrases in one file, for one-pass review.
 - `datasets/dataset2/solvers.py`: formulas returning the answer and named step values, with cited tax constants.
 - `datasets/dataset2/real_data.yaml`: figures from clean issuers, with document and page.
-- `datasets/dataset2/generate.py`: fixed-seed rendering to `out/dataset2.jsonl` (gitignored), one record per example with `messages`, `answer`, `unit`, `round`, `template_id`, `difficulty` and `source`.
+- `datasets/dataset2/generate.py`: fixed-seed rendering to `out/dataset2.jsonl` (gitignored), one record per example with `messages`, `answer`, `unit`, `round`, `template_id`, `difficulty`, `skill` (seen or new), `kind`, `track_b_family` and `source`.
 - `datasets/dataset2/leakcheck.py` and a committed `report.md` with counts and leak-check scores.
 - `datasets/tests/`: solver, rendering, style and leak-check tests.
