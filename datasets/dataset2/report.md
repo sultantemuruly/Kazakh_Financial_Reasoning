@@ -31,15 +31,17 @@ Every question and solution (3400 each) against all 438 Track B items and wordin
 
 | Template | Max Jaccard (question) | Closest Track B | Max Jaccard (solution) | Shared 8-grams | Flagged |
 |---|---|---|---|---|---|
+| `bank_roe_avg_equity` | 0.299 | B-0007 | 0.239 | 0 | 0 |
 | `current_ratio_co` | 0.294 | B-0113 | 0.218 | 0 | 0 |
+| `bank_profit_then_roe` | 0.293 | B-0033 | 0.261 | 0 | 0 |
 | `refinance_saving` | 0.290 | B-0060 | 0.105 | 0 | 0 |
-| `bank_profit_then_roe` | 0.283 | B-0032 | 0.090 | 0 | 0 |
 | `irr_flows` | 0.281 | B-0103 | 0.117 | 0 | 0 |
 | `cit_after_depreciation` | 0.281 | B-0165 | 0.138 | 0 | 0 |
+| `annuity_monthly_payment` | 0.281 | B-0046 | 0.143 | 0 | 0 |
 | `npv_from_revenue_costs` | 0.280 | B-0127 | 0.227 | 0 | 0 |
+| `bank_capital_adequacy` | 0.278 | B-0019 | 0.251 | 0 | 0 |
 | `annuity_overpayment` | 0.276 | B-0054 | 0.161 | 0 | 0 |
 | `pension_fv_with_balance` | 0.276 | B-0231 | 0.097 | 0 | 0 |
-| `annuity_monthly_payment` | 0.276 | B-0045 | 0.164 | 0 | 0 |
 | `compound_minus_simple` | 0.276 | B-0273 | 0.215 | 0 | 0 |
 | `cit_then_roe` | 0.273 | B-0170 | 0.224 | 0 | 0 |
 | `simple_payback` | 0.270 | B-0107 | 0.148 | 0 | 0 |
@@ -57,17 +59,15 @@ Every question and solution (3400 each) against all 438 Track B items and wordin
 | `sl_annual_dep` | 0.249 | B-0175 | 0.203 | 0 | 0 |
 | `pension_real_value` | 0.247 | B-0237 | 0.102 | 0 | 0 |
 | `pension_contributions_sum` | 0.245 | B-0218 | 0.064 | 0 | 0 |
-| `bank_nim` | 0.245 | B-0028 | 0.236 | 0 | 0 |
 | `present_value_goal` | 0.236 | B-0266 | 0.134 | 0 | 0 |
+| `bank_loan_to_deposit` | 0.232 | B-0023 | 0.212 | 0 | 0 |
 | `vat_payable_period` | 0.232 | B-0144 | 0.165 | 0 | 0 |
 | `monthly_saving_for_goal` | 0.229 | B-0296 | 0.118 | 0 | 0 |
 | `sl_book_value` | 0.229 | B-0196 | 0.211 | 0 | 0 |
-| `bank_roe_avg_equity` | 0.225 | B-0006 | 0.239 | 0 | 0 |
 | `pension_balance_growth` | 0.225 | B-0231 | 0.114 | 0 | 0 |
 | `asset_disposal_result` | 0.221 | B-0197 | 0.204 | 0 | 0 |
 | `npv_flows_5y` | 0.221 | B-0088 | 0.237 | 0 | 0 |
-| `bank_loan_to_deposit` | 0.213 | B-0023 | 0.212 | 0 | 0 |
-| `bank_capital_adequacy` | 0.210 | B-0017 | 0.251 | 0 | 0 |
+| `bank_nim` | 0.218 | B-0028 | 0.236 | 0 | 0 |
 | `nominal_to_effective_rate` | 0.205 | B-0075 | 0.139 | 0 | 0 |
 | `cit_from_taxable_income` | 0.203 | B-0138 | 0.132 | 0 | 0 |
 | `ebitda_margin_co` | 0.194 | B-0123 | 0.173 | 0 | 0 |
