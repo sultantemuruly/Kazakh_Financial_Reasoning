@@ -28,7 +28,7 @@ Later steps that use passages (term list, dataset1) read `quality/passages.jsonl
 
 ## dataset2
 
-[dataset2/](dataset2/) does not read the passage pool. It renders 85 code-built templates (3,400 examples) whose numbers are sampled and whose answers and steps are computed in Python. The Kazakh wording was drafted by Claude and is reviewed by an LLM. See [dataset2/DESIGN.md](dataset2/DESIGN.md) for the design and the build status, and [dataset2/report.md](dataset2/report.md) for counts and the Track B leak check.
+[dataset2/](dataset2/) does not read the passage pool. It renders 85 code-built templates (3,400 examples) whose numbers are sampled and whose answers and steps are computed in Python. The Kazakh wording was drafted by Claude and reviewed by an LLM. See [dataset2/DESIGN.md](dataset2/DESIGN.md) for the design and the build status, and [dataset2/report.md](dataset2/report.md) for counts and the Track B leak check.
 
 ```bash
 uv run python dataset2/generate.py      # dataset2/out/*.jsonl (gitignored)

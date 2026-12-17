@@ -1,0 +1,38 @@
+# dataset2 language review (round 1)
+
+The Kazakh wording in [`../templates_kk.yaml`](../templates_kk.yaml) was reviewed by an LLM on 2026-12-18, with prompt v2 of [`docs/prompts/dataset2_language_review.md`](../../../docs/prompts/dataset2_language_review.md). The reviewer saw the style guide, the template file and [`../review_sample.jsonl`](../review_sample.jsonl) (2 rendered examples per template). It has not been checked by a native speaker.
+
+- [`llm_review_v2.json`](llm_review_v2.json): the reviewer's output as returned (one object per template), cleaned only of pasting artefacts.
+
+## Coverage
+
+The returned file covers **75 of the 85 templates**: 5 pass, 54 minor, 16 fix, with 267 issues. Ten templates have no review yet: `bank_roe_avg_equity`, `bank_roa`, `bank_capital_adequacy`, `bank_loan_to_deposit`, `bank_nim`, `bank_profit_then_roe`, `cost_to_income`, `npl_and_coverage`, `insurance_combined_ratio` and `annuity_monthly_payment` (the first chunk).
+
+## How the findings were applied
+
+Each finding was applied by hand. The reviewer's fix was kept, but its sentence was shortened where it was heavier than the style guide's "concise and natural" rule (§3.4). No number, rate, placeholder or meaning changed. Suggestions that were instructions rather than text (for example "state this in every wording") were carried out in the wording.
+
+Applied across the file:
+
+- «неше» → «қанша» before amounts and percentages (23 places, style guide §3.4); «неше» kept for counts (жыл, ай, күн, есе, дана).
+- One term per concept within a template: «несие сомасы», «ағымдағы активтер / міндеттемелер», «міндеттемелер / меншікті капитал» for D/E, «номиналды құн» for bonds, «жинақталған купондық кіріс», «30/360 әдісі (әр ай – 30 күн, жыл – 360 күн)».
+- Abbreviations written out on first use: КТС, МЗЖ, ЖТС, АЕК, EPS, NPV («таза келтірілген құн (NPV)», style guide §2).
+- Clarity: commissions stated in every loan wording, the top-up month and timing in `deposit_topup_midterm`, the averaging rule for receivables in every wording, «жетуі немесе одан асуы» for goal thresholds, market value for WACC weights, annual figures for EPS, P/E and dividend yield.
+- Grammar and naturalness fixes as listed in the JSON (possessive chains, «қолжетімді», «бірқалыпты», «IT-компания» and so on).
+- The answer unit is now stated once: wordings that named it before an imperative no longer repeat it in the rounding sentence.
+
+Not applied:
+
+| Template | Finding | Reason |
+|---|---|---|
+| `sl_annual_dep`, `sl_book_value`, `asset_disposal_result`, `cit_after_depreciation` | replace «желілік әдіс» with «бірқалыпты (сызықтық) әдіс» | «желілік әдіс» is the term in the style guide (§7.4) and in Track B; changing it is a terminology decision, left open |
+| `ebitda_margin_co` | spell out EBITDA in Kazakh on first use | long, not in style guide §2, and the abbreviation is the usual form in Kazakh reports |
+| `present_value_goal` | rename «дисконттау коэффициенті» to «өсу коэффициенті» | the step uses the factor as a divisor; «дисконттау коэффициенті» is correct for what it shows |
+| `employer_pension_contribution` | drop «Екеуі де қызметкердің зейнетақы шотына түседі» | the question asks for the total sent to the worker's account, so the sentence is needed |
+
+## After the edits
+
+- `style.py`: 0 errors, 0 warnings.
+- `leak_check.py`: several fixes moved wordings toward Track B's phrasing (11 templates were flagged, mostly by the char 6-gram Jaccard). Those wordings were rewritten with other scenarios and sentence order until nothing was flagged: `refinance_saving`, `nominal_to_effective_rate`, `npv_flows_4y`, `current_ratio_co` (and one step phrase), `debt_to_equity_co`, `receivable_days`, `cit_from_taxable_income`, `salary_iit_after_pension`, `cit_then_roe`, `pension_fv_monthly`, `deposit_purchasing_power`. Result: no example flagged, highest question Jaccard 0.294.
+- `pytest`: 158 passed.
+- Also fixed while applying: `dividend_withholding` said the MRP of 31 December; the Tax Code (Art. 363, note) uses the MRP in effect on 1 January.
