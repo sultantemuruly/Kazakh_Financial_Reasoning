@@ -27,6 +27,7 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 | `datasets/sources/` | Training-pool `sources.yaml`, `guard.py` (blocks benchmark material) and `download.py` (reuses the benchmark downloader). See its README and RESEARCH.md. |
 | `datasets/extract/`, `datasets/overlap/`, `datasets/quality/` | Training-pool extraction (reuses the benchmark extractor), the n-gram overlap check against all benchmark items and blocklisted documents, and the quality filter (short or fragment passages). See `datasets/README.md`. |
 | `datasets/dataset1/` | dataset1 (terminology instruction data). `DESIGN.md` records the agreed approach. |
+| `datasets/dataset2/` | dataset2 (worked reasoning from code-built templates). `DESIGN.md` holds the template proposal. |
 | `training/`, `eval/` | Planned: fine-tuning and evaluation code, each its own uv project |
 
 Each top-level folder is an independent uv project (`uv init --bare`, not a workspace). Run commands from that folder.
