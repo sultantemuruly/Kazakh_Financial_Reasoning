@@ -110,3 +110,28 @@ Also write `docs/prompts/dataset2_language_review.md` (v1, with a version header
 - `templates_kk.yaml` is ready for the LLM language review, with new terms listed at the top.
 - Every tax and pension constant cites its source.
 - Report back: template counts by area, skill and difficulty; templates disabled and why; wordings rewritten after the leak check; the highest leak-check scores; and any wording you were unsure about.
+
+---
+
+## Prompt (v2)
+
+**Version:** v2, 2026-12-18. The instruction the build session actually received: a shorter restatement of v1, pasted by the user. It does not repeat v1's "Confirmed facts" and "Corrections to DESIGN.md" sections, so the build followed DESIGN.md and the clean sources on those points. Where the result differs from v1, `datasets/dataset2/DESIGN.md` § Build status says so.
+
+```text
+You are implementing dataset2 for the Kazakh Financial Reasoning repo.
+Branch: claude/project-thread-p0pluz (PR 6). Commit there; do not open a new PR.
+Spec: datasets/dataset2/DESIGN.md is the source of truth (85 templates: 42 "seen", 43 "new", 12 of the new tagged "variant"). Read it fully first, plus docs/kazakh_style_guide.md and datasets/PLAN.md.
+Build in datasets/dataset2/:
+- templates_kk.yaml: every template with 3 fresh Kazakh wordings, its variables and ranges, difficulty, skill (seen/new), variant flag.
+- solvers.py: one pure Python function per template that computes the answer AND each worked step. No LLM ever produces numbers.
+- generate.py: ~40 fills per template (~3,400 examples), seeded and reproducible, 5% dev split. Output JSONL with question, solution («Берілгені» / «Шешуі» with numbered «1-қадам» steps / «Жауабы»), answer, template_id, skill, difficulty.
+- leak_check.py: compare every question AND solution with benchmark/track_b. Normalize (lowercase, strip punctuation, numbers -> one placeholder, remove the rounding sentence). Flag any shared word 8-gram (except 8-grams found in >=2 Track B templates). Flag char 6-gram Jaccard >= 0.30. Any flagged template must be reworded, not kept.
+- tests/: solver correctness on hand-checked cases, rounding half-up, style-guide checks as warnings, leak check passes on the full output.
+Rules:
+- Track B (benchmark/track_b) is a frozen benchmark: read it only to avoid it. Never copy or paraphrase its wording.
+- Kazakh only, concise natural Kazakh, preferred terms from the style guide.
+- 2026 tax rates and thresholds and pension contribution rates must be read from the Tax Code / Social Code in the clean sources. Cite the article in a comment. Drop any template whose rule is unclear.
+- No Otbasy/Halyk/KazTransOil/ENPF figures from any year.
+- Any LLM prompt you write goes in docs/prompts/ with a version header.
+When done, report: template count per area, example count, leak-check results, test results, and anything dropped and why. The Kazakh wording then goes to an independent LLM review, so docs should say "reviewed by an LLM".
+```

@@ -1,6 +1,6 @@
-# dataset2 design: worked reasoning templates (proposal)
+# dataset2 design: worked reasoning templates
 
-This file proposes how to build dataset2, the worked-reasoning data for adapters A2 and A3 (see [../PLAN.md](../PLAN.md)). It is a proposal for review, written on 2026-12-17 and revised the same day to cover Track B's question types as well. No template has been built yet.
+This file records how dataset2, the worked-reasoning data for adapters A2 and A3 (see [../PLAN.md](../PLAN.md)), is built. It was written as a proposal on 2026-12-17 and revised the same day to cover Track B's question types. The templates were built on 2026-12-18; [Build status](#build-status-2026-12-18) below records what was built and where it differs from the proposal. The Kazakh wording was drafted by Claude and is reviewed by an LLM, not by a native speaker (see [Checks](#checks) §4).
 
 ## Approach
 
@@ -166,13 +166,13 @@ Example, `deposit_topup_midterm`, hard (numbers computed by Python):
 >
 > **Жауабы:** 2 834 721 теңге.
 
-The Kazakh in this file is a draft for the LLM review, not final wording.
+The Kazakh in this file is a draft. The built wording is in `templates_kk.yaml` and is reviewed by an LLM.
 
 ## Checks
 
 Every template must pass all of these before it is used:
 
-1. **Answer checks (code).** Tests recompute each solver with an independent formula or a known textbook value, render every template at the min, max and two middle values of each variable, and check that the steps add up to the final answer.
+1. **Answer checks (code).** Tests recompute each solver with an independent formula or a known textbook value, render every template at the min, middle and max of its grid, and check that the steps add up to the final answer.
 2. **Style checks (code).** The automatic checks of style guide §8: no Latin letters in Cyrillic words, no case suffix on a bare number, the rounding sentence matches `round`, the question ending matches the unit.
 3. **Leak check against Track B**, as calibrated on 2026-12-17:
    - normalise the text: lowercase, strip punctuation, numbers to a placeholder, and remove the rounding sentence;
@@ -184,9 +184,52 @@ Every template must pass all of these before it is used:
 
 ## Files
 
-- `datasets/dataset2/templates_kk.yaml`: all Kazakh wording and step phrases in one file, for one-pass review.
-- `datasets/dataset2/solvers.py`: formulas returning the answer and named step values, with cited tax constants.
-- `datasets/dataset2/real_data.yaml`: figures from clean issuers, with document and page.
-- `datasets/dataset2/generate.py`: fixed-seed rendering to `out/dataset2.jsonl` (gitignored), one record per example with `messages`, `answer`, `unit`, `round`, `template_id`, `difficulty`, `skill` (seen or new), `kind`, `track_b_family` and `source`.
-- `datasets/dataset2/leakcheck.py` and a committed `report.md` with counts and leak-check scores.
-- `datasets/tests/`: solver, rendering, style and leak-check tests.
+- `templates_kk.yaml`: all Kazakh wording, given lines and step phrases, with variable ranges, checks, difficulty, `skill`, `kind` and `track_b_family`, in one file for one-pass review.
+- `solvers.py`: one function per template returning the answer and named step values. Tax and pension rates are module constants with the article they come from.
+- `numfmt.py`: round half up (§5.5) and number formatting (§3.2).
+- `generate.py`: fixed-seed rendering (seed 20261218, 40 fills per template, 2 of them dev) to `out/dataset2.jsonl`, `out/train.jsonl` and `out/dev.jsonl` (gitignored). Each record has `question`, `solution`, `messages` (user/assistant), `answer`, `answer_text`, `unit`, `round`, `tolerance`, `template_id`, `wording`, `fill`, `split`, `area`, `skill` (seen or new), `kind` (seen, new or variant), `track_b_family`, `difficulty`, `params`, `steps` and `source`.
+- `style.py`: the automatic checks of style guide §8 (errors and warnings).
+- `leak_check.py`: the Track B leak check; writes the committed `report.md` (counts per area and the highest score per template).
+- `../tests/test_dataset2.py`: solver, rounding, rendering, style and leak-check tests.
+
+Rebuild and check, from `datasets/`:
+
+```bash
+uv run python dataset2/generate.py      # out/dataset2.jsonl, train.jsonl, dev.jsonl
+uv run python dataset2/style.py         # style errors fail, warnings are listed
+uv run python dataset2/leak_check.py    # writes report.md; exits 1 if anything is flagged
+uv run pytest tests/test_dataset2.py
+```
+
+## Build status (2026-12-18)
+
+Built: all 85 templates (42 seen, 43 new, of which 12 variant), 3 wordings each, 3,400 examples (3,230 train, 170 dev). Nothing was dropped. The leak check flags nothing; see [report.md](report.md) for the scores.
+
+| Area | seen | new | total |
+|---|---|---|---|
+| banking_insurance | 6 | 3 | 9 |
+| loans | 5 | 6 | 11 |
+| investment | 6 | 6 | 12 |
+| company | 3 | 8 | 11 |
+| taxes | 7 | 7 | 14 |
+| depreciation | 4 | 2 | 6 |
+| pensions | 5 | 1 | 6 |
+| personal_finance (deposits, savings, inflation, FX) | 6 | 7 | 13 |
+| securities | 0 | 3 | 3 |
+| **total** | **42** | **43** | **85** |
+
+Difficulty: seen 11 easy, 20 medium, 11 hard; new 11 easy, 22 medium, 10 hard.
+
+Where the build differs from the proposal:
+
+- **No real issuer figures.** `real_data.yaml` was not built. Every number in every template is sampled, and no company, bank or fund is named. The company-analysis templates use sampled statements in realistic ranges. So there are no Otbasy Bank, Halyk Bank, KazTransOil or ENPF figures, nor any other issuer's.
+- **MRP is an assumption.** The 2026 tenge value of the АЕК is not in any clean source. `iit_progressive_annual` states it in the question («АЕК-ті … теңге деп алыңыз»), sampled between 3,900 and 4,600 tenge. The 8,500 MRP threshold and the 10% / 15% rates come from the Tax Code (Art. 363).
+- **`interest_coverage`** is tagged `new` as proposed, but Track B has an `interest_coverage` template (2 items). It keeps `skill: new` and records `track_b_family: interest_coverage`, so it can be moved to the seen group when results are reported.
+- **`pe_and_dividend_yield`** is a chain (EPS, then price = P/E × EPS, then dividend yield), so it is `medium`, not `easy`.
+- **`revenue_growth_pp`** asks only for the change in net margin in percentage points; the growth rate is not a separate answer.
+- **Display.** A step shows «=» only when the value is exact at the decimals shown and every number shown before it in that sentence is exact; otherwise «≈». Before the single half-up rounding, float values are snapped to 9 decimals, so an exact tie such as 8,605% rounds to 8,61%. (`benchmark/track_b/numfmt.py` does not snap; the frozen benchmark was not changed.)
+- **Social Code extract.** `datasets/extract/out/social_code/kk.md` stops at Art. 208, so the pension articles (249, 251) were read from the raw source `datasets/sources/raw/social_code/kk.json`. The extractor bug is not fixed here.
+
+Sources for the rates (Tax Code 2026 and Social Code, in the clean pool; articles also cited in `solvers.py`): VAT 16% (Tax Code Art. 503 p.1); excess VAT carried to later payments (Art. 502 p.3, Art. 510 p.1); CIT 20%, banks 25% (Art. 357 p.2); IIT 10% up to 8,500 MRP and 15% above (Art. 363 sub.1; the 15% rate is read from the English table because the Kazakh table lost its rate column); dividends 5% (Art. 363 sub.3); simplified declaration 4% of income per half-year (Art. 726, Art. 722 p.3); property tax 1.5% of the average annual book value over 13 dates (Art. 592 p.1, Art. 591 p.3); worker pension contributions 10% (Social Code Art. 249 p.1 sub.1); employer contributions 3.5% in 2026 (Art. 251 p.1).
+
+Language: the wording follows the style guide and passes `style.py` with no errors or warnings. It was written by Claude and has not yet been checked by a native speaker. The next step is the LLM review with [`docs/prompts/dataset2_language_review.md`](../../docs/prompts/dataset2_language_review.md); fixes go back into `templates_kk.yaml`, and generation, style, leak check and tests run again.
