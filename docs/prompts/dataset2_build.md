@@ -115,7 +115,7 @@ Also write `docs/prompts/dataset2_language_review.md` (v1, with a version header
 
 ## Prompt (v2)
 
-**Version:** v2, 2026-12-18. The instruction the build session actually received: a shorter restatement of v1, pasted by the user. It does not repeat v1's "Confirmed facts" and "Corrections to DESIGN.md" sections, so the build followed DESIGN.md and the clean sources on those points. Where the result differs from v1, `datasets/dataset2/DESIGN.md` § Build status says so.
+**Version:** v2, 2026-12-18. The instruction the build session actually received: a shorter restatement of v1, pasted by the user. It does not repeat v1's "Confirmed facts" and "Corrections to DESIGN.md" sections, so the build followed DESIGN.md and the clean sources on those points. Where the result differs from v1 (employer pension kept, MRP stated in each question, no `real_data.yaml`, the `leak_check.py` name and the record format), `datasets/dataset2/DESIGN.md` § Build status lists it; those differences were agreed after the build.
 
 ```text
 You are implementing dataset2 for the Kazakh Financial Reasoning repo.

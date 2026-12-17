@@ -7,9 +7,13 @@ and style tests run on exactly what generate.py writes.
 from __future__ import annotations
 
 import math
+import os
 import random
 import re
+import subprocess
+import sys
 import warnings
+from pathlib import Path
 
 import pytest
 
@@ -112,6 +116,10 @@ HAND = [
     ("loan_months_to_repay", dict(P=1_000_000, rate=12, A=88_848.79), 12, 0),
     # 60/40 at 15% and 10% × (1 − 20%): 0,6 × 15 + 0,4 × 8
     ("wacc", dict(E=600, D=400, ke=15, kd=10), 12.2, 1e-9),
+    # dividends under the cap: 1 000 000 at 5%
+    ("dividend_withholding", dict(shares=1000, dps=1000, mrp=4000), 50_000, 1e-9),
+    # dividends above the cap: 230 000 × 4 000 = 920 000 000 at 5%, 80 000 000 above at 15%
+    ("dividend_withholding", dict(shares=1_000_000, dps=1000, mrp=4000), 46_000_000 + 12_000_000, 1e-9),
     # VAT 16%: 100 000 sales, 60 000 purchases -> 6 400
     ("vat_payable_period", dict(sales=100_000, purch=60_000), 6400, 1e-9),
 ]
@@ -130,6 +138,8 @@ def test_rates_are_the_2026_ones():
     assert CONSTANTS["iit_threshold_mrp"] == 8500
     assert CONSTANTS["pension_rate"] == 10
     assert CONSTANTS["employer_pension_rate"] == 3.5
+    assert CONSTANTS["dividend_rate"] == 5 and CONSTANTS["dividend_high_rate"] == 15
+    assert CONSTANTS["dividend_cap_mrp"] == 230_000
 
 
 # ------------------------------------------------------------------ templates
@@ -209,6 +219,23 @@ def test_generation_is_deterministic_and_split(rows):
     dev = [r for r in rows if r["split"] == "dev"]
     assert len(dev) == 85 * g.DEV_PER_TEMPLATE
     assert len({r["question"] for r in rows}) == len(rows)
+
+
+def test_full_output_is_byte_identical(tmp_path):
+    """Two separate runs of generate.py, with different hash seeds, write identical files.
+    Protects the release: anyone can rebuild exactly the published dataset2."""
+    script = Path(g.__file__)
+    digests = []
+    for run, hashseed in (("a", "1"), ("b", "4242")):
+        out = tmp_path / run
+        env = {**os.environ, "PYTHONHASHSEED": hashseed}
+        subprocess.run([sys.executable, str(script), "--out", str(out)], check=True, env=env,
+                       capture_output=True, cwd=script.parent.parent)
+        digests.append({name: (out / name).read_bytes() for name in ("dataset2.jsonl", "train.jsonl", "dev.jsonl")})
+    assert digests[0].keys() == digests[1].keys()
+    for name in digests[0]:
+        assert digests[0][name] == digests[1][name], name
+    assert digests[0]["dataset2.jsonl"].count(b"\n") == 85 * g.FILLS
 
 
 def test_no_lender_or_issuer_names(rows):

@@ -4,7 +4,7 @@ Written by `leak_check.py` from `out/dataset2.jsonl` (rebuilt with `generate.py`
 
 - Templates: 85 (42 seen, 43 new, of which 12 variant).
 - Examples: 3400 (3230 train, 170 dev).
-- Difficulty (templates): easy 22, medium 42, hard 21
+- Difficulty (templates): easy 21, medium 43, hard 21
 
 ## Templates per area
 
@@ -114,10 +114,10 @@ Every question and solution (3400 each) against all 438 Track B items and wordin
 | `insurance_combined_ratio` | 0.101 | B-0018 | 0.059 | 0 | 0 |
 | `bond_accrued_coupon` | 0.092 | B-0265 | 0.084 | 0 | 0 |
 | `receivable_days` | 0.090 | B-0014 | 0.081 | 0 | 0 |
-| `dividend_withholding` | 0.090 | B-0154 | 0.046 | 0 | 0 |
 | `fx_round_trip_loss` | 0.088 | B-0204 | 0.050 | 0 | 0 |
 | `simplified_regime_tax` | 0.086 | B-0138 | 0.058 | 0 | 0 |
 | `gordon_share_value` | 0.078 | B-0102 | 0.072 | 0 | 0 |
+| `dividend_withholding` | 0.077 | B-0146 | 0.062 | 0 | 0 |
 | `break_even_units` | 0.074 | B-0197 | 0.041 | 0 | 0 |
 | `target_profit_units` | 0.069 | B-0133 | 0.038 | 0 | 0 |
 | `cash_conversion_cycle` | 0.061 | B-0122 | 0.038 | 0 | 0 |

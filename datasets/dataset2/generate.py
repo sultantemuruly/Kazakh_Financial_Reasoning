@@ -1,7 +1,7 @@
 """Render dataset2 from templates_kk.yaml and solvers.py, with fixed seeds.
 
     uv run python dataset2/generate.py             # writes dataset2/out/dataset2.jsonl (+ train/dev)
-    uv run python dataset2/generate.py --fills 40 --seed 20261218
+    uv run python dataset2/generate.py --fills 40 --seed 20261218 --out /tmp/d2
 
 Every number in a question, step or answer comes from sampling (questions) or from the
 template's solver (steps, answer). The answer is rounded once, half up (style guide §5.5).
@@ -297,26 +297,35 @@ def generate(templates: list[dict] | None = None, fills: int = FILLS, seed: int 
     return rows
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--fills", type=int, default=FILLS)
-    ap.add_argument("--seed", type=int, default=SEED)
-    args = ap.parse_args()
-    rows = generate(fills=args.fills, seed=args.seed)
-    OUT.mkdir(exist_ok=True)
-    keys = ["id", "template_id", "wording", "fill", "split", "area", "skill", "kind", "track_b_family",
-            "difficulty", "question", "solution", "answer", "answer_text", "unit", "round", "round_sentence", "tolerance",
-            "params", "steps", "messages", "source"]
+KEYS = ["id", "template_id", "wording", "fill", "split", "area", "skill", "kind", "track_b_family",
+        "difficulty", "question", "solution", "answer", "answer_text", "unit", "round", "round_sentence",
+        "tolerance", "params", "steps", "messages", "source"]
+
+
+def write_outputs(rows: list[dict], out_dir: Path = OUT) -> dict[str, list[dict]]:
+    """dataset2.jsonl (all), train.jsonl and dev.jsonl. Same rows -> byte-identical files."""
+    out_dir.mkdir(parents=True, exist_ok=True)
     files = {"dataset2.jsonl": rows,
              "train.jsonl": [r for r in rows if r["split"] == "train"],
              "dev.jsonl": [r for r in rows if r["split"] == "dev"]}
     for name, subset in files.items():
-        with (OUT / name).open("w", encoding="utf-8") as fh:
+        with (out_dir / name).open("w", encoding="utf-8", newline="\n") as fh:
             for r in subset:
-                fh.write(json.dumps({k: r[k] for k in keys}, ensure_ascii=False) + "\n")
+                fh.write(json.dumps({k: r[k] for k in KEYS}, ensure_ascii=False) + "\n")
+    return files
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--fills", type=int, default=FILLS)
+    ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--out", type=Path, default=OUT, help="output folder (default dataset2/out)")
+    args = ap.parse_args()
+    rows = generate(fills=args.fills, seed=args.seed)
+    files = write_outputs(rows, args.out)
     n_tpl = len({r["template_id"] for r in rows})
     print(f"{len(rows)} examples from {n_tpl} templates "
-          f"({len(files['train.jsonl'])} train, {len(files['dev.jsonl'])} dev) -> {OUT}")
+          f"({len(files['train.jsonl'])} train, {len(files['dev.jsonl'])} dev) -> {args.out}")
 
 
 if __name__ == "__main__":

@@ -76,7 +76,7 @@ In the Kind column, "variant" means the formula family appears in Track B but th
 | `retail_price_markup_vat` | Retail price from cost, markup and VAT | medium | new |
 | `vat_excess_carry_forward` | VAT result when input VAT exceeds output VAT over two periods | hard | variant |
 | `property_tax_avg_value` | Corporate property tax on the average annual book value after depreciation | hard | new |
-| `dividend_withholding` | Net dividend to a shareholder after withholding tax | easy | new |
+| `dividend_withholding` | Net dividend to a shareholder after withholding tax (built as: the year's IIT on dividends with the 230,000 MRP cap, see Build status) | easy | new |
 
 The exact rates and thresholds (IIT threshold and higher rate, simplified-regime rate, property tax rate, dividend rate, MRP for 2026) are read from the 2026 Tax Code before the template is built. A template is dropped if its rule is not clear in the code.
 
@@ -218,18 +218,28 @@ Built: all 85 templates (42 seen, 43 new, of which 12 variant), 3 wordings each,
 | securities | 0 | 3 | 3 |
 | **total** | **42** | **43** | **85** |
 
-Difficulty: seen 11 easy, 20 medium, 11 hard; new 11 easy, 22 medium, 10 hard.
+Difficulty: seen 11 easy, 20 medium, 11 hard; new 10 easy, 23 medium, 10 hard.
 
 Where the build differs from the proposal:
 
 - **No real issuer figures.** `real_data.yaml` was not built. Every number in every template is sampled, and no company, bank or fund is named. The company-analysis templates use sampled statements in realistic ranges. So there are no Otbasy Bank, Halyk Bank, KazTransOil or ENPF figures, nor any other issuer's.
-- **MRP is an assumption.** The 2026 tenge value of the АЕК is not in any clean source. `iit_progressive_annual` states it in the question («АЕК-ті … теңге деп алыңыз»), sampled between 3,900 and 4,600 tenge. The 8,500 MRP threshold and the 10% / 15% rates come from the Tax Code (Art. 363).
+- **MRP is stated in each question.** The 2026 tenge value of the АЕК is not in any clean source. `iit_progressive_annual` and `dividend_withholding` state the value to use in the question («АЕК-ті … теңге деп алыңыз»), sampled between 3,900 and 4,600 tenge, so every answer is self-contained whatever the official figure is. The thresholds and rates come from the Tax Code (Art. 363).
+- **`dividend_withholding` applies the full dividend scale.** The proposal had a flat withholding rate; the built template asks for the year's IIT on dividends with the Art. 363 sub.3 scale: 5% up to 230,000 MRP inclusive and 15% on the excess. The template states the MRP, and the dividend amounts are sampled so that about half the fills cross the cap. It asks for the annual tax rather than the amount withheld at source, because dividends above the cap are declared by the individual (kk p. 549). It is `medium`, not `easy`. The id is kept for traceability.
 - **`interest_coverage`** is tagged `new` as proposed, but Track B has an `interest_coverage` template (2 items). It keeps `skill: new` and records `track_b_family: interest_coverage`, so it can be moved to the seen group when results are reported.
 - **`pe_and_dividend_yield`** is a chain (EPS, then price = P/E × EPS, then dividend yield), so it is `medium`, not `easy`.
 - **`revenue_growth_pp`** asks only for the change in net margin in percentage points; the growth rate is not a separate answer.
 - **Display.** A step shows «=» only when the value is exact at the decimals shown and every number shown before it in that sentence is exact; otherwise «≈». Before the single half-up rounding, float values are snapped to 9 decimals, so an exact tie such as 8,605% rounds to 8,61%. (`benchmark/track_b/numfmt.py` does not snap; the frozen benchmark was not changed.)
 - **Social Code extract.** `datasets/extract/out/social_code/kk.md` stops at Art. 208, so the pension articles (249, 251) were read from the raw source `datasets/sources/raw/social_code/kk.json`. The extractor bug is not fixed here.
 
-Sources for the rates (Tax Code 2026 and Social Code, in the clean pool; articles also cited in `solvers.py`): VAT 16% (Tax Code Art. 503 p.1); excess VAT carried to later payments (Art. 502 p.3, Art. 510 p.1); CIT 20%, banks 25% (Art. 357 p.2); IIT 10% up to 8,500 MRP and 15% above (Art. 363 sub.1; the 15% rate is read from the English table because the Kazakh table lost its rate column); dividends 5% (Art. 363 sub.3); simplified declaration 4% of income per half-year (Art. 726, Art. 722 p.3); property tax 1.5% of the average annual book value over 13 dates (Art. 592 p.1, Art. 591 p.3); worker pension contributions 10% (Social Code Art. 249 p.1 sub.1); employer contributions 3.5% in 2026 (Art. 251 p.1).
+Where the build differs from the v1 build prompt ([`docs/prompts/dataset2_build.md`](../../docs/prompts/dataset2_build.md)). The build session received v2 of that prompt, a shorter restatement without v1's "Corrections to DESIGN.md", and these differences were then agreed:
+
+- `employer_pension_contribution` is kept. v1 dropped it because the extracted Social Code text stops at Art. 208; the full text gives the 3.5% rate in Art. 251 p.1.
+- `iit_progressive_annual` and `dividend_withholding` are enabled, with the MRP stated in each question, instead of waiting for a checked `MRP_2026` constant.
+- No `real_data.yaml` (see above).
+- The leak-check script is `leak_check.py`, not `leakcheck.py`.
+- Record format: `answer` is the rounded number and `answer_text` the formatted answer with its unit (v1 had `answer` as text and `answer_numeric`); `steps` is a dict of named values, not a list; the question and solution are also stored as `question` and `solution` next to `messages`.
+- Reproducibility is tested by running `generate.py` twice, with different hash seeds, and comparing the three output files byte for byte.
+
+Sources for the rates (Tax Code 2026 and Social Code, in the clean pool; articles also cited in `solvers.py`): VAT 16% (Tax Code Art. 503 p.1); excess VAT carried to later payments (Art. 502 p.3, Art. 510 p.1); CIT 20%, banks 25% (Art. 357 p.2); IIT 10% up to 8,500 MRP and 15% above (Art. 363 sub.1; the 15% rate is read from the English table because the Kazakh table lost its rate column); dividends 5% up to 230,000 MRP and 15% above (Art. 363 sub.3; the 15% row is read from the English table because the Kazakh table is cut off); simplified declaration 4% of income per half-year (Art. 726, Art. 722 p.3); property tax 1.5% of the average annual book value over 13 dates (Art. 592 p.1, Art. 591 p.3); worker pension contributions 10% (Social Code Art. 249 p.1 sub.1); employer contributions 3.5% in 2026 (Art. 251 p.1).
 
 Language: the wording follows the style guide and passes `style.py` with no errors or warnings. It was written by Claude and has not yet been checked by a native speaker. The next step is the LLM review with [`docs/prompts/dataset2_language_review.md`](../../docs/prompts/dataset2_language_review.md); fixes go back into `templates_kk.yaml`, and generation, style, leak check and tests run again.

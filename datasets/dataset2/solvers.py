@@ -38,9 +38,16 @@ BANK_CIT_RATE = 25
 IIT_RATE = 10
 IIT_HIGH_RATE = 15
 IIT_THRESHOLD_MRP = 8500
-# Tax Code Art. 363 sub.3 (kk p. 486): dividends, 5 пайыз up to 230 000 MRP a year (15% above).
-# Template amounts stay far below 230 000 MRP; items state the tax is withheld at source.
+# Tax Code Art. 363 sub.3 (kk p. 486): taxable dividend income for a calendar year, progressive
+# scale: 5 пайыз up to 230 000 MRP inclusive; above it, the tax on 230 000 MRP + 15 percent of the
+# excess. The kk table is cut off after the first row; the full second row is in the English text of
+# the same code (en.tables/doc_t6). The MRP is the one in force on 31 December of the year, and
+# dividends above 230 000 MRP oblige the individual to file a declaration (kk p. 549), so items ask
+# for the year's IIT on dividends, not the amount withheld at source. The MRP value is not in the
+# clean sources: each item states the MRP it uses.
 DIVIDEND_IIT_RATE = 5
+DIVIDEND_HIGH_RATE = 15
+DIVIDEND_CAP_MRP = 230000
 # Tax Code Art. 722 p.3 (kk p. 979-980): tax period of the simplified-declaration regime is a
 # half-year. Art. 726 (kk p. 987): 4 пайыз of income, no expenses deducted (Art. 724 p.1);
 # maslikhats may change it by up to 50%, so items state that the base 4% applies.
@@ -69,6 +76,8 @@ CONSTANTS = {
     "iit_high_rate": IIT_HIGH_RATE,
     "iit_threshold_mrp": IIT_THRESHOLD_MRP,
     "dividend_rate": DIVIDEND_IIT_RATE,
+    "dividend_high_rate": DIVIDEND_HIGH_RATE,
+    "dividend_cap_mrp": DIVIDEND_CAP_MRP,
     "simplified_rate": SIMPLIFIED_RATE,
     "property_tax_rate": PROPERTY_TAX_RATE,
     "pension_rate": PENSION_RATE,
@@ -625,8 +634,13 @@ def property_tax_avg_value(p):
 @solver("dividend_withholding")
 def dividend_withholding(p):
     gross = p["shares"] * p["dps"]
-    tax = gross * DIVIDEND_IIT_RATE / 100
-    return gross - tax, {"gross": gross, "tax": tax, "net": gross - tax}
+    thr = DIVIDEND_CAP_MRP * p["mrp"]
+    below = min(gross, thr)
+    above = max(0, gross - thr)
+    lo = below * DIVIDEND_IIT_RATE / 100
+    hi = above * DIVIDEND_HIGH_RATE / 100
+    return lo + hi, {"gross": gross, "thr": thr, "below": below, "above": above, "lo": lo, "hi": hi,
+                     "tax": lo + hi}
 
 
 # ================================================================== depreciation
