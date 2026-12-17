@@ -22,6 +22,8 @@ Target register: Kazakh as a Kazakh-speaking finance lecturer would write it in 
 | **ADILET-59** | Order of the acting Minister of National Economy No. 59 of 28.06.2025 on planning and evaluating state investment projects, kk ([adilet.zan.kz/kaz/docs/G25NT000059](https://adilet.zan.kz/kaz/docs/G25NT000059)) | Official names for ROE, ROA, current ratio, NPV, IRR, payback, discount rate. Uses several variants itself (see §2.4). |
 | **OMBUDSMAN** | Banking Ombudsman, «Күрделі пайыз дегеніміз не?…», kk ([bank-ombudsman.kz](https://bank-ombudsman.kz/kk/chto-takoe-slozhnyj-proczent-i-kak-on-pomogaet-nakaplivat-bystree/)) | Consumer wording: күрделі пайыз, жай пайыз, капиталдандыру, номиналды мөлшерлеме, СЖТМ |
 | **STUD** | Student reference texts on investment appraisal ([4184](https://stud.kz/referat/show/4184), [98424](https://stud.kz/referat/show/98424)) | Shows the spread of NPV / IRR / payback translations. Weak authority: use only to show variation |
+| **POOL** | The clean training pool (`datasets/quality/passages.jsonl`, 8,914 passages from the 42 documents in `datasets/sources/sources.yaml`). Counts are case-insensitive substring hits, run on 2026-12-18. | Wording checks for dataset2 terms that the benchmark corpus does not cover |
+| **RES-86** | Resolution No. 86 of 2025 on insurance regulation, which I rely on for «еңбек сіңірілген сақтандыру сыйлықақылары». ⚠ Not verified: adilet.zan.kz search and web searches did not return the text on 2026-12-18. | Earned premiums (§2.5) |
 | **REVIEW** | The external review of the first three Track B drafts (Dec 2026), which cited ARDFM, adilet.zan.kz, Bereke Bank, an 11th-grade entrepreneurship textbook, EKTU, WKATU and Toraighyrov University materials (no exact URLs were given) | Starting point. Claims I could not re-check are marked ⚠ unverified |
 
 Not reachable from the build machine: ektu.kz and textbook PDFs (blocked by the network proxy). The reviewer should spot-check the EKTU and Toraighyrov textbooks for NPV, IRR and payback.
@@ -59,6 +61,7 @@ Not reachable from the build machine: ektu.kz and textbook PDFs (blocked by the 
 | Average equity | **орташа меншікті капитал** | меншікті капиталдың орташа жылдық сомасы (legal) | ADILET-59: ROE denominator is «EC - меншікті капиталдың орташа жылдық сомасы» | Define it in the item (see §5.3) |
 | Working capital | **айналым капиталы** | айналым қаражаты | CORPUS: 4 vs 4 | ⚠ sources disagree |
 | Depreciation | **амортизация** | тозу (wear, for fixed assets) | CORPUS: 323 vs 35 | |
+| Straight-line method | **амортизацияны бірқалыпты есептеу әдісі** («бірқалыпты есептеу әдісімен» in running text) | желілік әдіс | Project decision, 2026-12-18. POOL: «желілік әдіс» 24 hits in 10 documents (KEGOC, KMG, Samruk-Kazyna, bank FS), «бірқалыпты есептеу әдісі» 2 (Eurasian Bank AR 2022, «тозуды бірқалыпты есептеу әдісі бойынша»), «бірқалыпты» 17 overall. | The longer form says what the method does, which suits worked solutions. «желілік әдіс» is more frequent in IFRS notes and is never an error. dataset2 uses the preferred form only. |
 | Declining-balance method | **азайтылатын қалдық әдісі** | азаятын қалдық әдісі | Project decision, 2026-12-10. CORPUS: 0 hits for any form | Canonical in financial and accounting text. Still describe the method in words once («әр жылы жыл басындағы баланстық құнның X%-ы»). |
 | Dividends | **дивидендтер** | — | CORPUS 206 | |
 | Margin | **маржа** (таза пайда маржасы) | — | CORPUS 66 | |
@@ -126,6 +129,7 @@ Not reachable from the build machine: ektu.kz and textbook PDFs (blocked by the 
 | Purchasing power | **сатып алу қабілеті** | — | REVIEW | |
 | VAT | **қосылған құн салығы (ҚҚС)** | — | CORPUS 784 / 166 | |
 | Corporate income tax | **корпоративтік табыс салығы (КТС)** | — | CORPUS 272 / 25 | |
+| Earned premiums (insurance) | **еңбек сіңірілген сақтандыру сыйлықақылары** | — | Project decision, 2026-12-18, citing RES-86 (⚠ not verified from the build machine). POOL: 0 hits for this form; Eurasia Insurance FS write «түскен сақтандыру сыйлықақылары» (4) and «тапқан сыйлықақылар» (2), the Law on Insurance Activity «алынған сақтандыру сыйлықақылары» (13, written premiums in context). | **Avoid** «табылған сақтандыру сыйлықақылары». Do not use «түскен / алынған» for earned premiums: they can read as premiums received or written. |
 
 ---
 
@@ -445,6 +449,8 @@ Rendered with 90; 120; 50; 12% → depreciation 30, yearly cash flow 62, **NPV =
 ⚠ «тарату құны» (residual / salvage value; CORPUS: KEGOC FS 2024, KDIF FS 2023, replacing «жою құны», 0 hits) and «күрделі шығын» (capital expenditure) are new terms here; reviewer to check.
 
 ⚠ The CIT rate (20%) must be checked against the Tax Code in force before freezing.
+
+**Frozen benchmark wording.** §7.4 and the Track B templates keep «желілік әдіспен» and any other wording they were frozen with. The 2026-12-18 decisions in §2 (straight-line method, earned premiums) apply to new text such as dataset2 and change no benchmark item.
 
 ---
 

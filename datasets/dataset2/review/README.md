@@ -25,11 +25,18 @@ Not applied:
 
 | Template | Finding | Reason |
 |---|---|---|
-| `sl_annual_dep`, `sl_book_value`, `asset_disposal_result`, `cit_after_depreciation` | replace «желілік әдіс» with «бірқалыпты (сызықтық) әдіс» | «желілік әдіс» is the term in the style guide (§7.4) and in Track B; changing it is a terminology decision, left open |
 | `ebitda_margin_co` | spell out EBITDA in Kazakh on first use | long, not in style guide §2, and the abbreviation is the usual form in Kazakh reports |
 | `present_value_goal` | rename «дисконттау коэффициенті» to «өсу коэффициенті» | the step uses the factor as a divisor; «дисконттау коэффициенті» is correct for what it shows |
-| `insurance_combined_ratio` | replace «табылған сақтандыру сыйлықақылары» (earned premium) | the reviewer asks for a specialist to confirm; left open, the other fixes in this template were applied |
 | `employer_pension_contribution` | drop «Екеуі де қызметкердің зейнетақы шотына түседі» | the question asks for the total sent to the worker's account, so the sentence is needed |
+
+## Terminology decisions (2026-12-18)
+
+Two findings were left open after round 1 and then decided:
+
+- **Straight-line depreciation.** dataset2 now uses «амортизацияны бірқалыпты есептеу әдісі» («бірқалыпты есептеу әдісімен» in running text) in `sl_annual_dep`, `sl_book_value`, `asset_disposal_result`, `cit_after_depreciation` and `npv_from_revenue_costs`. «желілік әдіс» stays an acceptable variant in the style guide (§2.1).
+- **Earned premiums.** `insurance_combined_ratio` now uses «еңбек сіңірілген сақтандыру сыйлықақылары» in all three wordings and in the given data. «табылған сақтандыру сыйлықақылары» is marked *Avoid* (§2.5). The term follows Resolution No. 86 of 2025; I could not open its text from the build machine, so the style guide marks that source as not verified.
+
+The frozen benchmark keeps its original wording («желілік әдіспен» in Track B and in style guide §7.4), so no benchmark item changed.
 
 ## After the edits
 

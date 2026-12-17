@@ -36,9 +36,8 @@ Every question and solution (3400 each) against all 438 Track B items and wordin
 | `bank_profit_then_roe` | 0.293 | B-0033 | 0.261 | 0 | 0 |
 | `refinance_saving` | 0.290 | B-0060 | 0.105 | 0 | 0 |
 | `irr_flows` | 0.281 | B-0103 | 0.117 | 0 | 0 |
-| `cit_after_depreciation` | 0.281 | B-0165 | 0.138 | 0 | 0 |
 | `annuity_monthly_payment` | 0.281 | B-0046 | 0.143 | 0 | 0 |
-| `npv_from_revenue_costs` | 0.280 | B-0127 | 0.227 | 0 | 0 |
+| `npv_from_revenue_costs` | 0.278 | B-0127 | 0.227 | 0 | 0 |
 | `bank_capital_adequacy` | 0.278 | B-0019 | 0.251 | 0 | 0 |
 | `annuity_overpayment` | 0.276 | B-0054 | 0.161 | 0 | 0 |
 | `pension_fv_with_balance` | 0.276 | B-0231 | 0.097 | 0 | 0 |
@@ -56,22 +55,23 @@ Every question and solution (3400 each) against all 438 Track B items and wordin
 | `db_dep_year_k` | 0.260 | B-0189 | 0.243 | 0 | 0 |
 | `pension_fv_monthly` | 0.254 | B-0236 | 0.093 | 0 | 0 |
 | `real_rate` | 0.251 | B-0278 | 0.142 | 0 | 0 |
-| `sl_annual_dep` | 0.249 | B-0175 | 0.203 | 0 | 0 |
+| `cit_after_depreciation` | 0.249 | B-0165 | 0.138 | 0 | 0 |
 | `pension_real_value` | 0.247 | B-0237 | 0.102 | 0 | 0 |
 | `pension_contributions_sum` | 0.245 | B-0218 | 0.064 | 0 | 0 |
 | `present_value_goal` | 0.236 | B-0266 | 0.134 | 0 | 0 |
 | `bank_loan_to_deposit` | 0.232 | B-0023 | 0.212 | 0 | 0 |
 | `vat_payable_period` | 0.232 | B-0144 | 0.165 | 0 | 0 |
 | `monthly_saving_for_goal` | 0.229 | B-0296 | 0.118 | 0 | 0 |
-| `sl_book_value` | 0.229 | B-0196 | 0.211 | 0 | 0 |
 | `pension_balance_growth` | 0.225 | B-0231 | 0.114 | 0 | 0 |
-| `asset_disposal_result` | 0.221 | B-0197 | 0.204 | 0 | 0 |
 | `npv_flows_5y` | 0.221 | B-0088 | 0.237 | 0 | 0 |
 | `bank_nim` | 0.218 | B-0028 | 0.236 | 0 | 0 |
 | `nominal_to_effective_rate` | 0.205 | B-0075 | 0.139 | 0 | 0 |
+| `asset_disposal_result` | 0.204 | B-0204 | 0.204 | 0 | 0 |
 | `cit_from_taxable_income` | 0.203 | B-0138 | 0.132 | 0 | 0 |
 | `ebitda_margin_co` | 0.194 | B-0123 | 0.173 | 0 | 0 |
 | `deposit_purchasing_power` | 0.192 | B-0284 | 0.176 | 0 | 0 |
+| `sl_annual_dep` | 0.191 | B-0176 | 0.203 | 0 | 0 |
+| `sl_book_value` | 0.188 | B-0198 | 0.211 | 0 | 0 |
 | `npv_flows_4y` | 0.177 | B-0088 | 0.241 | 0 | 0 |
 
 ### new templates
@@ -111,7 +111,7 @@ Every question and solution (3400 each) against all 438 Track B items and wordin
 | `bond_current_yield` | 0.117 | B-0278 | 0.079 | 0 | 0 |
 | `bond_price` | 0.111 | B-0267 | 0.090 | 0 | 0 |
 | `gross_and_operating_margin` | 0.104 | B-0122 | 0.059 | 0 | 0 |
-| `insurance_combined_ratio` | 0.101 | B-0018 | 0.059 | 0 | 0 |
+| `insurance_combined_ratio` | 0.100 | B-0018 | 0.058 | 0 | 0 |
 | `pe_and_dividend_yield` | 0.098 | B-0018 | 0.059 | 0 | 0 |
 | `fx_round_trip_loss` | 0.088 | B-0204 | 0.045 | 0 | 0 |
 | `simplified_regime_tax` | 0.086 | B-0138 | 0.058 | 0 | 0 |

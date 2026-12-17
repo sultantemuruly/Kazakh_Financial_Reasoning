@@ -243,3 +243,23 @@ Where the build differs from the v1 build prompt ([`docs/prompts/dataset2_build.
 Sources for the rates (Tax Code 2026 and Social Code, in the clean pool; articles also cited in `solvers.py`): VAT 16% (Tax Code Art. 503 p.1); excess VAT carried to later payments (Art. 502 p.3, Art. 510 p.1); CIT 20%, banks 25% (Art. 357 p.2); IIT 10% up to 8,500 MRP and 15% above (Art. 363 sub.1; the 15% rate is read from the English table because the Kazakh table lost its rate column); dividends 5% up to 230,000 MRP and 15% above (Art. 363 sub.3; the 15% row is read from the English table because the Kazakh table is cut off); simplified declaration 4% of income per half-year (Art. 726, Art. 722 p.3); property tax 1.5% of the average annual book value over 13 dates (Art. 592 p.1, Art. 591 p.3); worker pension contributions 10% (Social Code Art. 249 p.1 sub.1); employer contributions 3.5% in 2026 (Art. 251 p.1).
 
 Language: the wording follows the style guide and passes `style.py` with no errors or warnings. It was written by Claude and has not been checked by a native speaker. Round 1 of the LLM review ([`docs/prompts/dataset2_language_review.md`](../../docs/prompts/dataset2_language_review.md), v2) covered all 85 templates and was applied on 2026-12-18; [review/README.md](review/README.md) lists what was applied and skipped. Generation, style, leak check and tests were run again afterwards.
+
+### Final statistics (2026-12-18)
+
+Recorded after the terminology decisions (style guide §2.1 straight-line method, §2.5 earned premiums), from `datasets/` with `uv run`:
+
+| Item | Value |
+|---|---|
+| Command | `python dataset2/generate.py` (defaults: 40 fills per template, seed 20261218; Python 3.13, uv 0.11) |
+| Templates | 85: 42 seen, 43 new (12 of them variants) |
+| Examples | 3,400: 3,230 train, 170 dev |
+| By skill | seen 1,680, new 1,720 |
+| By difficulty | easy 840, medium 1,720, hard 840 |
+| By area | taxes 560, personal_finance 520, investment 480, loans 440, company 440, banking_insurance 360, depreciation 240, pensions 240, securities 120 |
+| SHA-256 (first 16 hex) | `dataset2.jsonl` 6f5ade88701d444f, `train.jsonl` 25d3e694a440c3e8, `dev.jsonl` bdef302898bdaeaa |
+| `style.py` | 0 errors, 0 warnings |
+| `leak_check.py` | 0 of 3,400 questions and 0 of 3,400 solutions flagged; 0 shared word 8-grams |
+| Highest char 6-gram Jaccard | question 0.299 (`bank_roe_avg_equity` vs B-0007), solution 0.261 (`bank_profit_then_roe`) |
+| `pytest` | 158 passed |
+
+How to read the leak score: the highest question similarity, 0.299, is below the threshold of 0.30 that was set before the check was run (calibrated in advance on hand rewordings of Track B, which scored 0.34 to 0.51, and on fresh text, 0.08 to 0.17). Being under the threshold is not proof that no leakage exists; it only means no example was close enough to be flagged. Scores near the threshold come from `seen` templates, which share the domain terms of the same Track B question types (ROE, current ratio, refinancing); that overlap is expected and is the reason seen and new results are reported separately.
