@@ -1,8 +1,8 @@
 # dataset2 language review (round 1)
 
-The Kazakh wording in [`../templates_kk.yaml`](../templates_kk.yaml) was reviewed by an LLM on 2026-12-18, with prompt v2 of [`docs/prompts/dataset2_language_review.md`](../../../docs/prompts/dataset2_language_review.md). The reviewer saw the style guide, the template file and [`../review_sample.jsonl`](../review_sample.jsonl) (2 rendered examples per template). It has not been checked by a native speaker.
+The Kazakh wording in [`../templates_kk.yaml`](../templates_kk.yaml) was reviewed by an LLM on 2026-12-18, with prompt v2 of [`docs/prompts/dataset2_language_review.md`](../../../docs/prompts/dataset2_language_review.md). The reviewer saw the style guide, the template file and [`review_sample.jsonl`](review_sample.jsonl) (2 rendered examples per template). It has not been checked by a native speaker.
 
-- [`llm_review_v2.json`](llm_review_v2.json) (75 templates) and [`llm_review_v2_chunk1.json`](llm_review_v2_chunk1.json) (the first 10): the reviewer's output as returned, one object per template, cleaned only of pasting artefacts.
+- [`llm_review_v2.json`](llm_review_v2.json) (all 85 templates, in template-file order): the reviewer's output as returned, one object per template, cleaned only of pasting artefacts. It arrived in two parts (the first 10 templates, then the other 75) and was merged into one file.
 
 ## Coverage
 

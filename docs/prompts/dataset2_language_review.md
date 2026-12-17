@@ -18,7 +18,7 @@
 
 1. `docs/kazakh_style_guide.md`
 2. `datasets/dataset2/templates_kk.yaml` (85 templates, 3 wordings each)
-3. `datasets/dataset2/review_sample.jsonl`: 2 generated examples per template (wordings 0 and 1 of each template, in file order, 170 lines), taken from `datasets/dataset2/out/dataset2.jsonl` after `uv run python dataset2/generate.py` with the default seed. Each line keeps only `id`, `template_id`, `wording`, `question` and `solution` (the worked «Берілгені / Шешуі / Жауабы» text), so the file stays small enough to attach.
+3. `datasets/dataset2/review/review_sample.jsonl`: 2 generated examples per template (wordings 0 and 1 of each template, in file order, 170 lines), taken from `datasets/dataset2/out/dataset2.jsonl` after `uv run python dataset2/generate.py` with the default seed. Each line keeps only `id`, `template_id`, `wording`, `question` and `solution` (the worked «Берілгені / Шешуі / Жауабы» text), so the file stays small enough to attach.
 
 Findings are applied by hand to `templates_kk.yaml` only if they keep every placeholder and the meaning of the problem. After the edits, generate.py, style.py, leak_check.py and pytest run again, as for v1.
 
