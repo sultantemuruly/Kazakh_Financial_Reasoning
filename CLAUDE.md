@@ -26,6 +26,8 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 | `datasets/` | Training data for the adapters. `PLAN.md` records the agreed approach (dataset1 terminology, dataset2 worked reasoning, separation from the benchmark). |
 | `datasets/sources/` | Training-pool `sources.yaml`, `guard.py` (blocks benchmark material) and `download.py` (reuses the benchmark downloader). See its README and RESEARCH.md. |
 | `datasets/extract/`, `datasets/overlap/`, `datasets/quality/` | Training-pool extraction (reuses the benchmark extractor), the n-gram overlap check against all benchmark items and blocklisted documents, and the quality filter (short or fragment passages). See `datasets/README.md`. |
+| `datasets/dataset1/` | dataset1 (terminology instruction data). `DESIGN.md` records the agreed approach. |
+| `datasets/dataset2/` | dataset2 (worked reasoning from code-built templates): `templates_kk.yaml`, `solvers.py`, `generate.py`, `style.py`, `leak_check.py`. `DESIGN.md` holds the design and build status. |
 | `training/`, `eval/` | Planned: fine-tuning and evaluation code, each its own uv project |
 
 Each top-level folder is an independent uv project (`uv init --bare`, not a workspace). Run commands from that folder.
@@ -50,6 +52,8 @@ uv run python sources/download.py   # guard, then fetch into sources/raw/
 uv run python extract/extract.py    # passages + tables (reuses benchmark/extract/extract.py)
 uv run python overlap/overlap.py    # drop passages that repeat benchmark items or documents
 uv run python quality/quality.py    # drop short passages and broken bullet lists
+uv run python dataset2/generate.py  # dataset2: render templates to dataset2/out/ (gitignored)
+uv run python dataset2/leak_check.py  # dataset2 vs Track B; writes dataset2/report.md
 uv run pytest                       # tests
 ```
 

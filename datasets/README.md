@@ -24,6 +24,16 @@ uv run pytest
 
 Only `extract/out/report.md`, `overlap/report.md` and `quality/report.md` are committed. Extracted text, tables and jsonl files are gitignored, like the benchmark's, because most sources allow only short quotes.
 
-Later steps (term list, dataset1 and dataset2 examples) read `quality/passages.jsonl`, never `extract/passages.jsonl` or `overlap/passages.clean.jsonl`.
+Later steps that use passages (term list, dataset1) read `quality/passages.jsonl`, never `extract/passages.jsonl` or `overlap/passages.clean.jsonl`.
+
+## dataset2
+
+[dataset2/](dataset2/) does not read the passage pool. It renders 85 code-built templates (3,400 examples) whose numbers are sampled and whose answers and steps are computed in Python. The Kazakh wording was drafted by Claude and reviewed by an LLM. See [dataset2/DESIGN.md](dataset2/DESIGN.md) for the design and the build status, and [dataset2/report.md](dataset2/report.md) for counts and the Track B leak check.
+
+```bash
+uv run python dataset2/generate.py      # dataset2/out/*.jsonl (gitignored)
+uv run python dataset2/style.py         # style guide §8 checks
+uv run python dataset2/leak_check.py    # against benchmark/track_b; writes dataset2/report.md
+```
 
 Pages that are only images get no text, and there is no OCR step. Most of them are covers, dividers and scanned auditor's reports. The largest loss is `bcc_ar_2024` (98 of 168 pages); the same bank's 2022 and 2023 reports and its 2024 financial statements are in the pool.
