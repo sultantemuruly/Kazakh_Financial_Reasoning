@@ -8,6 +8,7 @@ leak_check.py, and pytest's pythonpath lists dataset2 first.
 from __future__ import annotations
 
 import copy
+from collections import Counter
 import importlib.util
 import json
 import sys
@@ -72,6 +73,7 @@ def cfg(tmp_path):
     c = copy.deepcopy(CFG)
     c["paths"]["runs"] = str(tmp_path / "runs")
     c["paths"]["out"] = str(tmp_path / "out")
+    c["terms"]["exclude_runs"] = []
     return c
 
 
@@ -182,7 +184,7 @@ def test_pick_is_stratified_and_capped():
 
 def test_task_types_follow_shares():
     tt = tq.assign_task_types(100, CFG["task_shares"], CFG["tasks_per_term"])
-    assert all(len(set(t)) == len(t) and len(t) in (3, 4) for t in tt)
+    assert all(len(set(t)) == len(t) and len(t) in set(CFG["tasks_per_term"]) for t in tt)
     total = sum(len(t) for t in tt)
     for name, share in CFG["task_shares"].items():
         got = sum(name in t for t in tt) / total
@@ -267,6 +269,43 @@ def test_checks_reject(t, expect):
     errors, _ = checks.check_task(t, "күтілетін кредиттік шығындар", ["define", "name_term", "distinguish"], [],
                                   PASSAGES, LIM)
     assert any(expect in e for e in errors), errors
+
+
+@pytest.mark.parametrize("term,question,rejected", [
+    ("банк холдингі", "Банк акцияларының көп бөлігін иеленетін заңды тұлға қалай аталады?", False),  # one generic word
+    ("банк холдингі", "Банкті бақылайтын холдинг қалай аталады?", True),                          # head word
+    ("мемлекеттік бюджет", "Мемлекеттің кірістері мен шығыстарының жоспары қалай аталады?", False),
+    ("гудвилл", "Гудвилл қалай аталады?", True),
+    ("тұрақты қаржыландыру", "Экологиялық жобаларға қаражат тартуды қаржыда не дейді?", False),       # frame word
+    ("міндетті зейнетақы жарналарының салымшысы", "Зейнетақы қорында шоты бар адам қалай аталады?", False),
+    ("міндетті зейнетақы жарналарының салымшысы", "Міндетті зейнетақы жарналарын төлейтін адам қалай аталады?", True),
+])
+def test_name_term_giveaway(term, question, rejected):
+    assert checks._uses_term_words(term, question) is rejected
+
+
+def test_avoided_term_not_flagged_inside_longer_word():
+    _, w = checks.style_issues("Грант – қайтарымсыз қаржы.", "assistant")
+    assert not any("avoided" in x for x in w)
+
+
+def test_forms_balanced_and_deterministic():
+    types = tq.assign_task_types(200, CFG["task_shares"], CFG["tasks_per_term"])
+    forms = tq.assign_forms(types, CFG["task_forms"], 1, "r1")
+    assert forms == tq.assign_forms(types, CFG["task_forms"], 1, "r1")
+    for t, w in CFG["task_forms"].items():
+        got = Counter(f for tt, ff in zip(types, forms) for x, f in zip(tt, ff) if x == t)
+        n = sum(got.values())
+        for f, share in w.items():
+            assert abs(got[f] / n - share) < 0.05, (t, f, got)
+
+
+def test_earlier_terms_uses_processed_terms(cfg):
+    rd = common.run_dir(cfg, "old")
+    common.write_jsonl(rd / "queue.jsonl", [{"term_kk": "а"}, {"term_kk": "б"}])
+    assert tq.earlier_terms(rd.parent, ["old"]) == ["а", "б"]
+    common.write_jsonl(rd / "term_results.jsonl", [{"term_kk": "а"}])
+    assert tq.earlier_terms(rd.parent, ["old"]) == ["а"]
 
 
 def test_checks_type_not_assigned_or_repeated():

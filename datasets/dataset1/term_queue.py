@@ -163,12 +163,15 @@ def cap_per_document(rows: list[dict], cap: int) -> tuple[list[dict], list[dict]
 
 
 def earlier_terms(runs_dir: Path, run_ids: list[str]) -> list[str]:
+    """Terms an earlier run used: those it processed (term_results.jsonl), so the unprocessed tail
+    of a run stopped by its spend cap can be drawn again; its whole queue if it has no results."""
     terms = []
     for rid in run_ids:
         path = runs_dir / rid / "queue.jsonl"
         if not path.exists():
             raise FileNotFoundError(f"exclude_runs: {path} not found")
-        terms += [r["term_kk"] for r in read_jsonl(path)]
+        results = read_jsonl(runs_dir / rid / "term_results.jsonl")
+        terms += [r["term_kk"] for r in (results or read_jsonl(path))]
     return terms
 
 
@@ -302,6 +305,27 @@ def assign_task_types(n_terms: int, shares: dict[str, float], per_term: list[int
     return out
 
 
+def assign_forms(types: list[list[str]], forms: dict[str, dict[str, float]], seed: int, run: str) -> list[list[str | None]]:
+    """A question form per task: for each task type, the form with the largest shortfall against
+    its weight so far; ties broken by a seeded order. Deterministic; no form dominates."""
+    used: dict[str, Counter] = {t: Counter() for t in forms}
+    out = []
+    for i, tt in enumerate(types):
+        row = []
+        for t in tt:
+            w = forms.get(t)
+            if not w:
+                row.append(None)
+                continue
+            names = list(w)
+            seeded(seed, run, "form", i, t).shuffle(names)
+            best = min(names, key=lambda f: (used[t][f] + 1) / w[f])
+            used[t][best] += 1
+            row.append(best)
+        out.append(row)
+    return out
+
+
 def term_id(row: dict) -> str:
     return f"{row['source_id']}.p{_pnum(row['passage_id']):05d}.{short_hash(row['stem'])}"
 
@@ -350,9 +374,10 @@ def build(cfg: dict, terms: list[dict], passages: list[dict], run: str, n: int,
     chosen = pick(available, n, cfg["fields"], t["max_doc_share"], cfg["seed"], run)
     ps = PassageStems(passages)
     types = assign_task_types(len(chosen), cfg["task_shares"], cfg["tasks_per_term"])
+    forms = assign_forms(types, cfg.get("task_forms", {}), cfg["seed"], run)
     queue = []
     max_w = cfg["limits"]["excerpt_words"]
-    for i, (r, tt) in enumerate(zip(chosen, types)):
+    for i, (r, tt, ff) in enumerate(zip(chosen, types, forms)):
         sup = support_passages(r, ps, cfg["seed"])
         ex = [{"passage_id": pid, "source_id": ps.by_id[pid]["source_id"],
                "text": excerpt(ps.by_id[pid]["text"], r["term_kk"], max_w)} for pid in sup]
@@ -362,10 +387,11 @@ def build(cfg: dict, terms: list[dict], passages: list[dict], run: str, n: int,
             "source_id": r["source_id"], "passage_id": r["passage_id"], "n_passages": r["n_passages"],
             "support_passage_ids": sup, "excerpts": ex,
             "term2_kk": related_term(r, kept) if "distinguish" in tt else None,
-            "task_types": tt,
+            "task_types": tt, "task_forms": ff,
         })
     stats["queue_field_origin"] = Counter(f"{q['field']}|{q['term_origin']}" for q in queue)
     stats["queue_task_types"] = Counter(t for q in queue for t in q["task_types"])
+    stats["queue_task_forms"] = Counter(f"{t}|{f}" for q in queue for t, f in zip(q["task_types"], q["task_forms"]))
     stats["queue_sources"] = Counter(q["source_id"] for q in queue)
     return queue, stats
 

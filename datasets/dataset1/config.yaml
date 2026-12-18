@@ -12,8 +12,8 @@ paths:
 
 prompts:
   mine: mine_v1
-  writer: writer_v1
-  critic: critic_v1
+  writer: writer_v2          # pilot-01 used writer_v1 and critic_v1
+  critic: critic_v2
 
 # Models as in benchmark/track_a/config.yaml (writer, critic_a -> critic, miner). All go through
 # OpenRouter with the openai SDK; `extra_body` is sent as-is. Prices are $ per 1M tokens, checked
@@ -48,7 +48,7 @@ models:
 # The eight Track A fields (DESIGN.md "Fields"). Each should hold 8% to 25% of the examples.
 fields: [banking, insurance, capital_markets, monetary_macro, public_finance_tax, pensions_social,
          accounting_ifrs, corporate_finance_risk]
-field_share: {min: 0.08, max: 0.25}
+field_share: {min: 0.08, max: 0.25}   # targets only: not forced; a thin field is reported with its actual share (decision after pilot-01)
 
 # Field of each source document. Legal definitions take it as is. Mined terms take the field the
 # miner gives; this is the fallback when it gives none.
@@ -165,10 +165,24 @@ terms:
     - "электр"
     - "көміртег"
     - "станция"
+    # transport, subsoil, medical and disability terms: industry or social care, not finance (effort-test queue, 2026-12-19)
+    - транзит
+    - көмірсут
+    - жер қойнау
+    - "медициналық-әлеуметтік"
+    - медициналық абилитация
+    - медициналық оңалту
+    - мүгедек
+    - жүк айналым
+    - тасымал
+    - әуе желі
+    - жылу шығын
+    - ауыл шаруашылығ
+    - тауар өндіруші
     - "\\d"
     - "^(шарт|келісім|есеп|құжат|тексеру|өтініш|хабарлама|ақпарат)$"
   # Runs whose terms must not repeat in a new run (term_queue.py). Add each batch after its review.
-  exclude_runs: []
+  exclude_runs: [pilot-01]
 
 # Task types (DESIGN.md §2) and their target share of a run's tasks.
 task_shares:
@@ -178,7 +192,17 @@ task_shares:
   passage_question: 0.15
   define: 0.10
 with_passage: [explain_in_context, passage_question]
-tasks_per_term: [3, 4]       # term_queue.py alternates: even positions get 4 tasks, odd 3
+tasks_per_term: [3, 3]       # [odd, even positions]; 3 per term after pilot-01 (was [3, 4])
+
+# Question form of each task (writer_v2 describes each form). term_queue.py assigns one per task by
+# the largest shortfall against these weights, so no form dominates. Added after pilot-01, where the
+# writer used one wording for most tasks of a type.
+task_forms:
+  distinguish: {situation: 0.5, difference: 0.25, contrast: 0.25}
+  name_term: {what_called: 0.25, scenario: 0.25, name_it: 0.25, which_term: 0.25}
+  explain_in_context: {means: 0.25, sense: 0.25, explain: 0.25, role: 0.25}
+  passage_question: {why: 0.4, consequence: 0.3, relation: 0.3}
+  define: {what_is: 0.25, simple: 0.25, understand: 0.25, purpose: 0.25}
 
 limits:
   excerpt_words: 150         # a passage shown in a prompt or task, cut around the term
@@ -200,14 +224,15 @@ leak:
   doc_n: 13
   doc_share: 0.10
   char_n: 6
-  jaccard_threshold: 0.30    # default until calibrated on the pilot (DESIGN §4); change only with approval
+  jaccard_threshold: 0.21    # calibrated on pilot-01 (rewordings 0.223-0.458, pilot max 0.199); approved 2026-12-19; recheck on each batch
 
-# Token assumptions per call, for --dry-run. Rough until the pilot measures them.
+# Token assumptions per call, for --dry-run: measured on effort-med (writer_v2, critic_v2, medium
+# reasoning, 3 tasks per term), 2026-12-19.
 estimate:
-  writer_in: 9000
-  writer_cached_in: 3000
-  writer_out: 4000
-  critic_in: 5000
-  critic_out: 1500
+  writer_in: 6200
+  writer_cached_in: 1300
+  writer_out: 2650
+  critic_in: 3800
+  critic_out: 850
   miner_in: 900
   miner_out: 150

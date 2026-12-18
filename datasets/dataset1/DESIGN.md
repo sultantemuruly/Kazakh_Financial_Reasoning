@@ -36,7 +36,7 @@ The aim is for A1 and A2 to score higher than the base model, and the data is bu
 
 ## Fields
 
-The eight fields of Track A. Each gets 8% to 25% of the examples. A field that cannot reach 8% is reported, not padded with weak terms.
+The eight fields of Track A. Each should get 8% to 25% of the examples. The 8% minimum is a target, not forced (decision after pilot-01): monetary_macro, insurance and pensions_social have few sources in the pool, and each review reports the actual shares instead of padding them with weak terms.
 
 | field | Main sources in the pool |
 |---|---|
@@ -73,13 +73,15 @@ Each example is one user turn and one assistant turn. Answers are one to four se
 | `passage_question` | interpret in context | yes | 15% |
 | `define` | base knowledge | no | 10% |
 
+Each task also gets a question form (for example a situation, a plain «what is the difference» or a «can X be called Y» question for distinguish), assigned by `term_queue.py` by weight so that no wording dominates; half the distinguish tasks describe a situation and ask which of two terms fits it. The writer chooses the second term itself, one a learner would really confuse with the first (added after pilot-01, `writer_v2`). Three tasks per term.
+
 Closed-book answers still come from the passage the writer saw. A passage shown in a prompt is cut to at most about 150 words around the term, because many sources allow only short quotes.
 
 ### 3. Checks
 
 1. **Writer** (strong model, structured JSON): every answer follows from the given passages; no facts they do not support; short quotes only; figures, dates and names as the source gives them; Kazakh per [docs/kazakh_style_guide.md](../../docs/kazakh_style_guide.md).
 2. **Code checks** before the critic: valid JSON and task types, the term appears, length limits, at most 25 consecutive words copied from the passage, the automatic checks of dataset2's `style.py`.
-3. **Lenient critic** (cheap model): rejects only clear errors, meaning an answer the passage does not support, a wrong answer or a wrong term. Style, wording and "too easy" are not reasons to reject. Rejected tasks are dropped, not rewritten.
+3. **Lenient critic** (cheap model): rejects only clear errors, meaning an answer the passage does not support, a wrong answer or a wrong term. For tasks that show the excerpt it checks every claim against the excerpt: whose asset or liability, who pays and who receives, the direction of a change (`critic_v2`, after pilot-01). Style, wording and "too easy" are not reasons to reject. Rejected tasks are dropped, not rewritten.
 4. **Batch review by a coding agent**, separate from the pipeline: the code checks again over every example and a reading of a stratified sample against its passages. Notes go in `dataset1/review/<run>.md`.
 5. **Dedup**: exact and near-duplicate examples (char 6-gram Jaccard ≥ 0.6 between two dataset1 examples) are removed.
 6. **Leak check** against the benchmark (below).
@@ -88,7 +90,7 @@ Closed-book answers still come from the passage the writer saw. A passage shown 
 ### 4. Leak check
 
 1. **Verbatim n-grams**, normalised as in `overlap/overlap.py`: any word 8-gram shared with a Track A item (question, context, options) or a Track B item or template drops the example, and so does having 10% or more of its 13-grams in a blocklisted document.
-2. **Reworded copies**: char 6-gram Jaccard against every Track A item, as in dataset2's `leak_check.py`. The threshold is recalibrated on Track A in the pilot, from hand rewordings of about 10 Track A items and pilot examples on the same terms. Flagged examples are dropped.
+2. **Reworded copies**: char 6-gram Jaccard against every Track A item, as in dataset2's `leak_check.py`. The threshold was calibrated on the pilot from hand Kazakh rewordings of 10 Track A items (`calibration/track_a_rewordings.jsonl`, 0.223 to 0.458) and the pilot's examples (at most 0.199): **0.21**, approved after pilot-01 and rechecked on each batch. Flagged examples are dropped.
 3. **Term overlap, reported only**: how many dataset1 terms match a Track A `key_terms_kk` entry by stem, and how many Track A items have a matching term, so results can be compared on items with and without one.
 
 A score under the threshold is not proof of zero leakage, and the report says so.

@@ -32,14 +32,25 @@ def sentence_count(text: str) -> int:
     return n if n else 1
 
 
+# Words of the question frames in writer_v2 («Қаржыда ... не дейді?»): never a giveaway (batch-01:
+# «қаржыда» matched the head word of «тұрақты қаржыландыру»).
+FRAME_WORDS = {"қаржыда"}
+
+
 def _uses_term_words(term: str, text: str) -> bool:
-    """Any content word of the term (by stem, 4+ letters) appears in the text: the name_term
-    question gives the answer away."""
+    """The name_term question gives the answer away: it contains the term's head word (its last
+    content word) or more than half of its content words (by stem, 4+ letters). One generic word
+    of a multi-word term («банк» in «банк холдингі») is allowed (decision after pilot-01)."""
     ws = [w for w in term_stem(term).split() if len(w) >= 4]
     if not ws:
         return term.strip().lower() in text.lower()
-    have = {term_stem(w) for w in WORD.findall(text.lower()) if len(w) >= 3}
-    return any(any(h == w or h.startswith(w) or (len(h) >= 4 and w.startswith(h)) for h in have) for w in ws)
+    have = {term_stem(w) for w in WORD.findall(text.lower()) if len(w) >= 3 and w not in FRAME_WORDS}
+
+    def hit(w: str) -> bool:
+        return any(h == w or h.startswith(w) or (len(h) >= 4 and w.startswith(h)) for h in have)
+
+    hits = [hit(w) for w in ws]
+    return hits[-1] or sum(hits) * 2 > len(ws)
 
 
 def style_issues(text: str, where: str) -> tuple[list[str], list[str]]:
@@ -57,7 +68,8 @@ def style_issues(text: str, where: str) -> tuple[list[str], list[str]]:
     if m:
         warnings.append(f"{where}: case suffix on a bare number «{m.group(0)}»")
     for term in st.AVOID:
-        if term in text.lower():
+        # «қайтарым» is avoided, «қайтарымсыз» (non-repayable) is not: no -сыз/-сіз after the match
+        if re.search(re.escape(term) + r"(?!с[ыі]з)", text.lower()):
             warnings.append(f"{where}: avoided term «{term}»")
     for sent in st.SENTENCE.findall(text):
         if len(sent.split()) > st.MAX_WORDS:

@@ -5,9 +5,10 @@
     uv run python dataset1/generate.py --run mock-01 --terms 10 --mock        # no network
 
 For each term of runs/<run>/queue.jsonl (built by term_queue.py), in queue order:
-  1. writer (prompt writer_v1, structured JSON): the term's three or four assigned tasks;
+  1. writer (prompt `prompts.writer` in config.yaml, structured JSON): the term's assigned tasks,
+     each in its assigned question form;
   2. code checks (checks.py): failed tasks go to rejected.jsonl, no critic call is paid for them;
-  3. lenient critic (critic_v1), one call for the term's remaining tasks: accept or reject with
+  3. lenient critic (`prompts.critic`), one call for the term's remaining tasks: accept or reject with
      NOT_SUPPORTED / WRONG_ANSWER / WRONG_TERM / BROKEN.
 Accepted tasks are deduplicated (char 6-gram Jaccard >= dedup_jaccard against an earlier
 accepted example of the run).
@@ -53,6 +54,16 @@ def style_rules(cfg: dict) -> str:
     return "\n\n".join(prompt_section(sg, s) for s in ("3.1", "3.4", "3.5"))
 
 
+def task_list(q: dict) -> str:
+    forms = q.get("task_forms") or [None] * len(q["task_types"])
+    return ", ".join(f"{t} (form: {f})" if f else t for t, f in zip(q["task_types"], forms))
+
+
+def form_of(q: dict, task_type: str) -> str | None:
+    forms = q.get("task_forms") or []
+    return dict(zip(q["task_types"], forms)).get(task_type)
+
+
 def writer_messages(cfg: dict, q: dict, rules: str) -> list[dict]:
     pr = prompt_parts(cfg, "writer")
     ex = q["excerpts"]
@@ -62,7 +73,7 @@ def writer_messages(cfg: dict, q: dict, rules: str) -> list[dict]:
     user = fill(
         pr["user"], term_kk=q["term_kk"], field=q["field"], definition_kk=q.get("definition_kk") or "",
         source_1=ex[0]["source_id"], excerpt_1=ex[0]["text"], more_excerpts=more,
-        task_list=", ".join(q["task_types"]), term2_kk=q.get("term2_kk") or "(none: choose one)",
+        task_list=task_list(q), term2_kk=q.get("term2_kk") or "(none: choose one)",
         field_terms=terms_block(dpath(cfg, "style_guide"), cfg["field_terms"][q["field"]]),
     )
     return [{"role": "system", "content": fill(pr["system"], style_rules=rules)}, {"role": "user", "content": user}]
@@ -76,7 +87,8 @@ def critic_messages(cfg: dict, q: dict, tasks: list[dict]) -> list[dict]:
     for t in tasks:
         tag = " [excerpt shown]" if t["task_type"] in WITH_PASSAGE else ""
         t2 = f"\nsecond term: {t['term2_kk']}" if t.get("term2_kk") else ""
-        parts.append(f"Task {t['task_index']} ({t['task_type']}){tag}{t2}\nuser: {t['question']}\nassistant: {t['assistant']}")
+        form = f", form: {t['task_form']}" if t.get("task_form") else ""
+        parts.append(f"Task {t['task_index']} ({t['task_type']}{form}){tag}{t2}\nuser: {t['question']}\nassistant: {t['assistant']}")
     user = fill(pr["user"], term_kk=q["term_kk"], definition_kk=q.get("definition_kk") or "", excerpts=exc,
                 tasks="\n\n".join(parts))
     return [{"role": "system", "content": pr["system"]}, {"role": "user", "content": user}]
@@ -110,7 +122,7 @@ def process_term(client, cfg: dict, q: dict, passages: dict[str, dict], rules: s
     seen: list[str] = []
     candidates, rejected = [], []
     for k, t in enumerate(out.tasks, start=1):
-        task = {"task_index": k, "task_type": t.task_type, "term2_kk": t.term2_kk if t.task_type == "distinguish" else None,
+        task = {"task_index": k, "task_type": t.task_type, "task_form": form_of(q, t.task_type), "term2_kk": t.term2_kk if t.task_type == "distinguish" else None,
                 "question": t.user.strip(), "assistant": t.assistant.strip(),
                 "user": compose_user(t.task_type, t.user, q["excerpts"][0]["text"])}
         errors, warnings = check_task(task, q["term_kk"], q["task_types"], seen, full_passages, cfg["limits"])
@@ -154,13 +166,14 @@ def make_record(cfg: dict, q: dict, c: dict, critic_reason: str) -> dict:
     return {
         "id": example_id(q, c["task_index"], c["task_type"]), "term_id": q["term_id"],
         "messages": [{"role": "user", "content": c["user"]}, {"role": "assistant", "content": c["assistant"]}],
-        "task_type": c["task_type"], "with_passage": c["task_type"] in WITH_PASSAGE,
+        "task_type": c["task_type"], "task_form": c.get("task_form"), "with_passage": c["task_type"] in WITH_PASSAGE,
         "term_kk": q["term_kk"], "term2_kk": c.get("term2_kk"), "term_origin": q["term_origin"],
         "field": q["field"], "source_id": q["source_id"], "passage_id": q["passage_id"],
         "support_passage_ids": q["support_passage_ids"],
         "excerpt_passage_id": q["excerpts"][0]["passage_id"] if c["task_type"] in WITH_PASSAGE else None,
         "run": q["run"], "split": None,
-        "writer_model": cfg["models"]["writer"]["id"], "critic_model": cfg["models"]["critic"]["id"],
+        "writer_model": cfg["models"]["writer"]["id"],
+        "writer_reasoning": cfg["models"]["writer"].get("extra_body", {}).get("reasoning"), "critic_model": cfg["models"]["critic"]["id"],
         "critic_verdict": "accept", "critic_reason": critic_reason, "warnings": c.get("warnings", []),
         "prompt_versions": {"writer": cfg["prompts"]["writer"], "critic": cfg["prompts"]["critic"]},
     }
@@ -291,8 +304,12 @@ def main(argv=None, mock_script=None, client=None) -> int:
     ap.add_argument("--mock", action="store_true")
     ap.add_argument("--config", default=None)
     ap.add_argument("--pool", default=None, help="override paths.passages")
+    ap.add_argument("--writer-effort", choices=["low", "medium", "high"], default=None,
+                    help="override the writer's reasoning effort (config: models.writer.extra_body.reasoning)")
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
+    if a.writer_effort:
+        cfg["models"]["writer"].setdefault("extra_body", {})["reasoning"] = {"effort": a.writer_effort}
     rd = run_dir(cfg, a.run)
     queue = read_jsonl(rd / "queue.jsonl")
     if not queue:
