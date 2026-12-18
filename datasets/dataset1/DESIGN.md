@@ -1,6 +1,6 @@
 # dataset1 design: terminology instruction data
 
-This file records how dataset1, the terminology data for adapters A1 and A2 (see [../PLAN.md](../PLAN.md)), is built. The approach was agreed on 2026-12-16 and the details on 2026-12-18. Nothing has been generated or trained yet. The build instruction for the coding agent is [`docs/prompts/dataset1_build.md`](../../docs/prompts/dataset1_build.md).
+This file records how dataset1, the terminology data for adapters A1 and A2 (see [../PLAN.md](../PLAN.md)), is built. The approach was agreed on 2026-12-16 and the details on 2026-12-18. Nothing has been generated or trained yet.
 
 ## Approach
 
