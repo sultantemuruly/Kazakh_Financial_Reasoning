@@ -46,3 +46,7 @@ benchmark/track_a/runs/
 datasets/extract/out/*
 !datasets/extract/out/report.md
 datasets/**/*.jsonl
+# dataset1: term lists, runs and LLM call logs (rebuildable; never commit)
+datasets/dataset1/out/
+datasets/dataset1/runs/
+!datasets/dataset1/calibration/*.jsonl

@@ -1,93 +1,121 @@
 # dataset1 design: terminology instruction data
 
-This file records how I plan to build dataset1, the terminology data for adapters A1 and A2 (see [../PLAN.md](../PLAN.md)). Agreed on 2026-12-16. Nothing here has been generated or trained yet.
+This file records how dataset1, the terminology data for adapters A1 and A2 (see [../PLAN.md](../PLAN.md)), is built. The approach was agreed on 2026-12-16 and the details on 2026-12-18. Nothing has been generated or trained yet. The build instruction for the coding agent is [`docs/prompts/dataset1_build.md`](../../docs/prompts/dataset1_build.md).
 
 ## Approach
 
-dataset1 is **instruction data generated from the clean training pool**: each example is a Kazakh instruction and a Kazakh answer about a financial term, grounded in a passage that uses the term. The adapters are trained on these examples with supervised fine-tuning (SFT).
+dataset1 is **instruction data generated from the clean training pool**: each example is a Kazakh instruction and a short Kazakh answer about a financial term, grounded in a passage that uses the term. The adapters are trained on it with supervised fine-tuning (SFT).
 
 I considered two ways to teach terminology:
 
 | Option | What the model sees | Decision |
 |---|---|---|
 | (a) Continued pretraining | The raw passages, as plain text | Not chosen |
-| (b) Instruction tuning on synthetic tasks | Tasks built from the passages: define a term, explain it in context, pick the right term, relate two terms | **Chosen** |
+| (b) Instruction tuning on synthetic tasks | Tasks built from the passages: tell two terms apart, name the term, explain it in context, define it | **Chosen** |
 
-Option (b) matches how the benchmark asks questions and how a fine-tuned assistant is used, and it fits a LoRA adapter trained on a few thousand examples. It follows work that turns domain text into reading-comprehension and instruction tasks:
+Option (b) fits a LoRA adapter trained on a few thousand examples and matches how a fine-tuned assistant is used. It follows work that turns domain text into reading-comprehension and instruction tasks:
 
 - Cheng, Huang and Wei, *Adapting Large Language Models via Reading Comprehension* (AdaptLLM), ICLR 2024. It includes a finance domain.
 - Cheng et al., *Instruction Pre-Training: Language Models are Supervised Multitask Learners*, EMNLP 2024.
 - Wang et al., *Self-Instruct: Aligning Language Models with Self-Generated Instructions*, ACL 2023.
 
+## A fair test
+
+The aim is for A1 and A2 to score higher than the base model, and the data is built to give them the best chance that a fair test allows. Data shaped by the benchmark items would only show that the model saw the test, so:
+
+- **No benchmark material.** Terms, passages and wording come only from the clean pool. Overlap with Track A terms is measured and reported, never used to choose terms.
+- **Same skills, different items.** Track A tests three skills: telling near-synonyms apart (74 of 145 items), picking the right term or instrument for a situation (43) and interpreting a term in context (28). The task types below train these skills, with shares that follow that weighting. This is the rule dataset2 used for its `seen` templates.
+- **Same fields.** dataset1 uses Track A's eight fields, each with a minimum share.
+- **No format advantage.** Track A is four-option multiple choice. dataset2 has no lettered options, so dataset1 has none either: "name the term" is an open answer. All adapters get the same evaluation prompt.
+- **Matched size.** About 3,400 examples, the same as dataset2, so A1 and A3 differ in what they teach, not in volume. The report also gives token counts.
+- **Tuning without the benchmark.** Training choices (epochs, learning rate, mix) are made on a dev probe of about 100 term questions built from the clean pool. Each adapter is scored on the benchmark once, at the end.
+
 ## Input
 
-`datasets/quality/passages.jsonl`: the training pool after the benchmark overlap check and the quality filter. As of 2026-12-16 it holds 8,913 passages (about 1.58M words) from 47 documents: current versions of 12 laws and the 2026 Tax Code, and annual reports and financial statements dated 2021 to 2026. See [../README.md](../README.md) for how it is built.
+`datasets/quality/passages.jsonl`: the training pool after the blocklist guard, the benchmark overlap check and the quality filter. As of 2026-12-16 it holds 8,913 passages (about 1.58M words) from 47 documents: the 2026 Tax Code, the Social Code, 11 financial laws, and annual reports and financial statements dated 2021 to 2026. See [../README.md](../README.md).
 
-Terms come **only from this pool**, never from benchmark items or concepts.
+## Fields
+
+The eight fields of Track A. Each gets 8% to 25% of the examples. A field that cannot reach 8% is reported, not padded with weak terms.
+
+| field | Main sources in the pool |
+|---|---|
+| `banking` | banking, collection, credit bureau, microfinance and payments laws; BCC, Jusan, Eurasian Bank, VTB, ACB, KHC reports |
+| `insurance` | insurance activity and deposit insurance laws; Eurasia Insurance; KDIF |
+| `capital_markets` | securities market and investment fund laws; issuer reports |
+| `monetary_macro` | NBK law, NBK annual report, financial stability report |
+| `public_finance_tax` | 2026 Tax Code |
+| `pensions_social` | Social Code |
+| `accounting_ifrs` | accounting law; financial statement notes (KEGOC, KMG, Air Astana, Kazakhtelecom, Samruk-Kazyna, Baiterek) |
+| `corporate_finance_risk` | risk, capital and financing sections of the annual reports |
 
 ## Pipeline
 
-### 1. Term extraction (no LLM)
+Generation runs in **batches, the way Track A was built**: each batch is a named run (`pilot-01`, `batch-01`, `batch-02`, …) with its own spend cap and a coverage table printed first. No term is repeated from an earlier run. After each batch a coding agent reviews it, the prompts are fixed if needed, and then the next batch runs. Runs stay on the machine that ran them (gitignored).
 
-A deterministic script builds a candidate term list with the passages that support each term:
+### 1. Term list
 
-- **Legal definitions.** Laws and the Tax Code define their terms in fixed forms, such as numbered items in a "негізгі ұғымдар" article («1) X – …;») and sentences like «X деп … түсініледі». These give a term together with its official definition.
-- **Frequent noun phrases.** Multi-word phrases that recur across several documents (by document frequency, not raw count), after stop words and numbers are removed.
-- **Glossaries and abbreviation lists** in annual reports, where they survive the quality filter.
+- **Legal definitions (no LLM).** `terms.py` reads the definition articles of the laws, the Tax Code and the Social Code: numbered items in «негізгі ұғымдар» articles («1) X – …;») and sentences of the form «X деп … түсініледі». Each term keeps its official definition, its passage id and a field taken from its source document.
+- **Report terms (cheap LLM).** `mine_terms.py` reads a sample of report passages and lists the financial terms each one uses, with a field. This fills the fields that laws cover thinly (`accounting_ifrs`, `corporate_finance_risk`, `monetary_macro`).
+- Terms are deduplicated by shared stem, filtered with reject patterns (document titles, committee and regulation names), and capped so no source document gives more than 20% of the terms.
 
-Each term records its source documents and passage ids. Terms are grouped by area (tax, banking, insurance, pensions, securities, corporate reporting) to show which areas are thin.
+Frequent-noun-phrase counting, in the 2026-12-16 draft, is dropped: Kazakh suffixes split one term into many surface forms, and without a lemmatiser the counts are noisy.
 
-### 2. Task writing (LLM writer)
+### 2. Tasks
 
-For each term, the writer receives the term and one or two supporting passages and writes a few tasks of these types:
+Each example is one user turn and one assistant turn. Answers are one to four sentences of prose, with no step format.
 
-| Type | Example instruction |
-|---|---|
-| Define | Define the term as used in Kazakhstan's financial regulation. |
-| Explain in context | Given the passage, explain what the term means here and why it matters. |
-| Pick the term | Given a definition or a described situation, choose the correct term from options. |
-| Relate two terms | Explain how two terms from the same area differ or connect. |
+| task_type | Track A skill | Passage in the prompt | Share |
+|---|---|---|---:|
+| `distinguish` | near-synonyms | no | 30% |
+| `name_term` | pick the instrument | no | 20% |
+| `explain_in_context` | interpret in context | yes | 25% |
+| `passage_question` | interpret in context | yes | 15% |
+| `define` | base knowledge | no | 10% |
 
-Rules:
+Closed-book answers still come from the passage the writer saw. A passage shown in a prompt is cut to at most about 150 words around the term, because many sources allow only short quotes.
 
-- Every answer must follow from the given passage. The writer may not add facts the passage does not support.
-- All text is in Kazakh and follows [docs/kazakh_style_guide.md](../../docs/kazakh_style_guide.md).
-- Tasks quote at most short spans of the passage, since many sources allow only short quotes.
-- Figures, dates and names stay as the source gives them, with the source date kept.
+### 3. Checks
 
-I will reuse Track A's model setup and runner where it fits: OpenRouter through the `openai` SDK, the writer model, structured outputs and the spend cap that stops a run before it exceeds its budget.
+1. **Writer** (strong model, structured JSON): every answer follows from the given passages; no facts they do not support; short quotes only; figures, dates and names as the source gives them; Kazakh per [docs/kazakh_style_guide.md](../../docs/kazakh_style_guide.md).
+2. **Code checks** before the critic: valid JSON and task types, the term appears, length limits, at most 25 consecutive words copied from the passage, the automatic checks of dataset2's `style.py`.
+3. **Lenient critic** (cheap model): rejects only clear errors, meaning an answer the passage does not support, a wrong answer or a wrong term. Style, wording and "too easy" are not reasons to reject. Rejected tasks are dropped, not rewritten.
+4. **Batch review by a coding agent**, separate from the pipeline: the code checks again over every example and a reading of a stratified sample against its passages. Notes go in `dataset1/review/<run>.md`.
+5. **Dedup**: exact and near-duplicate examples (char 6-gram Jaccard ≥ 0.6 between two dataset1 examples) are removed.
+6. **Leak check** against the benchmark (below).
+7. **LLM language review** of a final sample, as for dataset2. Public docs say "reviewed by an LLM".
 
-### 3. Grounding check (LLM critic)
+### 4. Leak check
 
-A cheaper critic model reads each task with its passage and accepts or rejects it:
+1. **Verbatim n-grams**, normalised as in `overlap/overlap.py`: any word 8-gram shared with a Track A item (question, context, options) or a Track B item or template drops the example, and so does having 10% or more of its 13-grams in a blocklisted document.
+2. **Reworded copies**: char 6-gram Jaccard against every Track A item, as in dataset2's `leak_check.py`. The threshold is recalibrated on Track A in the pilot, from hand rewordings of about 10 Track A items and pilot examples on the same terms. Flagged examples are dropped.
+3. **Term overlap, reported only**: how many dataset1 terms match a Track A `key_terms_kk` entry by stem, and how many Track A items have a matching term, so results can be compared on items with and without one.
 
-- the answer is supported by the passage,
-- the question has one correct answer (for "pick the term", exactly one option is right),
-- the Kazakh is correct and the terms follow the style guide.
+A score under the threshold is not proof of zero leakage, and the report says so.
 
-Rejected tasks are dropped, not rewritten.
+## Size, split and cost
 
-### 4. Overlap check and dedup (no LLM)
+- About 1,150 terms, three tasks per term after the critic, **about 3,400 examples**, with 5% held back as a dev set for watching training loss. The split is by term.
+- A pilot of 50 terms (about 150 to 200 examples), then about six batches of 150 to 200 terms.
+- Estimated cost: $20 to $30 in total including the pilot and the OpenRouter card fee, from Track A's measured $0.065 per concept. The pilot gives the real figure.
+- Models (Track A's setup, checked on OpenRouter before the pilot): writer `google/gemini-3.1-pro-preview` (Flex), critic `anthropic/claude-haiku-5.5`, miner `deepseek/deepseek-v4.1-flash`.
 
-- The same n-gram check as `overlap/overlap.py` runs on every generated example against all benchmark items and blocklisted documents. Any match drops the example.
-- Near-duplicate examples are removed, along with exact copies of a source sentence used as an answer.
+## Record format
 
-### 5. Human review
+dataset2's field names where they apply, so training code reads both the same way:
 
-I review a random sample (about 100 examples, spread over task types and areas) for grounding, correctness and language, using the same approach as the Track A review. If the sample shows a systematic problem, the prompt or the critic is fixed and the affected examples are regenerated.
+```json
+{"id": "d1.law_banks_2026.p00042.t1.distinguish",
+ "messages": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}],
+ "task_type": "distinguish", "with_passage": false,
+ "term_kk": "...", "term2_kk": "...", "term_origin": "legal_definition",
+ "field": "banking", "source_id": "law_banks_2026", "passage_id": "law_banks_2026.kk.p00042",
+ "run": "batch-01", "split": "train", "writer_model": "...", "critic_model": "...",
+ "critic_verdict": "accept", "prompt_versions": {"writer": "writer_v1", "critic": "critic_v1"}}
+```
 
 ## Outputs
 
-- `datasets/dataset1/`: the scripts and a committed `report.md` with counts per step, task type and area, critic pass rates and review results.
-- The generated examples (jsonl) are gitignored, like the rest of the extracted data.
-- A train/validation split by source document, so no document contributes to both.
-- After generation, a report of how many dataset1 terms also appear in the benchmark. Some overlap is expected, because that is the effect being measured. The n-gram check makes sure no benchmark sentence or item text is in the data.
-- Every prompt used to write or judge examples is saved under [`docs/prompts/`](../../docs/prompts/).
-
-## Size and cost
-
-The target is a few thousand examples. Based on Track A's measured cost per call, I estimate $15 to $30 including a pilot. This is an estimate to check in the pilot, not a measured figure.
-
-## Relation to dataset2
-
-dataset2, the worked reasoning data, is built separately. Its templates are written fresh, not derived from Track B, and it has step-by-step solutions whose numeric answers are all computed by code. It also gets a similarity check against Track B. See [../PLAN.md](../PLAN.md).
+- `datasets/dataset1/`: the scripts, `config.yaml`, review notes per batch and a committed `report.md` with counts per run, task type and field, critic pass rates, the leak check and the term overlap.
+- Generated examples and runs are gitignored, like the rest of the extracted data.
+- Every prompt used to mine terms, write or judge examples is saved under [`docs/prompts/dataset1/`](../../docs/prompts/) with a version header.
