@@ -6,8 +6,11 @@ requires-python = ">=3.13"
 dependencies = [
     "cryptography>=46.0.0",
     "httpx>=0.29.0",
+    "openai>=3.66.0",
+    "pydantic>=2.14.4",
     "pymupdf>=2.2",
     "pypdf>=7.3.1",
+    "python-dotenv>=1.2.4",
     "pyyaml>=6.0.4",
     "truststore>=0.10.0",
 ]
@@ -18,4 +21,4 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["sources", "extract", "overlap", "quality", "dataset2"]
+pythonpath = ["sources", "extract", "overlap", "quality", "dataset2", "dataset1"]

@@ -26,6 +26,10 @@ Only `extract/out/report.md`, `overlap/report.md` and `quality/report.md` are co
 
 Later steps that use passages (term list, dataset1) read `quality/passages.jsonl`, never `extract/passages.jsonl` or `overlap/passages.clean.jsonl`.
 
+## dataset1
+
+[dataset1/](dataset1/) builds terminology instruction data from `quality/passages.jsonl`: legal definitions (`terms.py`) and LLM-mined report terms (`mine_terms.py`) feed a per-run term queue (`term_queue.py`); `generate.py` writes tasks with an LLM, checks them in code and with a lenient critic; `leak_check.py` compares every example with the benchmark. Runs are batches (`pilot-01`, `batch-01`, …) with their own spend cap, kept in `dataset1/runs/` (gitignored); each is reviewed in `dataset1/review/<run>.md`. See [dataset1/DESIGN.md](dataset1/DESIGN.md). Prompts are in [`docs/prompts/dataset1/`](../docs/prompts/dataset1/).
+
 ## dataset2
 
 [dataset2/](dataset2/) does not read the passage pool. It renders 85 code-built templates (3,400 examples) whose numbers are sampled and whose answers and steps are computed in Python. The Kazakh wording was drafted by Claude and reviewed by an LLM. See [dataset2/DESIGN.md](dataset2/DESIGN.md) for the design and the build status, and [dataset2/report.md](dataset2/report.md) for counts and the Track B leak check.

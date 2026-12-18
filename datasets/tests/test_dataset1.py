@@ -1,0 +1,405 @@
+"""dataset1: legal-definition patterns, dedup and caps, queue stratification and exclude_runs,
+code checks, leak-check scores, and a full generate.py run with Track A's MockClient (no network).
+
+dataset1 modules are loaded by path under d1_* names: dataset2 also has generate.py and
+leak_check.py, and pytest's pythonpath lists dataset2 first.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+D1 = Path(__file__).resolve().parents[1] / "dataset1"
+if str(D1) not in sys.path:  # pytest's pythonpath has it, after dataset2; never put it first
+    sys.path.append(str(D1))
+
+
+def _load(name: str, file: str):
+    spec = importlib.util.spec_from_file_location(name, D1 / file)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+common = _load("common", "common.py")
+terms = _load("d1_terms", "terms.py")
+tq = _load("d1_term_queue", "term_queue.py")
+checks = _load("checks", "checks.py")
+gen = _load("d1_generate", "generate.py")
+leak = _load("d1_leak_check", "leak_check.py")
+mine = _load("d1_mine_terms", "mine_terms.py")
+from d1_mock import MockScript  # noqa: E402
+
+CFG = common.load_config()
+
+
+# ---------------------------------------------------------------- fixtures
+
+
+def passage(pid: str, text: str, source: str | None = None, title: str = "") -> dict:
+    src = source or pid.split(".kk.")[0]
+    return {"passage_id": pid, "source_id": src, "lang": "kk", "section_title": title, "text": text}
+
+
+BANK_LAW = """Осы Заңда мынадай негізгі ұғымдар пайдаланылады:
+
+1) «депозиттік сертификат» – банк шығаратын, салым сомасын және сыйақыны алу құқығын куәландыратын бағалы қағаз;
+
+2) бақылау – мынадай шарттардың бірі:
+
+бір тұлға дауыс беретін акциялардың елу пайыздан астамын иеленген;
+
+бір тұлғаның атқарушы органның жартысын сайлау мүмкіндігі болған;
+
+3) кредиттік тәуекел — қарыз алушының міндеттемелерін орындамауынан туындайтын шығын ықтималдығы;
+"""
+
+DEP_TEXT = ("Осы баптың мақсаттары үшін банктің субординарлық борышы деп банктің қамтамасыз етілмеген "
+            "борыштық міндеттемесі түсініледі. Мұндай борыш банк таратылған кезде соңғы кезекте өтеледі. "
+            "Тауардың жойылуы орын алған оқиға тауардың шығыны деп түсініледі. "
+            "Сондай-ақ «қор биржасы» деп түсініледі.")
+
+
+@pytest.fixture
+def cfg(tmp_path):
+    c = copy.deepcopy(CFG)
+    c["paths"]["runs"] = str(tmp_path / "runs")
+    c["paths"]["out"] = str(tmp_path / "out")
+    return c
+
+
+def pool() -> list[dict]:
+    rep = ("Банк күтілетін кредиттік шығындарға резерв құрады. Қарыз портфелінің сапасы жақсарды, "
+           "сондықтан провизиялар азайды. Таза пайыздық маржа тұрақты болып қалды. ")
+    rows = [passage("law_banks_2026.kk.p00001", BANK_LAW, title="1-бап. Осы Заңда пайдаланылатын негізгі ұғымдар"),
+            passage("law_banks_2026.kk.p00002", DEP_TEXT, title="12-бап. Субординарлық борыш")]
+    for i in range(1, 25):
+        rows.append(passage(f"bcc_ar_2023.kk.p{i:05d}", rep * 6))
+        rows.append(passage(f"kmg_ar_2023.kk.p{i:05d}", ("Компания өтімділік тәуекелін басқарады. Қарыз капиталы мен "
+                                                       "меншікті капиталдың арақатынасы өзгерді. ") * 8))
+    return rows
+
+
+# ---------------------------------------------------------------- terms.py
+
+
+def test_numbered_items_with_quotes_dashes_and_multiline():
+    got = dict(terms.numbered_definitions(BANK_LAW))
+    assert "депозиттік сертификат" in got            # «» stripped, – dash
+    assert got["депозиттік сертификат"].startswith("банк шығаратын")
+    assert "кредиттік тәуекел" in got                # — dash
+    assert "бақылау" in got                          # multi-line item keeps its sub-paragraphs
+    assert "елу пайыздан астамын" in got["бақылау"] and "жартысын сайлау" in got["бақылау"]
+    assert "кредиттік тәуекел" not in got["бақылау"]
+
+
+def test_numbered_item_with_bucan_ari_bracket():
+    text = ("Осы Кодексте мынадай негізгі ұғымдар пайдаланылады:\n\n"
+            "5) әлеуметтік аударымдарды төлеуші (бұдан әрі – төлеуші) – әлеуметтік аударымдарды төлейтін жұмыс беруші;\n\n"
+            "6) жарна – төлем;\n")
+    got = dict(terms.numbered_definitions(text))
+    assert got["әлеуметтік аударымдарды төлеуші"] == "әлеуметтік аударымдарды төлейтін жұмыс беруші"
+    assert got["жарна"] == "төлем"
+
+
+def test_dep_pattern_strips_preamble_and_skips_unbounded_terms():
+    got = dict(terms.dep_definitions(DEP_TEXT))
+    assert "банктің субординарлық борышы" in got
+    assert got["банктің субординарлық борышы"].startswith("банктің қамтамасыз етілмеген")
+    # «… тауардың шығыны деп түсініледі»: nothing between деп and түсініледі, no «»: skipped
+    assert not any("шығыны" in t for t in got)
+    assert "қор биржасы" in got  # quoted term before «деп түсініледі» is taken
+
+
+def test_extract_only_legal_sources_and_definition_articles(cfg):
+    rows = terms.extract(pool(), cfg)
+    assert {r["source_id"] for r in rows} == {"law_banks_2026"}
+    assert all(r["term_origin"] == "legal_definition" and r["field"] == "banking" for r in rows)
+    assert rows == sorted(rows, key=lambda r: (r["passage_id"], r["term_kk"]))
+
+
+# ---------------------------------------------------------------- dedup, caps, queue
+
+
+def term_row(term, source="bcc_ar_2023", pid=None, field="banking", origin="mined", definition=""):
+    return {"term_kk": term, "definition_kk": definition, "passage_id": pid or f"{source}.kk.p00001",
+            "source_id": source, "field": field, "term_origin": origin}
+
+
+def test_same_term_merges_forms_but_keeps_distinct_terms():
+    assert common.same_term("амортизацияланған құн", "амортизацияланған құнын")
+    assert common.same_term("депозиттер", "депозиттерді")
+    assert not common.same_term("бағалы қағаз", "борыштық бағалы қағаздар")
+    assert not common.same_term("эмиссиялық бағалы қағаздар", "құжаттық бағалы қағаздар")
+
+
+def test_group_by_stem_prefers_legal_definition():
+    rows = [term_row("кредиттік тәуекел"), term_row("кредиттік тәуекелі"),
+            term_row("кредиттік тәуекел", "law_banks_2026", origin="legal_definition", definition="шығын ықтималдығы")]
+    g = tq.group_by_stem(rows)
+    assert len(g) == 1
+    assert g[0]["term_origin"] == "legal_definition" and g[0]["n_passages"] == 2
+
+
+def test_reject_patterns(cfg):
+    assert tq.reject_reason(term_row("банк лицензиясы"), cfg)
+    assert tq.reject_reason(term_row("уәкілетті орган"), cfg)
+    assert tq.reject_reason(term_row("шарт"), cfg)
+    assert tq.reject_reason(term_row("медициналық-әлеуметтік сараптама", "social_code", origin="legal_definition",
+                                     definition="мүгедектікті белгілеу"), cfg)
+    assert tq.reject_reason(term_row("таза пайыздық маржа"), cfg) is None
+
+
+def test_document_cap():
+    rows = [dict(term_row(f"термин{i} сөзі", "tax_code_2026"), stem=f"t{i}", n_passages=1) for i in range(10)]
+    rows += [dict(term_row("басқа ұғым", "bcc_ar_2023"), stem="b", n_passages=1)]
+    kept, dropped = tq.cap_per_document(rows, 3)
+    assert sum(1 for r in kept if r["source_id"] == "tax_code_2026") == 3
+    assert len(dropped) == 7
+
+
+def test_pick_is_stratified_and_capped():
+    fields = ["banking", "insurance", "capital_markets"]
+    rows = []
+    for f in fields:
+        for i in range(10):
+            src = "tax_code_2026" if f == "banking" else f"src_{f}_{i % 3}"
+            rows.append(dict(term_row(f"{f} термин {i}", src, field=f), stem=f"{f}{i}", n_passages=1))
+    out = tq.pick(rows, 12, fields, 0.25, 1, "r1")
+    by_field = {f: sum(1 for r in out if r["field"] == f) for f in fields}
+    assert len(out) == 12
+    assert by_field["banking"] == 3            # its only source is capped at 25% of 12
+    assert by_field["insurance"] >= 4 and by_field["capital_markets"] >= 4
+    assert out == tq.pick(rows, 12, fields, 0.25, 1, "r1")                  # deterministic
+
+
+def test_task_types_follow_shares():
+    tt = tq.assign_task_types(100, CFG["task_shares"], CFG["tasks_per_term"])
+    assert all(len(set(t)) == len(t) and len(t) in (3, 4) for t in tt)
+    total = sum(len(t) for t in tt)
+    for name, share in CFG["task_shares"].items():
+        got = sum(name in t for t in tt) / total
+        assert abs(got - share) < 0.03, (name, got)
+
+
+def build_pool_files(cfg):
+    out = common.out_dir(cfg)
+    common.write_jsonl(out / "terms_legal.jsonl", terms.extract(pool(), cfg))
+    mined = [term_row("күтілетін кредиттік шығындар", pid="bcc_ar_2023.kk.p00003"),
+             term_row("таза пайыздық маржа", pid="bcc_ar_2023.kk.p00004"),
+             term_row("өтімділік тәуекелі", "kmg_ar_2023", pid="kmg_ar_2023.kk.p00002", field="corporate_finance_risk"),
+             term_row("қарыз капиталы", "kmg_ar_2023", pid="kmg_ar_2023.kk.p00003", field="corporate_finance_risk")]
+    common.write_jsonl(out / "terms_mined.jsonl", mined)
+
+
+def test_queue_build_and_exclude_runs(cfg):
+    build_pool_files(cfg)
+    cfg["terms"]["max_doc_share"] = 0.5
+    q1, stats = tq.build(cfg, tq.load_terms(cfg), pool(), "r1", 4)
+    assert len(q1) == 4
+    assert all(q["excerpts"] and q["task_types"] for q in q1)
+    assert all(common.word_count(e["text"]) <= cfg["limits"]["excerpt_words"] for q in q1 for e in q["excerpts"])
+    common.write_jsonl(common.run_dir(cfg, "r1") / "queue.jsonl", q1)
+    q2, _ = tq.build(cfg, tq.load_terms(cfg), pool(), "r2", 10, exclude_runs=["r1"])
+    used = {q["term_kk"] for q in q1}
+    assert not used & {q["term_kk"] for q in q2}
+    with pytest.raises(FileNotFoundError):
+        tq.build(cfg, tq.load_terms(cfg), pool(), "r3", 2, exclude_runs=["missing-run"])
+
+
+def test_excerpt_limits_and_keeps_text():
+    text = " ".join(f"Сөйлем {i} қарапайым мәтін." for i in range(80)) + " Мұнда таза пайыздық маржа аталады. " + \
+           " ".join(f"Соңғы {i} сөйлем." for i in range(80))
+    e = common.excerpt(text, "таза пайыздық маржа", 40)
+    assert "таза пайыздық маржа" in e and common.word_count(e) <= 40
+    assert e in text  # whole sentences, unchanged
+
+
+# ---------------------------------------------------------------- code checks
+
+
+LIM = CFG["limits"]
+PASSAGES = ["Банк күтілетін кредиттік шығындарға резерв құрады, өйткені қарыз алушылардың бір бөлігі "
+            "міндеттемелерін уақытында орындамауы мүмкін және бұл шығындар алдын ала бағаланады, ал резервтің "
+            "мөлшері әр есепті күнге қайта қаралып, пайда немесе залал құрамында танылады."]
+
+
+def task(tt, q, a, t2=None):
+    return {"task_type": tt, "term2_kk": t2, "question": q, "user": q, "assistant": a}
+
+
+def test_checks_accept_a_good_task():
+    t = task("define", "Күтілетін кредиттік шығындар деген не?",
+             "Күтілетін кредиттік шығындар – қарыз алушы төлемейтін жағдайда банк болашақта жоғалтуы мүмкін соманың бағасы. "
+             "Банк оны алдын ала резерв ретінде таниды.")
+    errors, _ = checks.check_task(t, "күтілетін кредиттік шығындар", ["define"], [], PASSAGES, LIM)
+    assert errors == []
+
+
+@pytest.mark.parametrize("t,expect", [
+    (task("define", "Бұл не?", "Ол банктегі ақша."), "term not in the task"),
+    (task("name_term", "Күтілетін кредиттік шығындар қалай аталады?", "Бұл – күтілетін кредиттік шығындар."),
+     "name_term: the question contains the term"),
+    (task("distinguish", "Күтілетін кредиттік шығындар мен резервтің айырмашылығы неде?", "Біріншісі – бағалау. Екіншісі – сома.", None),
+     "distinguish: no second term"),
+    (task("define", "Күтілетін кредиттік шығындар деген не? A) бір B) екі", "Күтілетін кредиттік шығындар – болжам."),
+     "user: lettered options"),
+    (task("define", "Күтілетін кредиттік шығындар деген не?", "Күтілетін кредиттік шығындар – " + "сөз " * 130 + "."),
+     "answer"),
+    (task("define", "Күтілетін кредиттік шығындар деген не?",
+          "Күтілетін кредиттік шығындар. Бір. Екі. Үш. Төрт. Бес."), "sentences"),
+    (task("define", "Күтілетін кредиттік шығындар деген не?",
+          "Күтілетін кредиттік шығындар: банк күтілетін кредиттік шығындарға резерв құрады, өйткені қарыз алушылардың бір бөлігі "
+          "міндеттемелерін уақытында орындамауы мүмкін және бұл шығындар алдын ала бағаланады, ал резервтің мөлшері әр "
+          "есепті күнге қайта қаралады."), "copies"),
+    (task("define", "Күтілетін кредиттік шығындар деген не?", "Күтілетін кредиттік шығындар – iшкi бағалау."),
+     "Latin letter inside a Cyrillic word"),
+    (task("define", "Күтілетін кредиттік шығындар деген не?", "Күтілетін кредиттік шығындар – {x} сома."), "leftover brace"),
+])
+def test_checks_reject(t, expect):
+    errors, _ = checks.check_task(t, "күтілетін кредиттік шығындар", ["define", "name_term", "distinguish"], [],
+                                  PASSAGES, LIM)
+    assert any(expect in e for e in errors), errors
+
+
+def test_checks_type_not_assigned_or_repeated():
+    t = task("define", "Күтілетін кредиттік шығындар деген не?", "Күтілетін кредиттік шығындар – болжамды шығын.")
+    assert any("not assigned" in e for e in checks.check_task(t, "күтілетін кредиттік шығындар", ["name_term"], [], [], LIM)[0])
+    assert any("repeated" in e for e in checks.check_task(t, "күтілетін кредиттік шығындар", ["define"], ["define"], [], LIM)[0])
+
+
+# ---------------------------------------------------------------- leak check
+
+
+def test_leak_normalisation_and_scores(cfg):
+    items = [{"id": "A.x", "question_kk": "Банктің бірінші деңгейдегі капиталы қалай аталады деген сұраққа жауап беріңіз?",
+              "context_kk": "Мәтін үзіндісінің мазмұны мұнда болады және ол ұзақ сөйлемнен тұрады.",
+              "options_kk": {"A": "Бірінші деңгейдегі капитал", "B": "Екінші деңгейдегі капитал",
+                             "C": "Жарғылық капитал", "D": "Резервтік капитал"}, "key_terms_kk": ["бірінші деңгейдегі капитал"]}]
+    b = leak.Benchmark(cfg, items_a=items, texts_b=[("B-1", "Банктің таза пайдасы 97 млрд теңгені құрады және өсті.")],
+                       doc_texts=[])
+    def ex(user, ans, wp=False):
+        return {"messages": [{"role": "user", "content": user}, {"role": "assistant", "content": ans}], "with_passage": wp}
+    copy_ex = ex("Банктің бірінші деңгейдегі капиталы қалай аталады деген сұраққа жауап беріңіз?", "Бірінші деңгейдегі капитал.")
+    r = b.check(copy_ex)
+    assert r["shared_8grams"] and r["flagged"] and r["jaccard"] > 0.5
+    # numbers are masked: Track B wording with another figure still matches
+    r2 = b.check(ex("Банктің таза пайдасы 125 млрд теңгені құрады және өсті. Бұл неге маңызды?", "Түсіндіріңіз."))
+    assert r2["shared_8grams"]
+    clean = b.check(ex("Сақтандыру сыйлықақысы деген не?", "Сақтандыру шарты бойынша төленетін ақы."))
+    assert not clean["flagged"] and clean["jaccard"] < 0.2
+    passage_ex = ex(f"{gen.EXCERPT_LEAD}\n«Мәтін үзіндісінің мазмұны мұнда болады және ол ұзақ сөйлемнен тұрады.»\n\nНе айтылған?", "Жауап.", True)
+    assert b.check(passage_ex)["context_jaccard"] > 0.9
+    pairs, hit = leak.term_overlap(["бірінші деңгейдегі капиталы", "сақтандыру сыйлықақысы"], items)
+    assert pairs == [("бірінші деңгейдегі капиталы", "бірінші деңгейдегі капитал")] and hit == {"A.x"}
+
+
+def test_split_user():
+    u = f"{gen.EXCERPT_LEAD}\n«Бір. Екі.»\n\nСұрақ?"
+    assert leak.split_user(u) == ("Бір. Екі.", "Сұрақ?")
+    assert leak.split_user("Жай сұрақ?") == (None, "Жай сұрақ?")
+
+
+def test_calibration_file_is_valid():
+    rows = common.read_jsonl(common.dpath(CFG, "calibration"))
+    ids = {json.loads(line)["id"] for line in (Path(__file__).resolve().parents[2] / "benchmark/track_a/final/items.jsonl")
+           .read_text(encoding="utf-8").splitlines() if line.strip()}
+    assert len(rows) == 10 and {r["track_a_id"] for r in rows} <= ids
+    assert len({r["field"] for r in rows}) == 8
+
+
+# ---------------------------------------------------------------- full mock runs
+
+
+def write_pool(cfg, tmp_path):
+    p = tmp_path / "pool.jsonl"
+    common.write_jsonl(p, pool())
+    return str(p)
+
+
+def test_mine_terms_mock(cfg, tmp_path):
+    pf = write_pool(cfg, tmp_path)
+    assert mine.main(["--run", "mine-t", "--passages", "10", "--mock", "--pool", pf, "--config", _cfg_file(cfg, tmp_path)]) == 0
+    rows = common.read_jsonl(Path(cfg["paths"]["out"]) / "terms_mined.jsonl")
+    assert rows and all(r["term_origin"] == "mined" for r in rows)
+    # sampling is stratified by source and deterministic
+    sample = mine.sample_passages(pool(), 10, 1, cfg["mining"], set(cfg["legal_sources"]))
+    assert {p["source_id"] for p in sample} == {"bcc_ar_2023", "kmg_ar_2023"}
+    assert sample == mine.sample_passages(pool(), 10, 1, cfg["mining"], set(cfg["legal_sources"]))
+
+
+def _cfg_file(cfg, tmp_path) -> str:
+    import yaml
+    cpath = tmp_path / "config.yaml"
+    cpath.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    return str(cpath)
+
+
+def test_generate_mock_full_run(cfg, tmp_path):
+    build_pool_files(cfg)
+    cfg["terms"]["max_doc_share"] = 0.5
+    pf = write_pool(cfg, tmp_path)
+    cp = _cfg_file(cfg, tmp_path)
+    assert tq.main(["--run", "m1", "--terms", "6", "--config", cp, "--pool", pf]) == 0
+    queue = common.read_jsonl(Path(cfg["paths"]["runs"]) / "m1" / "queue.jsonl")
+    assert gen.main(["--run", "m1", "--mock", "--config", cp, "--pool", pf]) == 0
+    rd = Path(cfg["paths"]["runs"]) / "m1"
+    ex = common.read_jsonl(rd / "examples.jsonl")
+    rej = common.read_jsonl(rd / "rejected.jsonl")
+    assert ex and (rd / "summary.md").exists() and (rd / "llm_calls.jsonl").exists()
+    keys = {"id", "messages", "task_type", "with_passage", "term_kk", "term2_kk", "term_origin", "field", "source_id",
+            "passage_id", "run", "split", "writer_model", "critic_model", "critic_verdict", "prompt_versions"}
+    for e in ex:
+        assert keys <= set(e)
+        assert e["split"] is None and e["critic_verdict"] == "accept" and e["run"] == "m1"
+        assert [m["role"] for m in e["messages"]] == ["user", "assistant"]
+        assert e["with_passage"] == e["messages"][0]["content"].startswith(gen.EXCERPT_LEAD)
+    # the mock rejects one task by code (position 3) and one by the critic (position 4)
+    stages = {r["stage"] for r in rej}
+    assert "code" in stages and "critic" in stages
+    assert len({e["id"] for e in ex}) == len(ex)
+    # rerun: everything replays, nothing new is paid, outputs are identical
+    calls_before = len(common.read_jsonl(rd / "llm_calls.jsonl"))
+    before = (rd / "examples.jsonl").read_bytes()
+    assert gen.main(["--run", "m1", "--mock", "--config", cp, "--pool", pf]) == 0
+    assert len(common.read_jsonl(rd / "llm_calls.jsonl")) == calls_before
+    assert (rd / "examples.jsonl").read_bytes() == before
+    assert len(queue) == 6
+    # leak check marks every example
+    res = leak.run(cfg, rd, bench=leak.Benchmark(cfg, items_a=[], texts_b=[], doc_texts=[]))
+    assert all("leak_flagged" in e for e in res["examples"])
+
+
+def test_generate_spend_stop(cfg, tmp_path):
+    build_pool_files(cfg)
+    cfg["terms"]["max_doc_share"] = 0.5
+    cfg["generate"]["term_reserve_usd"] = 0.0015   # mock calls cost $0.001 each, two per term
+    cfg["generate"]["jobs"] = 1
+    pf = write_pool(cfg, tmp_path)
+    cp = _cfg_file(cfg, tmp_path)
+    assert tq.main(["--run", "m2", "--terms", "6", "--config", cp, "--pool", pf]) == 0
+    assert gen.main(["--run", "m2", "--mock", "--max-spend", "0.005", "--config", cp, "--pool", pf]) == 0
+    rd = Path(cfg["paths"]["runs"]) / "m2"
+    calls = [c for c in common.read_jsonl(rd / "llm_calls.jsonl") if not c.get("replayed")]
+    spent = sum(c.get("cost") or 0 for c in calls)
+    assert spent <= 0.005 + 1e-9
+    results = common.read_jsonl(rd / "term_results.jsonl")
+    assert 0 < len(results) < 6
+    assert "spend cap" in (rd / "summary.md").read_text(encoding="utf-8")
+
+
+def test_paid_run_needs_max_spend(cfg, tmp_path, capsys):
+    build_pool_files(cfg)
+    cfg["terms"]["max_doc_share"] = 0.5
+    pf = write_pool(cfg, tmp_path)
+    cp = _cfg_file(cfg, tmp_path)
+    tq.main(["--run", "m3", "--terms", "2", "--config", cp, "--pool", pf])
+    assert gen.main(["--run", "m3", "--config", cp, "--pool", pf]) == 2
+    assert mine.main(["--run", "mine-x", "--passages", "3", "--config", cp, "--pool", pf]) == 2

@@ -1,0 +1,213 @@
+# dataset1 pipeline configuration. See DESIGN.md. Paths are relative to datasets/.
+
+seed: 20261218
+
+paths:
+  passages: quality/passages.jsonl
+  style_guide: ../docs/kazakh_style_guide.md
+  prompts: ../docs/prompts/dataset1
+  out: dataset1/out
+  runs: dataset1/runs
+  calibration: dataset1/calibration/track_a_rewordings.jsonl
+
+prompts:
+  mine: mine_v1
+  writer: writer_v1
+  critic: critic_v1
+
+# Models as in benchmark/track_a/config.yaml (writer, critic_a -> critic, miner). All go through
+# OpenRouter with the openai SDK; `extra_body` is sent as-is. Prices are $ per 1M tokens, checked
+# on openrouter.ai/api/v1/models and the models' /endpoints pages on 2026-12-18 (unchanged since
+# 2026-12-11: Gemini Flex tier 1.0 / 6.0, Haiku 0.10 / 0.50, DeepSeek on deepinfra/fp8 0.14 / 0.42).
+# They are used only for --dry-run estimates; the real cost is usage.cost from each response.
+models:
+  writer:
+    id: google/gemini-3.1-pro-preview
+    require_service_tier: flex       # stop the run if a response is served at another tier
+    max_tokens: 16000
+    extra_body:
+      service_tier: flex
+      reasoning: {effort: medium}
+      provider: {data_collection: deny}
+    price: {in: 1.0, cached_in: 0.1, out: 6.0}
+  critic:
+    id: anthropic/claude-haiku-5.5
+    max_tokens: 12000
+    extra_body:
+      reasoning: {max_tokens: 4000}
+      provider: {require_parameters: true, data_collection: deny}
+    price: {in: 0.10, cached_in: 0.01, out: 0.50}
+  miner:
+    id: deepseek/deepseek-v4.1-flash
+    max_tokens: 4000
+    extra_body:
+      reasoning: {enabled: false}
+      provider: {order: [deepinfra/fp8], allow_fallbacks: false, require_parameters: true, data_collection: deny}
+    price: {in: 0.14, cached_in: 0.14, out: 0.42}
+
+# The eight Track A fields (DESIGN.md "Fields"). Each should hold 8% to 25% of the examples.
+fields: [banking, insurance, capital_markets, monetary_macro, public_finance_tax, pensions_social,
+         accounting_ifrs, corporate_finance_risk]
+field_share: {min: 0.08, max: 0.25}
+
+# Field of each source document. Legal definitions take it as is. Mined terms take the field the
+# miner gives; this is the fallback when it gives none.
+source_fields:
+  law_banks_2026: banking
+  law_collection: banking
+  law_credit_bureaus: banking
+  law_microfinance: banking
+  law_payments: banking
+  law_insurance_activity: insurance
+  law_deposit_insurance: insurance
+  law_securities_market: capital_markets
+  law_investment_funds: capital_markets
+  law_nbk: monetary_macro
+  tax_code_2026: public_finance_tax
+  social_code: pensions_social
+  law_accounting: accounting_ifrs
+  # reports and financial statements
+  acb_fs_2025: accounting_ifrs
+  air_astana_ar_2025: corporate_finance_risk
+  air_astana_fs_h1_2026: accounting_ifrs
+  ardfm_ai_finance_2026: banking
+  baiterek_ar_2023: corporate_finance_risk
+  baiterek_ar_2024: corporate_finance_risk
+  baiterek_ar_2025: corporate_finance_risk
+  bcc_ar_2022: banking
+  bcc_ar_2023: banking
+  bcc_ar_2024: banking
+  bcc_fs_2024: accounting_ifrs
+  eurasia_insurance_fs_2024: insurance
+  eurasia_insurance_fs_2025: insurance
+  eurasian_bank_ar_2022: banking
+  eurasian_bank_ar_2025: banking
+  jusan_fs_2024: accounting_ifrs
+  kazakhtelecom_ar_2022: corporate_finance_risk
+  kdif_ar_2021: insurance
+  kdif_ar_2022: insurance
+  kdif_ar_2023: insurance
+  kdif_ar_2024: insurance
+  kdif_ar_2025: insurance
+  kdif_fs_2023: accounting_ifrs
+  kdif_fs_2024: accounting_ifrs
+  kegoc_fs_2023: accounting_ifrs
+  kegoc_fs_2024: accounting_ifrs
+  khc_ar_2025: banking
+  kmg_ar_2023: corporate_finance_risk
+  kmg_ar_2024: corporate_finance_risk
+  kmg_ar_2025: corporate_finance_risk
+  nbk_ar_2025: monetary_macro
+  nbk_fsr_2025: monetary_macro
+  samruk_kazyna_ar_2025: corporate_finance_risk
+  vtb_kz_fs_2024: accounting_ifrs
+
+# Sources whose terms come from legal definitions (terms.py). All other sources are mined.
+legal_sources: [law_banks_2026, law_collection, law_credit_bureaus, law_microfinance, law_payments,
+                law_insurance_activity, law_deposit_insurance, law_securities_market, law_investment_funds,
+                law_nbk, tax_code_2026, social_code, law_accounting]
+
+# Style guide §2 subsections given to the writer, per field.
+field_terms:
+  banking: ["2.3", "2.2"]
+  insurance: ["2.1", "2.5"]
+  capital_markets: ["2.2", "2.4"]
+  monetary_macro: ["2.5", "2.3"]
+  public_finance_tax: ["2.5", "2.1"]
+  pensions_social: ["2.2", "2.5"]
+  accounting_ifrs: ["2.1", "2.2"]
+  corporate_finance_risk: ["2.4", "2.2"]
+
+mining:
+  passages: 400              # report passages sampled, stratified by source (mine_terms.py --passages)
+  max_terms: 5               # per passage
+  min_words: 80
+  max_digit_share: 0.25      # of non-space characters
+  min_cyrillic_share: 0.70   # of letters
+
+terms:
+  max_words: 6
+  min_chars: 4
+  target_total: 1150         # for the per-document cap on the whole term list (DESIGN: ~1,150 terms)
+  max_doc_share: 0.20        # no source document gives more than 20% of the terms (list and each run)
+  # Regexes matched case-insensitively against term_kk: document titles, committee and regulation
+  # names, everyday legal words, IT and procedure terms (Track A's list plus law-specific ones).
+  reject_patterns:
+    - "лицензия"
+    - "кодекс"
+    - "заң"
+    - "әдістеме"
+    - "саясат"
+    - "ереже"
+    - "қағида"
+    - "стандарт"
+    - "ISO"
+    - "этика"
+    - "комитет"
+    - "кеңес"
+    - "уәкілетті орган"
+    - "мемлекеттік орган"
+    - "қазақстан республикасы"
+    - "ұлттық банк"
+    - "интернет"
+    - "веб-сайт"
+    - "ақпараттық жүйе"
+    - "электрондық"
+    - "бағдарлама"
+    - "осы "
+    - "\\bорган"
+    # oil, gas, energy and emissions terms from the industrial reports: industry, not finance (pilot-01 queue)
+    - "мұнай"
+    - "\\bгаз"
+    - "шығарынды"
+    - "өндіру көлемі"
+    - "энергия"
+    - "электр"
+    - "көміртег"
+    - "станция"
+    - "\\d"
+    - "^(шарт|келісім|есеп|құжат|тексеру|өтініш|хабарлама|ақпарат)$"
+  # Runs whose terms must not repeat in a new run (term_queue.py). Add each batch after its review.
+  exclude_runs: []
+
+# Task types (DESIGN.md §2) and their target share of a run's tasks.
+task_shares:
+  distinguish: 0.30
+  name_term: 0.20
+  explain_in_context: 0.25
+  passage_question: 0.15
+  define: 0.10
+with_passage: [explain_in_context, passage_question]
+tasks_per_term: [3, 4]       # term_queue.py alternates: even positions get 4 tasks, odd 3
+
+limits:
+  excerpt_words: 150         # a passage shown in a prompt or task, cut around the term
+  user_words_with_passage: 220
+  user_words_without_passage: 80
+  assistant_words: 120
+  assistant_sentences: [1, 4]
+  max_copy_words: 25         # no answer copies more than this many consecutive passage words
+
+generate:
+  jobs: 4
+  term_reserve_usd: 0.08     # worst-case cost of one term: no new term unless spent + in-flight reserves <= cap
+  request_timeout_s: 240
+
+dedup_jaccard: 0.60          # char 6-gram Jaccard between two dataset1 examples: near-duplicate
+
+leak:
+  word_n: 8
+  doc_n: 13
+  doc_share: 0.10
+  char_n: 6
+  jaccard_threshold: 0.30    # default until calibrated on the pilot (DESIGN §4); change only with approval
+
+# Token assumptions per call, for --dry-run. Rough until the pilot measures them.
+estimate:
+  writer_in: 9000
+  writer_cached_in: 3000
+  writer_out: 4000
+  critic_in: 5000
+  critic_out: 1500
+  miner_in: 900
+  miner_out: 150
