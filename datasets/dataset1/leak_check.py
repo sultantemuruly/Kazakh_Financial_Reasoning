@@ -39,7 +39,8 @@ if str(Path(__file__).resolve().parent) not in sys.path:  # as a script it is sy
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (  # noqa: E402
-    BENCH, EXCERPT_LEAD, d2_leak, dpath, load_config, overlap_mod, read_jsonl, run_dir, same_term, write_jsonl,
+    BENCH, EXCERPT_LEAD, d2_leak, dpath, load_config, names_excluded, overlap_mod, read_jsonl, run_dir, same_term,
+    source_of, write_jsonl,
 )
 
 TRACK_A_ITEMS = BENCH / "track_a" / "final" / "items.jsonl"
@@ -73,6 +74,7 @@ class Benchmark:
                  doc_texts: list[tuple[str, str]] | None = None):
         ov, lk, lc = overlap_mod(), d2_leak(), cfg["leak"]
         self.cfg = lc
+        self.full_cfg = cfg
         self.items_a = items_a if items_a is not None else read_jsonl(TRACK_A_ITEMS)
         if texts_b is None:
             texts_b = [(it["id"], it["question"]) for it in read_jsonl(TRACK_B_ITEMS)]
@@ -129,6 +131,9 @@ class Benchmark:
             reasons.append(f"Jaccard {j_qa:.3f} with {ref_qa}")
         if j_ctx >= thr:
             reasons.append(f"excerpt Jaccard {j_ctx:.3f} with the context of {ref_ctx}")
+        name = names_excluded(exc, source_of(ex.get("excerpt_passage_id") or ""), self.full_cfg) if exc else None
+        if name:
+            reasons.append(f"excerpt names an excluded organisation «{name}»")
         return {"shared_8grams": shared[:3], "doc_share": round(doc_share, 4), "jaccard": round(j_qa, 4),
                 "jaccard_ref": ref_qa, "context_jaccard": round(j_ctx, 4), "context_ref": ref_ctx,
                 "reasons": reasons, "flagged": bool(reasons)}

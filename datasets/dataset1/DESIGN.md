@@ -93,6 +93,8 @@ Closed-book answers still come from the passage the writer saw. A passage shown 
 2. **Reworded copies**: char 6-gram Jaccard against every Track A item, as in dataset2's `leak_check.py`. The threshold was calibrated on the pilot from hand Kazakh rewordings of 10 Track A items (`calibration/track_a_rewordings.jsonl`, 0.223 to 0.458) and the pilot's examples (at most 0.199): **0.21**, approved after pilot-01 and rechecked on each batch. Flagged examples are dropped.
 3. **Term overlap, reported only**: how many dataset1 terms match a Track A `key_terms_kk` entry by stem, and how many Track A items have a matching term, so results can be compared on items with and without one.
 
+4. **Excluded organisations**: an example whose excerpt names Otbasy Bank, Halyk Bank, KazTransOil or ENPF (config `excluded_names`; the Social Code's own definitions excepted) is flagged and dropped, and `term_queue.py` never shows such a passage (added after batch-01).
+
 A score under the threshold is not proof of zero leakage, and the report says so.
 
 ## Size, split and cost

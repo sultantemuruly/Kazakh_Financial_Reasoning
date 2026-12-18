@@ -12,7 +12,7 @@ paths:
 
 prompts:
   mine: mine_v1
-  writer: writer_v2          # pilot-01 used writer_v1 and critic_v1
+  writer: writer_v3          # pilot-01: writer_v1 + critic_v1; batch-01: writer_v2 + critic_v2
   critic: critic_v2
 
 # Models as in benchmark/track_a/config.yaml (writer, critic_a -> critic, miner). All go through
@@ -179,10 +179,33 @@ terms:
     - жылу шығын
     - ауыл шаруашылығ
     - тауар өндіруші
+    - "^лизингтік мәмілелер лизинг$"   # two terms run together; the repeated-word rule misses it (лизингтік ≠ лизинг by stem)
     - "\\d"
     - "^(шарт|келісім|есеп|құжат|тексеру|өтініш|хабарлама|ақпарат)$"
+  reject_latin: true        # a term with Latin letters (RASK, P&A операциясы, ISI№ коды) is rejected (after batch-01)
+  reject_repeated_word: true  # a term with the same word twice by stem: two terms run together (after batch-01)
   # Runs whose terms must not repeat in a new run (term_queue.py). Add each batch after its review.
-  exclude_runs: [pilot-01]
+  exclude_runs: [pilot-01, batch-01]
+
+# Organisations whose material is excluded from dataset1 (build brief): no passage that names one is
+# shown to the writer or the user (term_queue.py skips it as the term's own passage or a supporting
+# passage), and leak_check.py flags an example whose excerpt names one. The Social Code names the
+# unified pension fund in its own definitions: that is the law's text, not ENPF material. Added after
+# batch-01 (review/batch-01.md §9), where Baiterek, KHC, KMG and KDIF passages named them.
+excluded_names:
+  patterns:
+    - "Отбасы банк"
+    - "Otbasy"
+    - "Халық банк"
+    - "Halyk"
+    - "ҚазТрансОйл"
+    - "KazTransOil"
+    - "(?<![\\wА-Яа-яӘәҒғҚқҢңӨөҰұҮүҺһІі])ҚТО(?![А-Яа-яӘәҒғҚқҢңӨөҰұҮүҺһІі])"
+    - "БЖЗҚ"
+    - "ЕНПФ"
+    - "ENPF"
+    - "[Бб]ірыңғай жинақтаушы зейнетақы қор"
+  allowed_sources: [social_code]
 
 # Task types (DESIGN.md §2) and their target share of a run's tasks.
 task_shares:

@@ -41,8 +41,11 @@ if str(Path(__file__).resolve().parent) not in sys.path:  # as a script it is sy
 
 from common import (  # noqa: E402
     excerpt, load_config, load_passages, out_dir, read_jsonl, run_dir, same_term, seeded, short_hash,
-    stem_key, term_roots, term_stem, word_count, write_jsonl, WORD, _root_same,
+    stem_key, term_roots, term_stem, word_count, write_jsonl, WORD, _root_same, names_excluded,
 )
+
+LATIN = re.compile(r"[A-Za-z]")
+CONJUNCTIONS = {"мен", "бен", "пен", "және", "немесе", "не"}
 
 SOCIAL_FINANCE = re.compile(
     r"зейнетақ|жарна|төлем|жәрдемақ|сақтандыр|аударым|табыс|кіріс|қор|актив|ақша|аннуитет|салық|"
@@ -62,6 +65,12 @@ def reject_reason(row: dict, cfg: dict) -> str | None:
         return "too short"
     if word_count(term) > t["max_words"]:
         return "too long"
+    if t.get("reject_latin") and LATIN.search(term):
+        return "latin letters"
+    if t.get("reject_repeated_word"):
+        ws = [w for w in term_stem(term).split() if len(w) >= 3 and w not in CONJUNCTIONS]
+        if len(ws) != len(set(ws)):
+            return "same word twice"
     for pat in t["reject_patterns"]:
         if re.search(pat, term, re.I):
             return f"pattern {pat}"
@@ -231,12 +240,20 @@ class PassageStems:
     def __init__(self, passages: list[dict]):
         self.by_id = {p["passage_id"]: p for p in passages}
         self._stems: dict[str, set[str]] = {}
+        self._names: dict[str, str | None] = {}
 
     def stems(self, pid: str) -> set[str]:
         s = self._stems.get(pid)
         if s is None:
             s = self._stems[pid] = {_wstem(w) for w in WORD.findall(self.by_id[pid]["text"].lower()) if len(w) >= 3}
         return s
+
+    def names(self, pid: str, cfg: dict) -> str | None:
+        """The excluded organisation the passage names (cached)."""
+        if pid not in self._names:
+            p = self.by_id[pid]
+            self._names[pid] = names_excluded(p["text"], p["source_id"], cfg)
+        return self._names[pid]
 
     def uses(self, pid: str, term: str) -> bool:
         ws = [w for w in term_stem(term).split() if len(w) >= 3]
@@ -246,13 +263,18 @@ class PassageStems:
         return all(w in have or any(h.startswith(w) for h in have if len(w) >= 4) for w in ws)
 
 
-def support_passages(row: dict, ps: PassageStems, seed: int) -> list[str]:
+def support_passages(row: dict, ps: PassageStems, seed: int, cfg: dict | None = None) -> list[str]:
     """The term's own passage, plus one other pool passage that uses every word of the term:
-    one it was also found in, else one found by search; another source preferred."""
+    one it was also found in, else one found by search; another source preferred. A passage that
+    names an excluded organisation (config `excluded_names`) is never chosen."""
     own = row["passage_id"]
-    found = [p for p in row["found_in"] if p != own and p in ps.by_id]
+
+    def ok(pid: str) -> bool:
+        return cfg is None or not ps.names(pid, cfg)
+
+    found = [p for p in row["found_in"] if p != own and p in ps.by_id and ok(p)]
     if not found:
-        cands = [pid for pid in sorted(ps.by_id) if pid != own and ps.uses(pid, row["term_kk"])]
+        cands = [pid for pid in sorted(ps.by_id) if pid != own and ps.uses(pid, row["term_kk"]) and ok(pid)]
         found = cands
     if not found:
         return [own]
@@ -371,14 +393,21 @@ def build(cfg: dict, terms: list[dict], passages: list[dict], run: str, n: int,
     stats["excluded_earlier_runs"] = len(dropped_ex)
     stats["available"] = len(available)
 
-    chosen = pick(available, n, cfg["fields"], t["max_doc_share"], cfg["seed"], run)
     ps = PassageStems(passages)
+    # the term's own passage is excerpt 1: a term found only in a passage naming an excluded
+    # organisation is dropped
+    named = [r for r in available if r["passage_id"] in ps.by_id and ps.names(r["passage_id"], cfg)]
+    named_ids = {id(r) for r in named}
+    available = [r for r in available if id(r) not in named_ids]
+    stats["dropped_excluded_names"] = len(named)
+    stats["available"] = len(available)
+    chosen = pick(available, n, cfg["fields"], t["max_doc_share"], cfg["seed"], run)
     types = assign_task_types(len(chosen), cfg["task_shares"], cfg["tasks_per_term"])
     forms = assign_forms(types, cfg.get("task_forms", {}), cfg["seed"], run)
     queue = []
     max_w = cfg["limits"]["excerpt_words"]
     for i, (r, tt, ff) in enumerate(zip(chosen, types, forms)):
-        sup = support_passages(r, ps, cfg["seed"])
+        sup = support_passages(r, ps, cfg["seed"], cfg)
         ex = [{"passage_id": pid, "source_id": ps.by_id[pid]["source_id"],
                "text": excerpt(ps.by_id[pid]["text"], r["term_kk"], max_w)} for pid in sup]
         queue.append({
@@ -441,7 +470,7 @@ def main(argv=None) -> int:
     print(f"input: {dict(stats['input'])}; rejected: {sum(stats['rejected'].values())} {dict(stats['rejected'])}")
     print(f"after stem dedup {dict(stats['after_stem_dedup'])}; after root dedup {dict(stats['after_root_dedup'])}; "
           f"after document cap ({stats['doc_cap']}) {dict(stats['after_caps'])}; "
-          f"excluded by earlier runs {stats['excluded_earlier_runs']}; available {stats['available']}")
+          f"excluded by earlier runs {stats['excluded_earlier_runs']}; passage names an excluded organisation {stats.get('dropped_excluded_names', 0)}; available {stats['available']}")
     print()
     print(coverage_table(stats, cfg["fields"]))
     print(f"\nqueue: {len(queue)} terms -> {rd / 'queue.jsonl'}")

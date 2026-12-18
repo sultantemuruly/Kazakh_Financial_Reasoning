@@ -317,3 +317,23 @@ def longest_shared_run(a: str, b: str) -> int:
 def env_key_present() -> bool:
     load_env()
     return bool(os.environ.get("OPENROUTER_API_KEY"))
+
+
+# ---------------------------------------------------------------- excluded organisations
+
+
+def source_of(passage_id: str) -> str:
+    return passage_id.split(".kk.")[0] if ".kk." in passage_id else passage_id.split(".")[0]
+
+
+def names_excluded(text: str, source_id: str, cfg: dict) -> str | None:
+    """The excluded organisation a text names (config `excluded_names`), or None. Texts from an
+    allowed source (the Social Code, which names the pension fund in its own definitions) pass."""
+    ex = cfg.get("excluded_names") or {}
+    if source_id in ex.get("allowed_sources", []):
+        return None
+    for pat in ex.get("patterns", []):
+        m = re.search(pat, text)
+        if m:
+            return m.group(0)
+    return None

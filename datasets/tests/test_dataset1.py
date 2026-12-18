@@ -442,3 +442,40 @@ def test_paid_run_needs_max_spend(cfg, tmp_path, capsys):
     tq.main(["--run", "m3", "--terms", "2", "--config", cp, "--pool", pf])
     assert gen.main(["--run", "m3", "--config", cp, "--pool", pf]) == 2
     assert mine.main(["--run", "mine-x", "--passages", "3", "--config", cp, "--pool", pf]) == 2
+
+
+@pytest.mark.parametrize("term,why", [
+    ("RASK", "latin letters"),
+    ("P&A операциясы", "latin letters"),
+    ("банктің ірі қатысушылары мен банк холдингтері", "same word twice"),
+    ("лизингтік мәмілелер лизинг", "pattern"),
+    ("активтер мен міндеттемелерді тану мен өлшеу", None),       # «мен» twice is a conjunction
+    ("салықтық мониторингте тұрған салық төлеуші", None),       # салықтық ≠ салық: kept
+])
+def test_reject_latin_and_run_together(term, why):
+    got = tq.reject_reason(term_row(term), CFG)
+    assert (got is None) if why is None else (got or "").startswith(why), got
+
+
+def test_names_excluded():
+    assert common.names_excluded("2023 жылы Отбасы банкі арқылы қарыз берілді.", "baiterek_ar_2023", CFG) == "Отбасы банк"
+    assert common.names_excluded("салымшы өз қаражатын БЖЗҚ-ға аударған жағдайда", "kdif_ar_2021", CFG) == "БЖЗҚ"
+    assert common.names_excluded("ҚМГ операциялық үлесін (ҚТО-ны қоспағанда)", "kmg_ar_2024", CFG) == "ҚТО"
+    assert common.names_excluded("бірыңғай жинақтаушы зейнетақы қоры", "social_code", CFG) is None  # the law's own text
+    assert common.names_excluded("Көп балалы отбасыларға көмек көрсетіледі.", "nbk_fsr_2025", CFG) is None
+    assert common.names_excluded("ҚТОҒАН емес", "x", CFG) is None
+
+
+def test_support_passage_skips_excluded_names():
+    ps = tq.PassageStems([passage("a.kk.p00001", "Таза пайыздық маржа өсті."),
+                          passage("b.kk.p00001", "Отбасы банкі бойынша таза пайыздық маржа өсті."),
+                          passage("c.kk.p00001", "Таза пайыздық маржа тұрақты.")])
+    row = {**term_row("таза пайыздық маржа", "a", pid="a.kk.p00001"), "stem": "таза", "found_in": ["b.kk.p00001", "c.kk.p00001"]}
+    assert tq.support_passages(row, ps, 1, CFG) == ["a.kk.p00001", "c.kk.p00001"]
+
+
+def test_leak_check_flags_excluded_name_in_excerpt():
+    bench = leak.Benchmark(CFG, items_a=[], texts_b=[], doc_texts=[])
+    ex = {"messages": [{"role": "user", "content": f"{common.EXCERPT_LEAD}\n«2023 жылы Отбасы банкі арқылы қарыз берілді.»\n\nНеге?"},
+                       {"role": "assistant", "content": "Себебі."}], "excerpt_passage_id": "baiterek_ar_2023.kk.p00043"}
+    assert any("excluded organisation" in r for r in bench.check(ex)["reasons"])

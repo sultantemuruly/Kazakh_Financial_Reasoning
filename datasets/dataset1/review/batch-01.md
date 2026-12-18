@@ -307,3 +307,18 @@ The rest read well. The situation tasks (S03, S06, S12) are the best part of the
 3. **Reject Latin-script terms and run-together terms in `term_queue.py`.** Latin letters in a term, or the same stem twice. A code change, no LLM.
 4. **Keep medium effort and the 0.21 threshold**, unless you want low effort for about 15% more terms per dollar.
 5. **Top-up.** About $19 finishes the 812 remaining terms (about 2,300 more examples), in four batches of about 200 terms with a $5 cap each. The term list ends at about 1,094 terms and about 3,100 examples, below the planned 3,400; monetary_macro has 12 terms left.
+
+## 11. Decisions after this review (2026-12-19)
+
+Approved: proposals 1–3; the 0.21 threshold stays; no top-up for now, so batch-02 is not run. Done, with no LLM calls:
+
+1. **Excluded names.** `config.yaml` now lists `excluded_names`: Otbasy Bank, Halyk Bank, KazTransOil (including «ҚТО») and ENPF («БЖЗҚ», «ЕНПФ», the fund's full name). The Social Code is exempt, because it names the fund in its own definitions.
+   - `leak_check.py` flags an example whose excerpt names one of these. Rerun on both runs, it flags exactly the 6 examples of §9 finding 1, and they are dropped like any flagged example:
+     - pilot-01: `d1.baiterek_ar_2023.p00016.389001.t3.explain_in_context`, `d1.kmg_ar_2024.p00233.2318a0.t3.explain_in_context`
+     - batch-01: `d1.kdif_ar_2021.p00014.d04868.t3.explain_in_context`, `d1.baiterek_ar_2023.p00043.621845.t2.explain_in_context`, `d1.baiterek_ar_2023.p00043.621845.t3.passage_question`, `d1.khc_ar_2025.p00045.31b0db.t3.explain_in_context`
+   - `term_queue.py` never chooses such a passage as a supporting passage, and drops a term whose own passage names one. That drops 45 of the remaining terms.
+   - With the earlier leak flag, accepted examples after the leak check are pilot-01 167 of 169 and batch-01 653 of 658.
+2. **writer_v3** (`docs/prompts/dataset1/writer_v3.md`, now in `config.yaml`): explain_in_context and passage_question rest only on excerpt 1, the one the user sees.
+3. **Term rejects.** A term with Latin letters is rejected (9 terms in the list), and so is a term with the same word twice by stem (3), not counting conjunctions such as «мен». «лизингтік мәмілелер лизинг» is rejected by an explicit pattern, because «лизингтік» and «лизинг» have different stems and a looser prefix rule would also reject real legal terms such as «салықтық мониторингте тұрған салық төлеуші».
+
+`exclude_runs` is now `[pilot-01, batch-01]`. **Terms left for later batches: 759** (812 before these rules): banking 189, accounting_ifrs 178, public_finance_tax 112, corporate_finance_risk 98, capital_markets 92, pensions_social 40, insurance 38, monetary_macro 12. At 2.84 accepted per term and $0.0212 per term, that is about 2,150 more examples for about $16.1, or about $17 with the card fee. The whole dataset would then be about 2,970 examples.
