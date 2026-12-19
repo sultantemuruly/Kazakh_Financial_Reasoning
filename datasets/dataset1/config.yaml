@@ -184,8 +184,16 @@ terms:
     - "^(шарт|келісім|есеп|құжат|тексеру|өтініш|хабарлама|ақпарат)$"
   reject_latin: true        # a term with Latin letters (RASK, P&A операциясы, ISI№ коды) is rejected (after batch-01)
   reject_repeated_word: true  # a term with the same word twice by stem: two terms run together (after batch-01)
+  # Terms that name one concept in other words, which root dedup cannot see: one term per group is
+  # kept (the first by priority), and a group's term used in an earlier run excludes the rest.
+  # Added after batch-02 (review/batch-02.md §2), whose queue had 5 such terms.
+  same_concept:
+    - [базистік пункт, базистік тармақ]
+    - [кепілдік берілген өтем, кепілді өтем, кепілдік өтем, кепілдікті өтем, кепілдік өтемақы,
+       кепілді өтем төлеу, кепілдік берілген өтемді төлеу, кепілдікті өтеу, өтем төлеу,
+       депозиторларға кепілдік берілген өтем, салымшыларға кепілдік берілген өтем]
   # Runs whose terms must not repeat in a new run (term_queue.py). Add each batch after its review.
-  exclude_runs: [pilot-01, batch-01]
+  exclude_runs: [pilot-01, batch-01, batch-02]
 
 # Organisations whose material is excluded from dataset1 (build brief): no passage that names one is
 # shown to the writer or the user (term_queue.py skips it as the term's own passage or a supporting

@@ -34,7 +34,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:  # as a script it is sy
 
 from common import (  # noqa: E402
     clean_term, dpath, fill, load_config, load_passages, make_client, out_dir, prompt_parts, read_jsonl,
-    run_dir, seeded, term_in_text, word_count, write_jsonl,
+    full_term_in_text, run_dir, seeded, word_count, write_jsonl,
 )
 from d1_schemas import MinerOutput  # noqa: E402
 from llm import CallMeta, OutputValidationError, SpendStop  # noqa: E402
@@ -112,7 +112,7 @@ def check_term(term: str, passage_text: str, max_words: int) -> str | None:
         return "empty"
     if word_count(term) > max_words:
         return "too long"
-    if not term_in_text(term, passage_text):
+    if not full_term_in_text(term, passage_text):  # every word of the term (after batch-02)
         return "not in passage"
     return None
 

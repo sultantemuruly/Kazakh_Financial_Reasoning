@@ -57,7 +57,7 @@ Generation runs in **batches, the way Track A was built**: each batch is a named
 
 - **Legal definitions (no LLM).** `terms.py` reads the definition articles of the laws, the Tax Code and the Social Code: numbered items in «негізгі ұғымдар» articles («1) X – …;») and sentences of the form «X деп … түсініледі». Each term keeps its official definition, its passage id and a field taken from its source document.
 - **Report terms (cheap LLM).** `mine_terms.py` reads a sample of report passages and lists the financial terms each one uses, with a field. This fills the fields that laws cover thinly (`accounting_ifrs`, `corporate_finance_risk`, `monetary_macro`). `--sources` limits a run to chosen documents, and each run skips passages an earlier `mine-*` run already mined, so a targeted run draws new passages (added for mine-02, before batch-02).
-- Terms are deduplicated by shared stem, filtered with reject patterns (document titles, committee and regulation names), and capped so no source document gives more than 20% of the terms.
+- Terms are deduplicated by shared stem and by the same-concept groups in `config.yaml` (one concept in other words, after batch-02), filtered with reject patterns (document titles, committee and regulation names), and capped so no source document gives more than 20% of the terms.
 
 Frequent-noun-phrase counting, in the 2026-12-16 draft, is dropped: Kazakh suffixes split one term into many surface forms, and without a lemmatiser the counts are noisy.
 
@@ -94,6 +94,8 @@ Closed-book answers still come from the passage the writer saw. A passage shown 
 3. **Term overlap, reported only**: how many dataset1 terms match a Track A `key_terms_kk` entry by stem, and how many Track A items have a matching term, so results can be compared on items with and without one.
 
 4. **Excluded organisations**: an example whose excerpt names Otbasy Bank, Halyk Bank, KazTransOil or ENPF (config `excluded_names`; the Social Code's own definitions excepted) is flagged and dropped, and `term_queue.py` never shows such a passage (added after batch-01).
+
+5. **Excerpt without the term**: an example whose excerpt does not contain the whole term (every word) is flagged and dropped. `excerpt()` cuts around a sentence with the whole term, and `term_queue.py` drops a term whose own passage has none (added after batch-02, where half-matches gave mis-cut excerpts).
 
 A score under the threshold is not proof of zero leakage, and the report says so.
 

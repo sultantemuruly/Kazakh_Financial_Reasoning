@@ -11,10 +11,13 @@ Steps, all deterministic (config `seed`):
      have no finance root in the term or its definition.
   3. Deduplicate: one row per Track A term_stem (legal definitions first, then the term mined from
      the most passages), then drop a term that shares its content roots with a term kept before it
-     (the idea of Track A's same_concept, narrowed: see common.py).
+     (the idea of Track A's same_concept, narrowed: see common.py), or that config
+     `terms.same_concept` lists in one group with it (one concept in other words).
   4. Cap the list so no source document gives more than `terms.max_doc_share` of
      `terms.target_total` terms.
-  5. Drop terms that name the same concept as a term in any run of `terms.exclude_runs`.
+  5. Drop terms that name the same concept as a term in any run of `terms.exclude_runs`, and terms
+     whose own passage has no sentence with the whole term (every word: full_term_in_text), since
+     their excerpt would not show the term.
   6. Pick the next N terms round-robin over the eight fields (seeded order within a field), with
      no source over `max_doc_share` of the run.
   7. Attach one or two supporting passages (the term's own passage and another pool passage that
@@ -40,8 +43,8 @@ if str(Path(__file__).resolve().parent) not in sys.path:  # as a script it is sy
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (  # noqa: E402
-    excerpt, load_config, load_passages, out_dir, read_jsonl, run_dir, same_term, seeded, short_hash,
-    stem_key, term_roots, term_stem, word_count, write_jsonl, WORD, _root_same, names_excluded,
+    excerpt, full_term_in_text, load_config, load_passages, out_dir, read_jsonl, run_dir, same_term, seeded,
+    sentences, short_hash, stem_key, term_roots, term_stem, word_count, write_jsonl, WORD, _root_same, names_excluded,
 )
 
 LATIN = re.compile(r"[A-Za-z]")
@@ -111,12 +114,22 @@ def priority(r: dict) -> tuple:
     return (r["term_origin"] != "legal_definition", -r["n_passages"], r["stem"])
 
 
-class RootIndex:
-    """Kept terms by root prefix, so a new term is compared only with terms that share a root."""
+def concept_groups(cfg: dict | None) -> dict[str, int]:
+    """stem_key -> group number for config `terms.same_concept`: terms that name one concept in
+    other words, which root dedup cannot see (базистік тармақ / базистік пункт). After batch-02."""
+    groups = ((cfg or {}).get("terms") or {}).get("same_concept") or []
+    return {stem_key(t): i for i, g in enumerate(groups) for t in g}
 
-    def __init__(self):
+
+class RootIndex:
+    """Kept terms by root prefix, so a new term is compared only with terms that share a root.
+    `concepts` (concept_groups) makes two terms of one listed group clash as well."""
+
+    def __init__(self, concepts: dict[str, int] | None = None):
         self.terms: list[tuple[str, set[str]]] = []
         self.by_prefix: dict[str, set[int]] = defaultdict(set)
+        self.concepts = concepts or {}
+        self.by_concept: dict[int, str] = {}
 
     def add(self, term: str) -> None:
         roots = term_roots(term)
@@ -124,8 +137,14 @@ class RootIndex:
         self.terms.append((term, roots))
         for r in roots:
             self.by_prefix[r[:4]].add(i)
+        g = self.concepts.get(stem_key(term))
+        if g is not None:
+            self.by_concept.setdefault(g, term)
 
     def clash(self, term: str) -> str | None:
+        g = self.concepts.get(stem_key(term))
+        if g is not None and g in self.by_concept:
+            return self.by_concept[g]
         roots = term_roots(term)
         cand = set()
         for r in roots:
@@ -141,9 +160,9 @@ class RootIndex:
         return None
 
 
-def dedup_roots(groups: list[dict]) -> tuple[list[dict], list[dict]]:
+def dedup_roots(groups: list[dict], concepts: dict[str, int] | None = None) -> tuple[list[dict], list[dict]]:
     kept, dropped = [], []
-    idx = RootIndex()
+    idx = RootIndex(concepts)
     for r in sorted(groups, key=priority):
         other = idx.clash(r["term_kk"])
         if other:
@@ -184,10 +203,10 @@ def earlier_terms(runs_dir: Path, run_ids: list[str]) -> list[str]:
     return terms
 
 
-def exclude(rows: list[dict], earlier: list[str]) -> tuple[list[dict], list[dict]]:
+def exclude(rows: list[dict], earlier: list[str], concepts: dict[str, int] | None = None) -> tuple[list[dict], list[dict]]:
     if not earlier:
         return rows, []
-    idx = RootIndex()
+    idx = RootIndex(concepts)
     for t in earlier:
         idx.add(t)
     kept, dropped = [], []
@@ -380,7 +399,8 @@ def build(cfg: dict, terms: list[dict], passages: list[dict], run: str, n: int,
     stats["rejected"] = rejected
     groups = group_by_stem(rows)
     stats["after_stem_dedup"] = Counter(r["term_origin"] for r in groups)
-    kept, dropped_roots = dedup_roots(groups)
+    concepts = concept_groups(cfg)
+    kept, dropped_roots = dedup_roots(groups, concepts)
     stats["after_root_dedup"] = Counter(r["term_origin"] for r in kept)
     cap = max(1, int(t["max_doc_share"] * t["target_total"]))
     kept, dropped_cap = cap_per_document(kept, cap)
@@ -389,7 +409,7 @@ def build(cfg: dict, terms: list[dict], passages: list[dict], run: str, n: int,
     stats["after_caps"] = Counter(r["term_origin"] for r in kept)
     stats["after_caps_field_origin"] = Counter(f"{r['field']}|{r['term_origin']}" for r in kept)
     ex_runs = t.get("exclude_runs", []) if exclude_runs is None else exclude_runs
-    available, dropped_ex = exclude(kept, earlier_terms(run_dir(cfg, run, create=False).parent, ex_runs))
+    available, dropped_ex = exclude(kept, earlier_terms(run_dir(cfg, run, create=False).parent, ex_runs), concepts)
     stats["excluded_earlier_runs"] = len(dropped_ex)
     stats["available"] = len(available)
 
@@ -400,6 +420,14 @@ def build(cfg: dict, terms: list[dict], passages: list[dict], run: str, n: int,
     named_ids = {id(r) for r in named}
     available = [r for r in available if id(r) not in named_ids]
     stats["dropped_excluded_names"] = len(named)
+    # the term's own passage must hold the whole term in one sentence, or excerpt 1 cannot show it
+    # (review/batch-02.md §9 P1: half-matches gave excerpts without the term)
+    no_term = [r for r in available if r["passage_id"] in ps.by_id
+               and not any(full_term_in_text(r["term_kk"], s) for s in sentences(ps.by_id[r["passage_id"]]["text"]))]
+    no_term_ids = {id(r) for r in no_term}
+    available = [r for r in available if id(r) not in no_term_ids]
+    stats["dropped_term_not_in_passage"] = len(no_term)
+    stats["dropped_term_not_in_passage_origin"] = Counter(r["term_origin"] for r in no_term)
     stats["available"] = len(available)
     chosen = pick(available, n, cfg["fields"], t["max_doc_share"], cfg["seed"], run)
     types = assign_task_types(len(chosen), cfg["task_shares"], cfg["tasks_per_term"])
@@ -470,7 +498,8 @@ def main(argv=None) -> int:
     print(f"input: {dict(stats['input'])}; rejected: {sum(stats['rejected'].values())} {dict(stats['rejected'])}")
     print(f"after stem dedup {dict(stats['after_stem_dedup'])}; after root dedup {dict(stats['after_root_dedup'])}; "
           f"after document cap ({stats['doc_cap']}) {dict(stats['after_caps'])}; "
-          f"excluded by earlier runs {stats['excluded_earlier_runs']}; passage names an excluded organisation {stats.get('dropped_excluded_names', 0)}; available {stats['available']}")
+          f"excluded by earlier runs {stats['excluded_earlier_runs']}; passage names an excluded organisation {stats.get('dropped_excluded_names', 0)}; "
+          f"own passage lacks the whole term {stats.get('dropped_term_not_in_passage', 0)}; available {stats['available']}")
     print()
     print(coverage_table(stats, cfg["fields"]))
     print(f"\nqueue: {len(queue)} terms -> {rd / 'queue.jsonl'}")

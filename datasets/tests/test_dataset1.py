@@ -507,3 +507,83 @@ def test_leak_check_flags_excluded_name_in_excerpt():
     ex = {"messages": [{"role": "user", "content": f"{common.EXCERPT_LEAD}\n«2023 жылы Отбасы банкі арқылы қарыз берілді.»\n\nНеге?"},
                        {"role": "assistant", "content": "Себебі."}], "excerpt_passage_id": "baiterek_ar_2023.kk.p00043"}
     assert any("excluded organisation" in r for r in bench.check(ex)["reasons"])
+
+
+# ---------------------------------------------------------------- whole-term matching (after batch-02)
+
+
+@pytest.mark.parametrize("term,text,ok", [
+    ("сақтандыру агенті", "16) сақтандыру агенті – тізілімге енген тұлға;", True),
+    ("сақтандыру агенті", "сақтандыру ұйымының басшы қызметкері;", False),           # half the words only
+    ("қаржыландыру көлемі", "Қаржы компанияларына берілген кредит көлемі өсті.", False),  # «қаржы» is no prefix match
+    ("номиналды құн", "акцияның номиналды құны 100 теңге", True),                       # 3-letter stem, inflected
+    ("валюталық жұп", "валюталық жұптар бойынша сауда", True),
+    ("ішкі кредиттік рейтинг", "банктің ішкі кредиттік рейтингісінің деңгейі", True),   # final г ~ к
+    ("эмиссиялық бағалы қағаздарды орналастыру", "орналастырылатын эмиссиялық бағалы қағаздар", True),
+    ("іс-қимыл журналдары", "пайдаланушылардың іс-қимыл журналдары сақталады", True),   # hyphenated word
+    ("банктің ірі қатысушылары мен банк холдингтері", "банктің ірі қатысушылары және банк холдингтері", True),
+    ("сақтандыру төлемі", "сақтандыру өтемақыларын төлеудің тәуекелі", False),
+])
+def test_full_term_in_text(term, text, ok):
+    assert common.full_term_in_text(term, text) is ok
+
+
+ARTICLE = ("11) сенімгерлік басқару шарты – сақтандыру ұйымы арасында жасалған шарт. "
+           + " ".join(f"{i}) басқа ұғым – сақтандыру нарығындағы қарапайым мәтін." for i in range(12, 16))
+           + " 16) сақтандыру агенті – сақтандыру агенттерінің тізіліміне енген жеке тұлға. "
+           + " ".join(f"{i}) соңғы ұғым – мәтін." for i in range(17, 60)))
+
+
+def test_excerpt_centres_on_the_sentence_with_the_whole_term():
+    e = common.excerpt(ARTICLE, "сақтандыру агенті", 40)
+    assert "16) сақтандыру агенті" in e and common.word_count(e) <= 40
+    # the old half-match picked item 11, the first sentence with «сақтандыру»
+    assert common.term_in_text("сақтандыру агенті", "11) сенімгерлік басқару шарты – сақтандыру ұйымы арасында жасалған шарт.")
+
+
+def test_miner_check_needs_the_whole_term():
+    text = "Қор депозиттерге кепілдік беру жүйесінің жұмыс істеуін қамтамасыз етеді."
+    assert mine.check_term("агент банк", text, 6) == "not in passage"
+    assert mine.check_term("депозиттерге кепілдік беру жүйесі", text, 6) is None
+
+
+def test_queue_drops_term_whose_own_passage_lacks_it(cfg):
+    build_pool_files(cfg)
+    cfg["terms"]["max_doc_share"] = 0.5
+    out = common.out_dir(cfg)
+    rows = common.read_jsonl(out / "terms_mined.jsonl")
+    # mined from a passage that has «маржа» but not «пайыздық маржа тәуекелі» in full
+    rows.append(term_row("пайыздық маржа тәуекелі", pid="bcc_ar_2023.kk.p00005"))
+    common.write_jsonl(out / "terms_mined.jsonl", rows)
+    q, stats = tq.build(cfg, tq.load_terms(cfg), pool(), "r1", 50)
+    assert "пайыздық маржа тәуекелі" not in {x["term_kk"] for x in q}
+    assert stats["dropped_term_not_in_passage"] >= 1
+    for x in q:  # every excerpt 1 shows the whole term
+        assert common.full_term_in_text(x["term_kk"], x["excerpts"][0]["text"])
+
+
+def test_same_concept_groups_fold_terms(cfg):
+    cfg["terms"]["same_concept"] = [["базистік пункт", "базистік тармақ"],
+                                    ["кепілдік берілген өтем", "кепілді өтем", "өтем төлеу"]]
+    concepts = tq.concept_groups(cfg)
+    rows = [{"term_kk": t, "term_origin": "mined", "n_passages": 1, "stem": common.stem_key(t)}
+            for t in ["базистік пункт", "базистік тармақ", "кепілді өтем", "өтем төлеу", "ақша массасы"]]
+    kept, dropped = tq.dedup_roots(rows, concepts)
+    kept_terms = {r["term_kk"] for r in kept}
+    assert len(kept) == 3 and len(dropped) == 2 and "ақша массасы" in kept_terms
+    assert len(kept_terms & {"базистік пункт", "базистік тармақ"}) == 1   # one term per group
+    assert len(kept_terms & {"кепілді өтем", "өтем төлеу"}) == 1
+    # a group's term used in an earlier run excludes the other forms
+    later = [{"term_kk": "кепілдік берілген өтем", "stem": "x"}, {"term_kk": "ақша массасы", "stem": "y"}]
+    left, gone = tq.exclude(later, ["кепілді өтем"], concepts)
+    assert [r["term_kk"] for r in left] == ["ақша массасы"] and len(gone) == 1
+
+
+def test_leak_check_flags_excerpt_without_the_term():
+    bench = leak.Benchmark(CFG, items_a=[], texts_b=[], doc_texts=[])
+    ex = {"term_kk": "сақтандыру агенті", "excerpt_passage_id": "law_insurance_activity.kk.p00006",
+          "messages": [{"role": "user", "content": f"{common.EXCERPT_LEAD}\n«12) мінсіз іскерлік бедел – сақтандыру ұйымының басшысына қойылатын талап.»\n\nНені білдіреді?"},
+                       {"role": "assistant", "content": "Мұнда."}]}
+    assert "excerpt lacks the term" in bench.check(ex)["reasons"]
+    ex["messages"][0]["content"] = f"{common.EXCERPT_LEAD}\n«16) сақтандыру агенті – тізілімге енген тұлға.»\n\nНені білдіреді?"
+    assert "excerpt lacks the term" not in bench.check(ex)["reasons"]

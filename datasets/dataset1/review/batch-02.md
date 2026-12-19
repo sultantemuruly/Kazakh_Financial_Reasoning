@@ -389,3 +389,19 @@ Both fit the key's $8.95. With P1, fewer critic rejects on excerpt tasks should 
 **P6. Before the final build:** add the cross-run near-duplicate check (step 4) to the build step that merges runs. None were found between the three runs (max Jaccard 0.255), so it is a safeguard, not a fix.
 
 Not done, as the brief says: batch-02 is not in `exclude_runs`, and batch-03 has not started.
+
+## 10. Decisions after this review (2026-12-20)
+
+Approved: P1 (fix the excerpt choice and drop the affected examples) and P4 (fold the same-concept terms); batch-02 added to `exclude_runs`. No mining and no batch-03. Done, with no LLM calls:
+
+1. **Whole-term matching.** A new `common.full_term_in_text()` requires every word of the term (3+ letters, hyphenated words split, conjunctions such as «мен» left out). A word is found when a text stem starts with it, or the stemmer cut the text stem at most 2 letters shorter. It may also be the start of a text word with its final consonant alternating (рейтинк ~ рейтинг-, белк ~ белгі) or a verbal noun's final vowel dropped (орналастыру ~ орналастырылатын). A short text word that is only a prefix of the term's word does not count («қаржы» is not «қаржыландыру»). The loose `term_in_text()` stays for the task checks, where the writer may inflect the term.
+   - `excerpt()` cuts around the first sentence with the whole term. It falls back to the half-match only when no sentence has the whole term, which can happen only in a supporting passage.
+   - `mine_terms.check_term()` marks a mined term «not in passage» unless the passage holds the whole term.
+   - `term_queue.py` drops a term whose own passage has no sentence with the whole term. 6 of the remaining mined terms go.
+   - `leak_check.py` flags an example whose shown excerpt lacks the whole term («excerpt lacks the term»), and `leak.md` counts these flags and the excluded-name flags.
+   - Tests: the matching rules (10 cases), the excerpt of a definitions article, the miner check, the queue drop, the concept groups and the leak flag.
+2. **Dropped examples.** Rerunning `leak_check.py` on the three runs flags **82** examples for a mis-cut excerpt: pilot-01 1, batch-01 40 (a 41st was already flagged for an excluded name), batch-02 41. These are the 81 of §3 plus `d1.eurasia_insurance_fs_2024.p00041.23eeef.t2.explain_in_context`. That term is «сақтандыру төлемі», and its excerpt has «сақтандыру өтемақыларын төлеудің» but not «төлем». The earlier prefix test had passed it, and the whole-term rule does not.
+3. **Same-concept terms.** `terms.same_concept` in `config.yaml` lists two groups: «базистік пункт» / «базистік тармақ», and 11 forms of «кепілдік берілген өтем». Dedup keeps one term per group, and a group's term used in an earlier run excludes the other forms. The batch-02 examples on these terms stay: they had no near-duplicates at example level (§3).
+4. **`exclude_runs: [pilot-01, batch-01, batch-02]`.**
+
+**Clean examples now: 1,559** (pilot-01 166, batch-01 613, batch-02 780). **Terms left: 591**: banking 186, accounting_ifrs 154, corporate_finance_risk 84, public_finance_tax 79, capital_markets 62, insurance 16, monetary_macro 5, pensions_social 5. Reaching about 2,500 needs about 940 more examples: about 335 terms at 2.80 per term, with a cap of about $7.50 (§9 P2).

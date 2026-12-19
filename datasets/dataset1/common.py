@@ -206,8 +206,56 @@ def _stem_match(a: str, b: str) -> bool:
     return len(short) >= 4 and long_.startswith(short)
 
 
+FULL_TERM_SKIP = {"мен", "бен", "пен", "және", "немесе", "не", "мен/немесе"}
+_VOICING = {"к": "[кг]", "қ": "[қғ]", "п": "[пб]", "г": "[гк]", "ғ": "[ғқ]", "б": "[бп]"}
+
+
+def _full_term_words(term: str) -> list[str]:
+    """The term's words that must all be found: stems of 3+ letters, hyphenated words split,
+    conjunctions left out."""
+    out = []
+    for w in term_stem(term).split():
+        for part in w.split("-"):
+            if len(part) >= 3 and part not in FULL_TERM_SKIP:
+                out.append(part)
+    return out
+
+
+def full_term_in_text(term: str, text: str) -> bool:
+    """Every word of the term (3+ letters) appears in the text: a text stem that starts with it,
+    or a text word that starts with it allowing the final consonant to alternate (рейтинк ~
+    рейтинг-, белк ~ белгі) or a verbal noun's final vowel to drop (орналастыру ~
+    орналастырылатын). Used where the text must really contain the term: the excerpt sentence, the
+    miner's term-in-passage check and the queue's own-passage check (fix after batch-02,
+    review/batch-02.md §9 P1). A word with signs other than letters (P&A) is searched as is."""
+    ws = _full_term_words(term)
+    if not ws:
+        return bool(term.strip()) and term.strip().lower() in text.lower()
+    low = text.lower()
+    have = text_stems(text)
+    words = set(WORD.findall(low))
+    for w in ws:
+        if not w.replace("-", "").isalpha():
+            if w not in low:
+                return False
+            continue
+        # a text stem that extends the term's word, or one the stemmer cut at most 2 letters shorter;
+        # never a short text word that is only a prefix of it («қаржы» is not «қаржыландыру»)
+        if any(h.startswith(w) or (len(h) >= 4 and w.startswith(h) and len(h) >= len(w) - 2) for h in have):
+            continue
+        pat = re.compile(re.escape(w[:-1]) + _VOICING.get(w[-1], re.escape(w[-1])))
+        if any(pat.match(x) for x in words):
+            continue
+        # a verbal noun in another verb form: орналастыру ~ орналастырылатын
+        if len(w) >= 6 and w[-1] in "ую" and any(x.startswith(w[:-1]) for x in words):
+            continue
+        return False
+    return True
+
+
 def term_in_text(term: str, text: str) -> bool:
-    """At least half of the term's words (3+ letters) appear in the text by stem."""
+    """At least half of the term's words (3+ letters) appear in the text by stem. Loose on
+    purpose: the task checks use it, where the writer may inflect or shorten the term."""
     ws = [w for w in term_stem(term).split() if len(w) >= 3]
     if not ws:
         # short terms and abbreviations: plain case-insensitive search
@@ -261,13 +309,18 @@ def sentences(text: str) -> list[str]:
 
 
 def excerpt(text: str, term: str, max_words: int = 150) -> str:
-    """Whole sentences around the first sentence that uses the term, at most `max_words` words.
-    Grows forward first, then backward. A single sentence over the limit is cut to the words
-    around the term. The text is never edited otherwise (typos stay)."""
+    """Whole sentences around the first sentence that contains the whole term (every word, see
+    full_term_in_text), at most `max_words` words. Grows forward first, then backward. A single
+    sentence over the limit is cut to the words around the term. The text is never edited
+    otherwise (typos stay). Only when no sentence holds the whole term (a supporting passage that
+    spreads it over two sentences) does it fall back to the first sentence with half of its words;
+    term_queue.py drops a term whose own passage has no such sentence."""
     sents = sentences(text)
     if not sents:
         return ""
-    hit = next((i for i, s in enumerate(sents) if term_in_text(term, s)), 0)
+    hit = next((i for i, s in enumerate(sents) if full_term_in_text(term, s)), None)
+    if hit is None:
+        hit = next((i for i, s in enumerate(sents) if term_in_text(term, s)), 0)
     if word_count(sents[hit]) > max_words:
         toks = sents[hit].split()
         stems = [w for w in term_stem(term).split() if len(w) >= 3]
