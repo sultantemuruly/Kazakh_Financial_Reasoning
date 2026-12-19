@@ -3,6 +3,12 @@
     uv run python dataset1/mine_terms.py --run mine-01 --dry-run          # sample, planned calls, estimate
     uv run python dataset1/mine_terms.py --run mine-01 --max-spend 3      # paid run
     uv run python dataset1/mine_terms.py --run mock-mine --mock           # no network
+    uv run python dataset1/mine_terms.py --run mine-02 --sources nbk_ar_2025,kdif_ar_2021 --passages 150 --dry-run
+
+Options added for mine-02: `--sources` mines only the listed source ids, and every run skips the
+passages an earlier runs/mine-*/ folder already mined (read from its mined_terms.jsonl and its
+llm_calls.jsonl, since a passage that gave no term leaves no row), so a rerun with the same seed
+draws new passages. A rerun of the same run id keeps its own passages (its calls replay).
 
 Samples `mining.passages` report passages (sources not in `legal_sources`), stratified by source
 with a fixed seed, after a light filter (min words, digit and Cyrillic shares). One miner call per
@@ -17,6 +23,7 @@ runs/<run>/llm_calls.jsonl, which is also a replay cache: a rerun pays only for 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -48,11 +55,36 @@ def eligible(p: dict, m: dict, legal: set[str]) -> bool:
             and digit_share(p["text"]) <= m["max_digit_share"] and cyrillic_share(p["text"]) >= m["min_cyrillic_share"])
 
 
-def sample_passages(passages: list[dict], n: int, seed: int, m: dict, legal: set[str]) -> list[dict]:
+PASSAGE_LINE = re.compile(r"^Passage (\S+) \(", re.M)  # mine_v1 user prompt: "Passage {passage_id} ({source_id}, ..."
+
+
+def mined_passage_ids(runs_dir: Path, skip_run: str | None = None) -> set[str]:
+    """Passage ids already sent to the miner by any runs/mine-*/ folder except `skip_run`: those
+    with a row in mined_terms.jsonl, plus those in the logged miner requests (no terms, no row)."""
+    ids: set[str] = set()
+    for d in sorted(Path(runs_dir).glob("mine-*")):
+        if d.name == skip_run:
+            continue
+        ids |= {r["passage_id"] for r in read_jsonl(d / "mined_terms.jsonl") if r.get("passage_id")}
+        for c in read_jsonl(d / "llm_calls.jsonl"):
+            for msg in (c.get("request") or {}).get("messages", []):
+                if msg.get("role") == "user":
+                    ids |= set(PASSAGE_LINE.findall(msg.get("content") or ""))
+    return ids
+
+
+def sample_passages(passages: list[dict], n: int, seed: int, m: dict, legal: set[str],
+                    sources: set[str] | None = None, skip_ids: set[str] | None = None) -> list[dict]:
     """Seeded sample of `n` eligible report passages, spread over sources as evenly as their sizes
-    allow (round-robin over sources in a seeded order), sorted by passage id."""
+    allow (round-robin over sources in a seeded order), sorted by passage id. `sources` limits the
+    sample to those source ids; `skip_ids` are passages mined before."""
     by_src: dict[str, list[dict]] = {}
+    skip_ids = skip_ids or set()
     for p in sorted(passages, key=lambda p: p["passage_id"]):
+        if sources is not None and p["source_id"] not in sources:
+            continue
+        if p["passage_id"] in skip_ids:
+            continue
         if eligible(p, m, legal):
             by_src.setdefault(p["source_id"], []).append(p)
     for sid in sorted(by_src):
@@ -128,6 +160,7 @@ def main(argv=None, mock_script=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True, help="run id; must start with 'mine-' to count in terms_mined.jsonl")
     ap.add_argument("--passages", type=int, default=None, help="passages to sample (default mining.passages)")
+    ap.add_argument("--sources", default=None, help="comma-separated source ids: mine only these")
     ap.add_argument("--max-spend", type=float, default=None, help="required for a paid run: no paid call once spend reaches it")
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--dry-run", action="store_true")
@@ -138,7 +171,16 @@ def main(argv=None, mock_script=None) -> int:
     cfg = load_config(a.config)
     m = cfg["mining"]
     n = a.passages or m["passages"]
-    sample = sample_passages(load_passages(cfg, a.pool), n, cfg["seed"], m, set(cfg["legal_sources"]))
+    sources = {x.strip() for x in a.sources.split(",") if x.strip()} if a.sources else None
+    pool = load_passages(cfg, a.pool)
+    if sources:
+        unknown = sorted(sources - {p["source_id"] for p in pool})
+        if unknown:
+            print(f"unknown source ids: {', '.join(unknown)}")
+            return 2
+    skip = mined_passage_ids(dpath(cfg, "runs"), skip_run=a.run)
+    print(f"passages mined by earlier mine-* runs (skipped): {len(skip)}")
+    sample = sample_passages(pool, n, cfg["seed"], m, set(cfg["legal_sources"]), sources, skip)
     per_src = Counter(p["source_id"] for p in sample)
     if not sample:
         print("no eligible report passages in the pool")

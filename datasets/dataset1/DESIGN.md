@@ -56,7 +56,7 @@ Generation runs in **batches, the way Track A was built**: each batch is a named
 ### 1. Term list
 
 - **Legal definitions (no LLM).** `terms.py` reads the definition articles of the laws, the Tax Code and the Social Code: numbered items in «негізгі ұғымдар» articles («1) X – …;») and sentences of the form «X деп … түсініледі». Each term keeps its official definition, its passage id and a field taken from its source document.
-- **Report terms (cheap LLM).** `mine_terms.py` reads a sample of report passages and lists the financial terms each one uses, with a field. This fills the fields that laws cover thinly (`accounting_ifrs`, `corporate_finance_risk`, `monetary_macro`).
+- **Report terms (cheap LLM).** `mine_terms.py` reads a sample of report passages and lists the financial terms each one uses, with a field. This fills the fields that laws cover thinly (`accounting_ifrs`, `corporate_finance_risk`, `monetary_macro`). `--sources` limits a run to chosen documents, and each run skips passages an earlier `mine-*` run already mined, so a targeted run draws new passages (added for mine-02, before batch-02).
 - Terms are deduplicated by shared stem, filtered with reject patterns (document titles, committee and regulation names), and capped so no source document gives more than 20% of the terms.
 
 Frequent-noun-phrase counting, in the 2026-12-16 draft, is dropped: Kazakh suffixes split one term into many surface forms, and without a lemmatiser the counts are noisy.

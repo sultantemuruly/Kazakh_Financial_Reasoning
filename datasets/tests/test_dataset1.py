@@ -374,6 +374,34 @@ def test_mine_terms_mock(cfg, tmp_path):
     assert sample == mine.sample_passages(pool(), 10, 1, cfg["mining"], set(cfg["legal_sources"]))
 
 
+def test_mine_sources_option(cfg):
+    sample = mine.sample_passages(pool(), 10, 1, cfg["mining"], set(cfg["legal_sources"]), sources={"kmg_ar_2023"})
+    assert len(sample) == 10 and {p["source_id"] for p in sample} == {"kmg_ar_2023"}
+
+
+def test_mine_skips_passages_of_earlier_runs(cfg, tmp_path):
+    pf = write_pool(cfg, tmp_path)
+    cp = _cfg_file(cfg, tmp_path)
+    runs = Path(cfg["paths"]["runs"])
+    assert mine.main(["--run", "mine-a", "--passages", "10", "--mock", "--pool", pf, "--config", cp]) == 0
+    first = mine.mined_passage_ids(runs)
+    assert len(first) == 10
+    # a passage that gave no terms is known only from the call log: drop its rows and it still counts
+    rows = common.read_jsonl(runs / "mine-a" / "mined_terms.jsonl")
+    gone = rows[0]["passage_id"]
+    common.write_jsonl(runs / "mine-a" / "mined_terms.jsonl", [r for r in rows if r["passage_id"] != gone])
+    assert gone in mine.mined_passage_ids(runs)
+    # the next run draws only new passages, even with the same seed; a run does not skip its own
+    assert mine.mined_passage_ids(runs, skip_run="mine-a") == set()
+    assert mine.main(["--run", "mine-b", "--passages", "10", "--mock", "--pool", pf, "--config", cp,
+                      "--sources", "bcc_ar_2023"]) == 0
+    second = {r["passage_id"] for r in common.read_jsonl(runs / "mine-b" / "mined_terms.jsonl")}
+    assert second and not (second & first)
+    assert all(pid.startswith("bcc_ar_2023.") for pid in second)
+    assert mine.main(["--run", "mine-c", "--passages", "5", "--mock", "--pool", pf, "--config", cp,
+                      "--sources", "no_such_source"]) == 2
+
+
 def _cfg_file(cfg, tmp_path) -> str:
     import yaml
     cpath = tmp_path / "config.yaml"
