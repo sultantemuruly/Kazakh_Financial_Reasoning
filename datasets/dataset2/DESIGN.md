@@ -246,7 +246,7 @@ Language: the wording follows the style guide and passes `style.py` with no erro
 
 ### Final statistics (2026-12-21)
 
-Recorded after the terminology decisions (style guide §2.1 straight-line method, §2.5 earned premiums) and the sanity-check fixes below, from `datasets/` with `uv run`. **On 2026-12-21 the count was cut from 40 to 30 fills per template to match dataset1's size** (2,515 examples, 2,393 train, after the pilot-01 re-judge); templates, solvers, wording and the seed did not change. The 30-fill set is not simply the first 30 fills of the old one, because the dev draw shares each template's random stream: 1,905 of its 2,550 questions are also in the 40-fill set, and the rest are new fills from the same ranges. `generate.py --fills 40` still reproduces the old files byte for byte. The 2026-12-18 figures at 40 fills were 3,400 examples (3,230 train, 170 dev), hashes `dataset2.jsonl` 6d79af336199c865, `train.jsonl` d7327663297fbe30, `dev.jsonl` 41b8df535591b58c.
+Recorded after the terminology decisions (style guide §2.1 straight-line method, §2.5 earned premiums) and the sanity-check fixes below, from `datasets/` with `uv run`. **On 2026-12-21 the count was cut from 40 to 30 fills per template to match dataset1's size** (2,515 examples, 2,393 train, after the pilot-01 re-judge); templates, solvers, wording and the seed did not change. The 30-fill set is not simply the first 30 fills of the old one, because the dev draw shares each template's random stream: 1,905 of its 2,550 questions are also in the 40-fill set, and the rest are new fills from the same ranges. `generate.py --fills 40` reproduced the old files byte for byte until the audit fixes below; since then the 60 rows of `break_even_units` and `target_profit_units` and a few display ties differ. The 2026-12-18 figures at 40 fills were 3,400 examples (3,230 train, 170 dev), hashes `dataset2.jsonl` 6d79af336199c865, `train.jsonl` d7327663297fbe30, `dev.jsonl` 41b8df535591b58c.
 
 | Item | Value |
 |---|---|
@@ -256,11 +256,19 @@ Recorded after the terminology decisions (style guide §2.1 straight-line method
 | By skill | seen 1,260, new 1,290 |
 | By difficulty | easy 630, medium 1,290, hard 630 |
 | By area | taxes 420, personal_finance 390, investment 360, loans 330, company 330, banking_insurance 270, depreciation 180, pensions 180, securities 90 |
-| SHA-256 (first 16 hex) | `dataset2.jsonl` b56a95ec1bdadc2d, `train.jsonl` 41fc2305493b8d89, `dev.jsonl` fd681719c2fb5c35 |
+| SHA-256 (first 16 hex) | `dataset2.jsonl` 4e0587b371658d82, `train.jsonl` 4a0ca9ca901a3c58, `dev.jsonl` dcd111c56067a384 (after the audit fixes of 2026-12-21; full hashes in [report.md](report.md)). Before them: b56a95ec1bdadc2d, 41fc2305493b8d89, fd681719c2fb5c35 |
 | `style.py` | 0 errors, 0 warnings |
 | `leak_check.py` | 0 of 2,550 questions and 0 of 2,550 solutions flagged; 0 shared word 8-grams |
 | Highest char 6-gram Jaccard | question 0.299 (`bank_roe_avg_equity` vs B-0007), solution 0.261 (`bank_profit_then_roe`): unchanged by the trim |
-| `pytest` | 229 passed (whole `datasets/` suite, 2026-12-21; `tests/test_dataset2.py` alone: 129) |
+| `pytest` | 267 passed (whole `datasets/` suite, after the audit fixes, 2026-12-21; `tests/test_dataset2.py` alone: 132) |
+
+Audit fixes (2026-12-21). The pre-training audit ([audit/AUDIT.md](audit/AUDIT.md)) found no critical problems and two major ones. Both are fixed, and the counts, seed and fills (30) are unchanged:
+
+- `break_even_units`: the ranges were far beyond the businesses named (a small pottery workshop with up to 980 million tenge of fixed costs a month). Now `price` is 2 000–20 000 tenge and the volume is 100–1 500 a month; fixed costs are 0.5–11.9 million tenge a month in the built set.
+- `target_profit_units`: the same problem (a restaurant selling 16 710 set lunches a month at 65 500 tenge each). Now `price` is 10 000–50 000 tenge, `q1` is 40–500 and `q2` is 20–400 (130–870 units a month in the built set). Wording 2 now describes a sewing workshop selling winter jackets instead of a restaurant's set lunch.
+- Display ties (minor): when a step shows the unrounded answer and its displayed decimals would make a tie that rounds the other way (for example «≈ 0,8350» before «Жауабы: 0,83»), `generate.py` now shows more decimals («≈ 0,83496»). This changed 7 rows; no answer changed.
+
+Exactly 67 rows changed (60 + 7). The audit's independent recompute still matches all 2 550 answers; `style.py` reports 0 errors and 0 warnings; `leak_check.py` flags nothing (highest scores unchanged), and it now records the SHA-256 of the checked files in `report.md`.
 
 Sanity-check fixes (2026-12-17). A quick check recomputed answers from the question text alone (one pass by hand, one by an independent agent over all 3,400 examples) and found no major issues. Five minor points were fixed:
 

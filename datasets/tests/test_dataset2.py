@@ -303,3 +303,47 @@ def test_prepay_answer_matches_month_by_month_schedule(rows):
         assert abs(interest_without - interest_with - r["answer"]) <= 0.5, r["id"]
         checked += 1
     assert checked == g.FILLS  # every fill of the template
+
+
+# ------------------------------------------------------------------ audit fixes (2026-12-21)
+
+
+def test_tie_safe_digits():
+    # 0.834960 at 4 decimals shows «0,8350», a tie that reads as 0,84; the answer is 0,83
+    assert g.tie_safe_digits(0.8349606, 4, (0.8349606, 2)) == 5
+    # no misleading tie: keep the template's decimals
+    assert g.tie_safe_digits(0.8361, 4, (0.8361, 2)) == 4
+    # a value that is not the answer is never touched
+    assert g.tie_safe_digits(0.8349606, 4, (1.5, 2)) == 4
+    assert g.tie_safe_digits(0.8349606, 4, None) == 4
+    # a true tie stays: 2.115 exactly rounds up to 2.12, as shown
+    assert g.tie_safe_digits(2.115, 4, (2.115, 2)) == 4
+
+
+def test_last_step_never_shows_a_misleading_tie(rows):
+    """The shown final value must round (half up) to the stored answer."""
+    num = re.compile(r"(-?(?:\d{1,3}(?: \d{3})+|\d+)(?:,\d+)?)")
+    for r in rows:
+        steps = r["solution"].split("**Шешуі:**\n")[1].split("\n\n**Жауабы")[0].split("\n")
+        if r["template_id"] == "net_to_gross_salary" or not r["round_sentence"]:
+            continue  # a check step that gives back the net salary; or a whole number by construction
+        last = re.sub(r"^\d+-қадам\. ", "", steps[-1])
+        parts = re.split(r"\s[=≈]\s", last)
+        # the value after the last «=»/«≈»; with no sign, the last number of the step («… 92 ай.»)
+        found = num.findall(parts[-1])
+        shown_text = found[0] if len(parts) > 1 else found[-1]
+        shown = float(shown_text.replace(" ", "").replace(",", "."))
+        assert float(round_half_up(shown, r["round"])) == abs(r["answer"]) or \
+            float(round_half_up(shown, r["round"])) == r["answer"], (r["id"], steps[-1])
+
+
+def test_cost_volume_templates_are_at_business_scale(rows):
+    for r in rows:
+        p = r["params"]
+        if r["template_id"] == "break_even_units":
+            assert 2000 <= p["price"] <= 20000 and r["answer"] <= 1500 and p["fc"] <= 20_000_000, r["id"]
+        if r["template_id"] == "target_profit_units":
+            assert 10000 <= p["price"] <= 50000 and r["answer"] <= 900, r["id"]
+            assert p["fc"] <= 20_000_000 and p["target"] <= 20_000_000, r["id"]
+    w2 = BY_ID["target_profit_units"]["wordings"][2]
+    assert "күртеше" in w2 and "түскі ас" not in w2

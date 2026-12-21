@@ -1077,9 +1077,11 @@ templates:
     round: 0
     round_sentence: false
     vars:
-      price: {min: 500, max: 60000, step: 100}
+      # small-business scale (audit 2026-12-21, F1): a pot or a cake at 2 000–20 000 tenge,
+      # 100–1 500 units a month, so monthly fixed costs stay at or below about 20 million tenge
+      price: {min: 2000, max: 20000, step: 100}
       vc_share: {min: 0.35, max: 0.8, step: 0.01, hidden: true}
-      q_t: {min: 200, max: 40000, step: 10, hidden: true}
+      q_t: {min: 100, max: 1500, step: 10, hidden: true}
     derived:
       vc: {expr: "r(price * vc_share, -1)", dec: 0}
       fc: {expr: "q_t * (price - r(price * vc_share, -1))", dec: 0}
@@ -1117,10 +1119,12 @@ templates:
     round: 0
     round_sentence: false
     vars:
-      price: {min: 800, max: 80000, step: 100}
+      # workshop scale (audit 2026-12-21, F2): a chair or a winter jacket at 10 000–50 000 tenge,
+      # 60–900 units a month in all
+      price: {min: 10000, max: 50000, step: 100}
       vc_share: {min: 0.35, max: 0.8, step: 0.01, hidden: true}
-      q1: {min: 200, max: 20000, step: 10, hidden: true}
-      q2: {min: 50, max: 15000, step: 10, hidden: true}
+      q1: {min: 40, max: 500, step: 10, hidden: true}
+      q2: {min: 20, max: 400, step: 10, hidden: true}
     derived:
       vc: {expr: "r(price * vc_share, -1)", dec: 0}
       fc: {expr: "q1 * (price - r(price * vc_share, -1))", dec: 0}
@@ -1138,8 +1142,9 @@ templates:
         - бір данаға келетін айнымалы шығын – {vc} теңге.
         Мақсатты пайдаға жету үшін қажет сату көлемін даналармен есептеңіз.
       - >-
-        Мейрамхана бір кешенді түскі ас үшін {price} теңге алады, оның азық-түлікке жұмсалатын бөлігі {vc} теңге. Айлық жалдау мен жалақы {fc} теңге. Мейрамхана айына {target} теңге пайда табуы үшін
-        неше түскі ас сатуы қажет?
+        Тігін цехы қысқы күртеше тігеді. Бір күртеше {price} теңгеге сатылады, ал оған жұмсалатын мата,
+        фурнитура және кесімді жалақы {vc} теңге тұрады. Цехтың айлық жалдауы мен тұрақты жалақысы {fc}
+        теңге. Цех иесі айына {target} теңге пайда табуы үшін неше күртеше сатуы қажет?
     given:
       - "сату бағасы – {price} теңге/дана"
       - "айнымалы шығын – {vc} теңге/дана"

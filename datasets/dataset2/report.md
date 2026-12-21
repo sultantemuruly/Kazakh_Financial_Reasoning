@@ -5,6 +5,7 @@ Written by `leak_check.py` from `out/dataset2.jsonl` (rebuilt with `generate.py`
 - Templates: 85 (42 seen, 43 new, of which 12 variant).
 - Examples: 2550 (2380 train, 170 dev).
 - Difficulty (templates): easy 21, medium 43, hard 21
+- SHA-256 of the checked files: `dataset2.jsonl` 4e0587b371658d82019a29336ae4dea4eeb1064726adc10cf064a315edd0ef54, `train.jsonl` 4a0ca9ca901a3c5806796b9293d77ba268fec8cbe24220f897193d86f8f39eb9, `dev.jsonl` dcd111c56067a384027ae70cfb22206eddd5f7b4691ae9c163da1c29760cb1ac.
 
 ## Templates per area
 

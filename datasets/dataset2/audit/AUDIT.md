@@ -84,6 +84,10 @@ The w1 wordings of both templates are neutral («Өнім бойынша айл�
 
 After F1–F2, `generate.py`, `style.py`, `leak_check.py` (it writes `report.md`) and `pytest` should be run again, and the Final statistics in DESIGN.md updated. `tests/test_dataset2_audit.py` pins the 7 display ties and 3 negative cycles, so those counts change with M1.
 
+## Fixes applied (2026-12-21, after Sultan's decision)
+
+F1, F2 and M1 were applied. F2 uses tighter ranges than proposed above (price 10 000–50 000, `q1` 40–500, `q2` 20–400), because a chair or jacket at 2 000 tenge is not realistic either. Wording 2 of `target_profit_units` is now a sewing workshop's winter jacket. M1 is `tie_safe_digits()` in `generate.py`. 67 rows changed (60 + 7), and no other row. New SHA-256: `dataset2.jsonl` 4e0587b371658d82…, `train.jsonl` 4a0ca9ca901a3c58…, `dev.jsonl` dcd111c56067a384… (in full in `../report.md`). After the fixes: `recompute.py` 2,550 of 2,550 match; `audit.py` flags 0 last-step ties and the same 3 negative cycles; leak check 0 flagged. The minor notes below were left as they are.
+
 ## Minor notes (not findings)
 
 - `deposit_required_rate` w0 and `inflation_required_nominal` w0 ask for the rate «кемінде» (at least) and round half up. The rounded rate can be a hair below the true minimum. The grader's tolerance accepts the exact value, so no answer is wrong.

@@ -22,6 +22,7 @@ flagged. Thresholds are the ones calibrated on 2026-12-17 and are fixed here, no
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -153,7 +154,18 @@ def check_rows(rows: list[dict], index: TrackBIndex | None = None) -> dict[str, 
     return out
 
 
-def write_report(rows: list[dict], result: dict[str, dict], path: Path = REPORT, n_docs: int = 0) -> None:
+def file_hashes(data: Path) -> dict[str, str]:
+    """SHA-256 of the checked file and of train.jsonl / dev.jsonl next to it, when they exist."""
+    out = {}
+    for name in (data.name, "train.jsonl", "dev.jsonl"):
+        f = data.parent / name
+        if f.exists() and name not in out:
+            out[name] = hashlib.sha256(f.read_bytes()).hexdigest()
+    return out
+
+
+def write_report(rows: list[dict], result: dict[str, dict], path: Path = REPORT, n_docs: int = 0,
+                 hashes: dict[str, str] | None = None) -> None:
     from collections import Counter
 
     by_area = Counter()
@@ -175,6 +187,8 @@ def write_report(rows: list[dict], result: dict[str, dict], path: Path = REPORT,
         f"- Examples: {len(rows)} ({split['train']} train, {split['dev']} dev).",
         f"- Difficulty (templates): " + ", ".join(
             f"{d} {sum(1 for v in tpl_area.values() if v[3] == d)}" for d in ("easy", "medium", "hard")),
+        *([f"- SHA-256 of the checked files: " + ", ".join(f"`{k}` {v}" for k, v in hashes.items()) + "."]
+          if hashes else []),
         "",
         "## Templates per area",
         "",
@@ -225,7 +239,7 @@ def main() -> int:
     docs = track_b_docs()
     result = check_rows(rows, TrackBIndex(docs))
     if not args.no_report:
-        write_report(rows, result, n_docs=len(docs))
+        write_report(rows, result, n_docs=len(docs), hashes=file_hashes(args.input))
     flagged = {tid: t for tid, t in result.items() if t["flagged"]}
     top = sorted(result.items(), key=lambda kv: -max(kv[1]["q_jaccard"], kv[1]["s_jaccard"]))[:8]
     for tid, t in top:

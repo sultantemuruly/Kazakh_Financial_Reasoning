@@ -157,10 +157,31 @@ def show_value(tpl: dict, name: str, values: dict) -> str:
     raise KeyError(name)
 
 
-def render(text: str, tpl: dict, values: dict, steps: dict | None = None) -> str:
+def tie_safe_digits(v: float, d: int, final: tuple[float, int] | None) -> int:
+    """Decimals to show the unrounded answer with, so that rounding the shown value gives the answer.
+
+    A step that shows the unrounded answer at d decimals can show a tie that the true value is not:
+    0.834960 at 4 decimals is «0,8350», which reads as 0,84 while the answer is 0,83. In that case
+    show more decimals (at most 6 more) until the shown value rounds to the answer (audit 2026-12-21, M1).
+    """
+    if final is None:
+        return d
+    raw, rnd = final
+    if d <= rnd or abs(float(v) - raw) > 1e-12 * max(1.0, abs(raw)):
+        return d
+    want = round_half_up(raw, rnd)
+    while d < rnd + 6 and round_half_up(round_half_up(v, d), rnd) != want:
+        d += 1
+    return d
+
+
+def render(text: str, tpl: dict, values: dict, steps: dict | None = None,
+           final: tuple[float, int] | None = None) -> str:
     """Fill placeholders. "{=x:d}" shows "=" only if x is exact at d decimals AND every number
     shown earlier in the same sentence was exact; otherwise "≈" (a rounded operand makes the
-    displayed arithmetic approximate even when the result happens to be a round number)."""
+    displayed arithmetic approximate even when the result happens to be a round number).
+    `final` = (unrounded answer, answer digits): a step value equal to the answer gets more
+    decimals when its display would show a misleading tie (see tie_safe_digits)."""
     steps = steps or {}
     rounded_before = [False]
 
@@ -175,6 +196,8 @@ def render(text: str, tpl: dict, values: dict, steps: dict | None = None) -> str
         else:
             v = CONSTANTS[name]
         d = int(digits) if digits is not None else 0
+        if isinstance(v, (int, float)):
+            d = tie_safe_digits(v, d, final)
         exact = is_exact(v, d)
         num = format_number(v, d)
         if exact:
@@ -213,15 +236,17 @@ def build_question(tpl: dict, w: int, values: dict) -> str:
     return re.sub(r"[ \t]+\n", "\n", q)
 
 
-def build_solution(tpl: dict, w: int, values: dict, steps: dict, answer: float) -> str:
+def build_solution(tpl: dict, w: int, values: dict, steps: dict, answer: float,
+                   raw: float | None = None) -> str:
     wording = tpl["wordings"][w]
     given = sorted(tpl["given"], key=lambda line: first_placeholder_pos(line, wording))
+    final = (raw, tpl["round"]) if raw is not None else None
     given_lines = [render(g, tpl, values, steps) for g in given]
     given_text = "\n".join(
         f"- {g}{'.' if i == len(given_lines) - 1 else ';'}" for i, g in enumerate(given_lines)
     )
     step_text = "\n".join(
-        f"{i}-қадам. {render(s, tpl, values, steps)}" for i, s in enumerate(tpl["steps"], start=1)
+        f"{i}-қадам. {render(s, tpl, values, steps, final)}" for i, s in enumerate(tpl["steps"], start=1)
     )
     ans = format_answer(answer, tpl["round"], tpl["unit"])
     return f"**Берілгені:**\n{given_text}\n\n**Шешуі:**\n{step_text}\n\n**Жауабы:** {ans}."
@@ -231,7 +256,7 @@ def make_example(tpl: dict, w: int, values: dict) -> dict:
     raw, steps = solve(tpl, values)
     answer = rounded_float(raw, tpl["round"])
     question = build_question(tpl, w, values)
-    solution = build_solution(tpl, w, values, steps, answer)
+    solution = build_solution(tpl, w, values, steps, answer, raw)
     return {
         "template_id": tpl["id"],
         "wording": w,

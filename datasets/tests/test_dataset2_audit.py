@@ -178,6 +178,7 @@ def test_consistency_checks(rows):
         assert not res["flags"].get(check), (check, res["flags"][check][:3])
     assert res["split_notes"] == []
     assert not [n for n in res["const_notes"] if n.startswith("solvers.py")]
-    # known, reported in AUDIT.md: 7 display ties in the last step, 3 negative cash conversion cycles
-    assert len(res["flags"].get("last_step", [])) == 7
+    # AUDIT.md: the 7 display ties (M1) were fixed in generate.py; the 3 negative cash conversion
+    # cycles are realistic and stay
+    assert not res["flags"].get("last_step")
     assert len(res["flags"].get("realism", [])) == 3
