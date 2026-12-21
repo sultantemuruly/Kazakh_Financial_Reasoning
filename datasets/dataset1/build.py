@@ -1,5 +1,5 @@
 """Final build of dataset1: merge the reviewed runs, drop leak-flagged and duplicate examples, split
-by term, write the outputs and the committed report. No LLM, no network.
+by concept, write the outputs and the committed report. No LLM, no network.
 
     uv run python dataset1/build.py               # writes out/dataset1.jsonl, train.jsonl, dev.jsonl and report.md
     uv run python dataset1/build.py --no-pytest   # skip the pytest run recorded in the report
@@ -15,12 +15,15 @@ Steps (review/batch-03.md §9 P1, P2):
      examples get prompt_versions.critic "<run's critic>+<prompt>" (pilot-01: critic_v1+critic_v2).
   4. Cross-run dedup with generate.py's dedup() rule (char 6-gram Jaccard of question + answer,
      excerpt removed, >= `dedup_jaccard`), in run order: the earlier example is kept.
-  5. Drop the hand list `build.drop_ids` (each with its reason).
-  6. Split by term, seeded and stratified by field: within each field the term ids are shuffled with
-     seeded(seed, "split", field), and a term goes to dev if the field's dev count stays at or under
-     `dev_share` of the field's examples. No field's dev share exceeds its share of the whole set, so
-     no field's train share falls below it (pensions_social is at 8.0%). All tasks on one term land
-     in one split.
+  5. Drop the hand list `build.drop_ids` (each with its reason). An id that an earlier step already
+     left out is listed in the report; an id found in no run stops the build.
+  6. Split by concept unit, seeded and stratified by field (after the dataset1 audit, AUDIT.md C8):
+     terms with one stem key or in one `terms.same_concept` group form a unit, and a unit lands in
+     one split, so no concept is in both train and dev. Each unit belongs to the field with most of
+     its examples; within each field the units are shuffled with seeded(seed, "split", field), and a
+     unit goes to dev if the dev count of every field it touches stays at or under `dev_share` of
+     that field's examples. No field's dev share exceeds its share of the whole set, so no field's
+     train share falls below it (pensions_social is above 8%).
   7. Write out/dataset1.jsonl, out/train.jsonl and out/dev.jsonl (gitignored), sorted by id, with the
      record fields of DESIGN.md, and dataset1/report.md (committed).
 
@@ -45,7 +48,7 @@ if str(HERE) not in sys.path:  # as a script it is sys.path[0] already
     sys.path.insert(0, str(HERE))
 
 from common import (  # noqa: E402
-    DATASETS, git_commit, load_config, load_module, read_jsonl, run_dir, seeded, word_count,
+    DATASETS, git_commit, load_config, load_module, read_jsonl, run_dir, seeded, stem_key, word_count,
 )
 
 RECORD_KEYS = ["id", "term_id", "messages", "task_type", "task_form", "with_passage", "term_kk", "term2_kk",
@@ -157,26 +160,57 @@ def drop_list(cfg: dict) -> dict[str, str]:
     return out
 
 
-def split_by_term(rows: list[dict], seed: int, dev_share: float) -> dict[str, str]:
-    """term_id -> "train" | "dev". Per field, terms in a seeded order go to dev while the field's dev
-    count stays at or under dev_share of its examples (a term that would overshoot is skipped)."""
-    by_field: dict[str, Counter] = defaultdict(Counter)
+def concept_units(rows: list[dict], groups: list[list[str]]) -> dict[str, str]:
+    """term_id -> unit id: terms that must share a split. Terms whose names have one stem key
+    (stem_key, as root dedup) or that one `terms.same_concept` group lists form one unit; a unit
+    is named by its smallest term_id. Added after the dataset1 audit (AUDIT.md, C8)."""
+    group_of = {stem_key(t): i for i, g in enumerate(groups) for t in g}
+    by_key: dict[tuple, set[str]] = defaultdict(set)
     for e in rows:
-        by_field[e["field"]][e["term_id"]] += 1
-    split = {}
-    for field in sorted(by_field):
-        counts = by_field[field]
-        target = dev_share * sum(counts.values())
-        terms = sorted(counts)
-        seeded(seed, "split", field).shuffle(terms)
-        dev = 0
-        for t in terms:
-            if dev + counts[t] <= target + 1e-9:
-                split[t] = "dev"
-                dev += counts[t]
-            else:
-                split[t] = "train"
-    return split
+        k = stem_key(e["term_kk"])
+        by_key[("g", group_of[k]) if k in group_of else ("n", k)].add(e["term_id"])
+    parent: dict[str, str] = {}
+
+    def find(t: str) -> str:
+        while parent.setdefault(t, t) != t:
+            parent[t] = parent[parent[t]]
+            t = parent[t]
+        return t
+
+    for tids in by_key.values():
+        first, *rest = sorted(tids)
+        for t in rest:
+            a, b = sorted((find(first), find(t)))
+            parent[b] = a
+    return {t: find(t) for t in sorted({e["term_id"] for e in rows})}
+
+
+def split_by_concept(rows: list[dict], seed: int, dev_share: float,
+                     groups: list[list[str]] | None = None) -> dict[str, str]:
+    """term_id -> "train" | "dev", one split per concept unit (concept_units). Each unit belongs to
+    the field with most of its examples (ties: first by name). Per field, units in a seeded order go
+    to dev while the dev count of every field the unit touches stays at or under dev_share of that
+    field's examples (a unit that would overshoot is skipped). With no groups and one term per name
+    this is the old split by term."""
+    unit = concept_units(rows, groups or [])
+    counts: dict[str, Counter] = defaultdict(Counter)  # unit -> field -> examples
+    for e in rows:
+        counts[unit[e["term_id"]]][e["field"]] += 1
+    field_n = Counter(e["field"] for e in rows)
+    target = {f: dev_share * n for f, n in field_n.items()}
+    home: dict[str, list[str]] = defaultdict(list)
+    for u, c in counts.items():
+        home[min(c, key=lambda f: (-c[f], f))].append(u)
+    dev_n: Counter = Counter()
+    dev_units = set()
+    for field in sorted(home):
+        units = sorted(home[field])
+        seeded(seed, "split", field).shuffle(units)
+        for u in units:
+            if all(dev_n[f] + k <= target[f] + 1e-9 for f, k in counts[u].items()):
+                dev_units.add(u)
+                dev_n.update(counts[u])
+    return {t: "dev" if u in dev_units else "train" for t, u in unit.items()}
 
 
 def record(e: dict, split: str) -> dict:
@@ -202,12 +236,15 @@ def build(cfg: dict, bench=None, out: Path | None = None) -> dict:
     judged, rejudged, rj_info = rejudge_filter(cfg, clean)
     kept, xdups = gen_mod().dedup(judged, cfg["dedup_jaccard"])
     drops = drop_list(cfg)
-    missing = sorted(set(drops) - {e["id"] for e in kept})
+    gone = {e["id"] for e in flagged} | {e["id"] for e in rejudged} | {e["id"] for e in xdups}
+    missing = sorted(set(drops) - {e["id"] for e in kept} - gone)
     if missing:
-        raise SystemExit(f"build.drop_ids not among the clean examples: {missing}")
+        raise SystemExit(f"build.drop_ids not among the runs' examples: {missing}")
     hand = [e for e in kept if e["id"] in drops]
+    hand_gone = sorted(set(drops) & gone)  # listed by hand, already left out by an earlier step
     final = [e for e in kept if e["id"] not in drops]
-    split = split_by_term(final, cfg["seed"], cfg["build"]["dev_share"])
+    split = split_by_concept(final, cfg["seed"], cfg["build"]["dev_share"],
+                             (cfg.get("terms") or {}).get("same_concept"))
     recs = sorted((record(e, split[e["term_id"]]) for e in final), key=lambda r: r["id"])
     files = {"dataset1.jsonl": recs,
              "train.jsonl": [r for r in recs if r["split"] == "train"],
@@ -221,7 +258,7 @@ def build(cfg: dict, bench=None, out: Path | None = None) -> dict:
         hashes[name] = hashlib.sha256(data).hexdigest()[:16]
     return {"rows": rows, "flagged": flagged, "mismatch": mismatch, "clean": clean, "rejudged": rejudged,
             "rejudge_info": rj_info, "xdups": xdups,
-            "hand": hand, "drops": drops, "final": final, "files": files, "hashes": hashes, "bench": bench,
+            "hand": hand, "hand_gone": hand_gone, "drops": drops, "final": final, "files": files, "hashes": hashes, "bench": bench,
             "out": out}
 
 
@@ -316,7 +353,7 @@ def write_report(cfg: dict, res: dict, pytest_line: str, path: Path = REPORT) ->
         "| Item | Value |",
         "|---|---|",
         f"| Command | `{COMMAND}` (from `datasets/`) |",
-        f"| Seed | {cfg['seed']} (split: `seeded(seed, \"split\", field)`) |",
+        f"| Seed | {cfg['seed']} (split: `seeded(seed, \"split\", field)`, by concept unit) |",
         f"| Versions | Python {platform.python_version()}, {tool_version(['uv', '--version'])} |",
         f"| Code commit | `{commit}`" + (" (`-dirty`: the tree had uncommitted changes when the build ran)" if commit.endswith("-dirty") else "") + " |",
         f"| Runs | {', '.join(runs)} |",
@@ -361,6 +398,10 @@ def write_report(cfg: dict, res: dict, pytest_line: str, path: Path = REPORT) ->
     L.append("Dropped by hand (`build.drop_ids`):" + ("" if res["hand"] else " none."))
     for e in res["hand"]:
         L.append(f"- `{e['id']}`: {res['drops'][e['id']] or 'no reason given'}")
+    if res.get("hand_gone"):
+        L += ["", "Listed in `build.drop_ids` but already left out by an earlier step (the leak check, the "
+              "re-judge or cross-run dedup):"]
+        L += [f"- `{i}`: {res['drops'][i] or 'no reason given'}" for i in res["hand_gone"]]
     if res["mismatch"]:
         L += ["", "The fresh leak check disagrees with a run's stored flag for these examples (the fresh check is used):", ""]
         L += [f"- `{m['id']}`: stored {m['stored']}, now {m['now']} ({'; '.join(m['reasons']) or 'no reason'})" for m in res["mismatch"]]
@@ -491,10 +532,12 @@ def write_report(cfg: dict, res: dict, pytest_line: str, path: Path = REPORT) ->
     sp = spend_by_run(cfg)
     in_ds = sorted((s for s in sp if s[0].split("/")[0] in runs), key=lambda s: (runs.index(s[0].split("/")[0]), s[0]))
     mine = [s for s in sp if s[0].startswith("mine-")]
-    other = [s for s in sp if s not in in_ds and s not in mine]
+    audit = [s for s in sp if s[0].startswith("audit-")]
+    other = [s for s in sp if s not in in_ds and s not in mine and s not in audit]
     L += ["", "## Spend", "", "OpenRouter's usage.cost summed over each run's paid calls (`llm_calls.jsonl`).", "",
           "| run | kind | paid calls | spend |", "|---|---|---:|---:|"]
-    for group, kind in ((in_ds, "in dataset1"), (mine, "term mining"), (other, "test run, not in dataset1")):
+    for group, kind in ((in_ds, "in dataset1"), (mine, "term mining"), (audit, "audit screen (audit/), not in dataset1"),
+                        (other, "test run, not in dataset1")):
         for r, cost, calls in group:
             L.append(f"| {r} | {'re-judge of ' + r.split('/')[0] if '/rejudge-' in r else kind} | {calls} | ${cost:.4f} |")
     L.append(f"| **total** | | {sum(s[2] for s in sp)} | **${sum(s[1] for s in sp):.2f}** |")

@@ -253,6 +253,16 @@ def full_term_in_text(term: str, text: str) -> bool:
     return True
 
 
+def term_phrase_in(term: str, text: str, slack: int = 2) -> bool:
+    """The whole term as a phrase: full_term_in_text on one window of the term's word count +
+    `slack` words. full_term_in_text alone finds each word anywhere in the text, so an excerpt
+    with «жеке» in one sentence and «тұлға» in another passes it. leak_check's «excerpt lacks
+    the term» uses this (dataset1 audit, AUDIT.md: C1, C2, M1)."""
+    n = len(words(term))
+    toks = words(text)
+    return any(full_term_in_text(term, " ".join(toks[i:i + n + slack])) for i in range(max(1, len(toks))))
+
+
 def term_in_text(term: str, text: str) -> bool:
     """At least half of the term's words (3+ letters) appear in the text by stem. Loose on
     purpose: the task checks use it, where the writer may inflect or shorten the term."""

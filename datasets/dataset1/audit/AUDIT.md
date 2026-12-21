@@ -158,6 +158,13 @@ The variant groups to add:
 
 No problem example is in pensions_social, so the drops raise its share a little (8.02% → 8.09%) and it stays above 8%. With option (b), dev for insurance and monetary_macro falls to about 3.5%. Option (a) refills dev from other groups and keeps it near 5%. No field crosses 8% in any case. accounting_ifrs, which loses 3, stays at 14.0%.
 
+## Applied (2026-12-21, the user's decision)
+
+- All 19 ids (C1–C7, M1–M6 and the 6 known ids) are in `build.drop_ids`, each with its reason.
+- `build.py` now splits by concept unit: terms with one stem key or in one `terms.same_concept` group share a split. The split is seeded and stratified by field. `same_concept` gained the dollarization and reserve-asset groups, and «резервтік талаптар / ең төмен резервтік талаптар». A stem sweep of the rebuilt file found that last pair crossing the split.
+- `leak_check`'s «excerpt lacks the term» now requires the whole term as a phrase (`common.term_phrase_in`). It flags 22 examples: C1, C2 and M1, plus the 19 other step 1 excerpt flags that this report had called minor. The build leaves all 22 out.
+- The rebuild has 2,477 examples (2,355 train, 122 dev). `report.md` and DESIGN.md "Final statistics" have the details.
+
 ## Needed outside my files
 
 `.gitignore` should get the line `datasets/dataset1/audit/reading.json`, a local output that was left unstaged. `flags.jsonl` is already ignored by `datasets/**/*.jsonl`.

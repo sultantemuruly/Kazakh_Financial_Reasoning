@@ -50,3 +50,5 @@ datasets/**/*.jsonl
 datasets/dataset1/out/
 datasets/dataset1/runs/
 !datasets/dataset1/calibration/*.jsonl
+# dataset1 audit: the seeded reading lists (audit.py sample); flags.jsonl is covered above
+datasets/dataset1/audit/reading.json

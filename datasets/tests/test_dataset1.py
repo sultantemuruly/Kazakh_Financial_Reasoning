@@ -8,7 +8,7 @@ leak_check.py, and pytest's pythonpath lists dataset2 first.
 from __future__ import annotations
 
 import copy
-from collections import Counter
+from collections import Counter, defaultdict
 import importlib.util
 import json
 import sys
@@ -587,6 +587,24 @@ def test_leak_check_flags_excerpt_without_the_term():
     assert "excerpt lacks the term" in bench.check(ex)["reasons"]
     ex["messages"][0]["content"] = f"{common.EXCERPT_LEAD}\n«16) сақтандыру агенті – тізілімге енген тұлға.»\n\nНені білдіреді?"
     assert "excerpt lacks the term" not in bench.check(ex)["reasons"]
+    # each word somewhere but never together is flagged too (dataset1 audit: «жеке тұлға», C1/C2)
+    ex["term_kk"] = "жеке тұлға"
+    ex["messages"][0]["content"] = (f"{common.EXCERPT_LEAD}\n«Жеке кредиттік тарих беріледі. Мұнда АХҚО органына "
+                                    f"тиесілі заңды тұлға аталады.»\n\nНені білдіреді?")
+    assert "excerpt lacks the term" in bench.check(ex)["reasons"]
+    ex["messages"][0]["content"] = f"{common.EXCERPT_LEAD}\n«Жеке тұлғаның кірісі салынады.»\n\nНені білдіреді?"
+    assert "excerpt lacks the term" not in bench.check(ex)["reasons"]
+
+
+@pytest.mark.parametrize("term, text, ok", [
+    ("жеке тұлға", "Бұл жеке тұлғаның кірісі.", True),
+    ("жеке тұлға", "жеке кәсіпкер және басқа да ұйымдар мен заңды тұлға", False),
+    ("банк холдингі", "банк холдингі – заңды тұлға", True),
+    ("банк холдингі", "банк операцияларын жүзеге асыратын ұйым мен оның ірі қатысушысы болып табылатын холдингі", False),
+    ("валюта бағамы тәуекелі", "валюта бағамы бойынша тәуекелі", True),  # one word between: within slack
+])
+def test_term_phrase_in(term, text, ok):
+    assert common.term_phrase_in(term, text) is ok
 
 
 # ---------------------------------------------------------------- build.py (final build)
@@ -669,10 +687,85 @@ def test_build_drop_list_and_leak_flags(cfg):
     assert rows[0]["id"] not in ids and [e["id"] for e in res["flagged"]] == [rows[0]["id"]]
     assert [m["id"] for m in res["mismatch"]] == [rows[0]["id"]]  # stored False, now flagged
     assert len(ids) == 270 - 2
-    # a drop id that is not among the clean examples stops the build
+    # a drop id that the leak check already left out is listed, not an error
+    cfg["build"]["drop_ids"] = [rows[0]["id"]]
+    res = build.build(cfg, bench=EMPTY_BENCH(cfg))
+    assert res["hand_gone"] == [rows[0]["id"]] and not res["hand"] and len(res["final"]) == 270 - 1
+    # a drop id found in no run stops the build
     cfg["build"]["drop_ids"] = ["d1.nowhere.t1.define"]
     with pytest.raises(SystemExit):
         build.build(cfg, bench=EMPTY_BENCH(cfg))
+
+
+def _concept_rows() -> list[dict]:
+    """60 terms in two fields; terms 0-3 are one same_concept group, terms 10 and 11 share a stem key."""
+    rows = []
+    for t in range(60):
+        field = ("insurance", "banking")[t % 2]
+        name = {0: "кепілдік берілген өтем", 1: "кепілді өтем", 2: "өтем төлеу", 3: "кепілдікті өтеу",
+                10: "резервтік актив", 11: "резервтік активтер"}.get(t, f"термин {chr(1072 + t % 30)}{t:02d}")
+        for k in (1, 2, 3):
+            e = _ex("r1", f"r1.term{t:03d}", k, field, t)
+            e["term_kk"] = name
+            rows.append(e)
+    rows[0]["field"] = "banking"  # a unit may touch two fields
+    return rows
+
+
+def test_concept_units_join_groups_and_stems():
+    groups = [["кепілдік берілген өтем", "кепілді өтем", "өтем төлеу", "кепілдікті өтеу"]]
+    unit = build.concept_units(_concept_rows(), groups)
+    assert len({unit[f"r1.term{t:03d}"] for t in range(4)}) == 1
+    assert unit["r1.term010"] == unit["r1.term011"] == "r1.term010"
+    assert len(set(unit.values())) == 60 - 3 - 1
+
+
+@pytest.mark.parametrize("seed", [20261218, 1, 2, 3, 4, 5, 6, 7])
+def test_split_keeps_each_concept_in_one_split(seed):
+    groups = [["кепілдік берілген өтем", "кепілді өтем", "өтем төлеу", "кепілдікті өтеу"]]
+    rows = _concept_rows()
+    split = build.split_by_concept(rows, seed, 0.10, groups)
+    unit = build.concept_units(rows, groups)
+    by_unit = defaultdict(set)
+    for t, u in unit.items():
+        by_unit[u].add(split[t])
+    assert all(len(s) == 1 for s in by_unit.values())  # no concept group in both train and dev
+    for field in ("insurance", "banking"):
+        n = sum(1 for e in rows if e["field"] == field)
+        dev = sum(1 for e in rows if e["field"] == field and split[e["term_id"]] == "dev")
+        assert 0 < dev <= 0.10 * n
+    assert split == build.split_by_concept(list(reversed(rows)), seed, 0.10, groups)  # order-free
+
+
+def test_split_without_groups_is_the_split_by_term():
+    rows = []
+    for t in range(40):
+        rows += [_ex("r1", f"r1.term{t:03d}", k, ("banking", "insurance")[t % 2], t) for k in (1, 2, 3)]
+    for e in rows:
+        e["term_kk"] = f"термин {e['term_id'][-3:]}"  # distinct stem keys: one term per unit
+    split = build.split_by_concept(rows, 20261218, 0.05)
+    old = {}
+    for field in ("banking", "insurance"):
+        terms = sorted({e["term_id"] for e in rows if e["field"] == field})
+        common.seeded(20261218, "split", field).shuffle(terms)
+        dev = 0
+        for t in terms:
+            old[t] = "dev" if dev + 3 <= 0.05 * 60 + 1e-9 else "train"
+            dev += 3 if old[t] == "dev" else 0
+    assert split == old
+
+
+def test_built_dataset1_has_no_concept_in_both_splits():
+    """The committed config's groups on the built file, when there is one (out/ is gitignored)."""
+    path = common.DATASETS / CFG["paths"]["out"] / "dataset1.jsonl"
+    if not path.exists():
+        pytest.skip("no built dataset1 (run dataset1/build.py)")
+    rows = common.read_jsonl(path)
+    unit = build.concept_units(rows, CFG["terms"]["same_concept"])
+    by_unit = defaultdict(set)
+    for r in rows:
+        by_unit[unit[r["term_id"]]].add(r["split"])
+    assert [u for u, s in by_unit.items() if len(s) > 1] == []
 
 
 def test_build_cross_run_dedup_keeps_the_earlier_example(cfg):

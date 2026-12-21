@@ -42,8 +42,8 @@ if str(Path(__file__).resolve().parent) not in sys.path:  # as a script it is sy
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (  # noqa: E402
-    BENCH, EXCERPT_LEAD, d2_leak, dpath, full_term_in_text, load_config, names_excluded, overlap_mod, read_jsonl, run_dir, same_term,
-    source_of, write_jsonl,
+    BENCH, EXCERPT_LEAD, d2_leak, dpath, load_config, names_excluded, overlap_mod, read_jsonl, run_dir, same_term,
+    source_of, term_phrase_in, write_jsonl,
 )
 
 TRACK_A_ITEMS = BENCH / "track_a" / "final" / "items.jsonl"
@@ -137,8 +137,10 @@ class Benchmark:
         name = names_excluded(exc, source_of(ex.get("excerpt_passage_id") or ""), self.full_cfg) if exc else None
         if name:
             reasons.append(f"excerpt names an excluded organisation «{name}»")
-        if exc and ex.get("term_kk") and not full_term_in_text(ex["term_kk"], exc):
-            reasons.append("excerpt lacks the term")  # a mis-cut excerpt (review/batch-02.md §9 P1)
+        if exc and ex.get("term_kk") and not term_phrase_in(ex["term_kk"], exc):
+            # a mis-cut excerpt (review/batch-02.md §9 P1); the whole term as a phrase since the
+            # dataset1 audit (AUDIT.md), not each word anywhere in the excerpt
+            reasons.append("excerpt lacks the term")
         return {"shared_8grams": shared[:3], "doc_share": round(doc_share, 4), "jaccard": round(j_qa, 4),
                 "jaccard_ref": ref_qa, "context_jaccard": round(j_ctx, 4), "context_ref": ref_ctx,
                 "reasons": reasons, "flagged": bool(reasons)}
@@ -207,7 +209,7 @@ def write_report(rd: Path, cfg: dict, examples: list[dict], pairs, items_hit: se
         f"{statistics.median(jc) if jc else 0:.3f}, max {max(jc, default=0):.3f}",
         f"- Excerpt names an excluded organisation: "
         f"{sum(1 for e in examples if any('excluded organisation' in r for r in e['leak']['reasons']))} examples",
-        f"- Excerpt lacks the term (not every word of the term in the excerpt shown): "
+        f"- Excerpt lacks the term (the term's words never together in the excerpt shown): "
         f"{sum(1 for e in examples if 'excerpt lacks the term' in e['leak']['reasons'])} examples",
         "",
         "## Flagged examples",

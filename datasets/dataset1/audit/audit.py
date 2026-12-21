@@ -45,8 +45,8 @@ if str(D1) not in sys.path:
     sys.path.insert(0, str(D1))
 
 from common import (  # noqa: E402
-    EXCERPT_LEAD, WITH_PASSAGE, d2_leak, dpath, full_term_in_text, load_config, load_module, read_jsonl, run_dir,
-    seeded, source_of, stem_key, words,
+    EXCERPT_LEAD, WITH_PASSAGE, d2_leak, dpath, load_config, load_module, read_jsonl, run_dir,
+    seeded, source_of, stem_key, term_phrase_in, words,
 )
 
 RECORD_KEYS = ["id", "term_id", "messages", "task_type", "task_form", "with_passage", "term_kk", "term2_kk",
@@ -122,14 +122,6 @@ def number_set(text: str) -> set[str]:
     separator (financial statements write 301.241 for 301 241)."""
     text = text or ""
     return {n for n, _ in numbers(text)} | {n for n, _ in numbers(THOUSANDS_DOT.sub("", text))}
-
-
-def term_phrase_in(term: str, text: str, slack: int = 2) -> bool:
-    """The whole term in one window of its word count + `slack` tokens (full_term_in_text on the
-    window). Stricter than leak_check's whole-text test, which finds each word anywhere."""
-    n = len(words(term))
-    toks = words(text)
-    return any(full_term_in_text(term, " ".join(toks[i:i + n + slack])) for i in range(max(1, len(toks))))
 
 
 # ---------------------------------------------------------------- loading
