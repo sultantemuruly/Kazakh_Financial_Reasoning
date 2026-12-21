@@ -20,6 +20,7 @@ stays within --max-spend, and llm.py refuses any paid call once the logged spend
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import sys
 import threading
 from collections import Counter, defaultdict
@@ -31,11 +32,23 @@ from pydantic import BaseModel, ConfigDict, Field
 
 HERE = Path(__file__).resolve().parent
 D1 = HERE.parent
-for p in (HERE, D1):
-    if str(p) not in sys.path:
-        sys.path.insert(0, str(p))
+if str(D1) not in sys.path:
+    sys.path.insert(0, str(D1))
 
-from audit import bare_question, load_final, load_queues  # noqa: E402
+
+def _audit_module():
+    """dataset1's audit.py under the name d1_audit: dataset2/audit has an audit.py too, and a plain
+    `import audit` here would put this one in sys.modules["audit"] in its place."""
+    if "d1_audit" not in sys.modules:
+        spec = importlib.util.spec_from_file_location("d1_audit", HERE / "audit.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["d1_audit"] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules["d1_audit"]
+
+
+_audit = _audit_module()
+bare_question, load_final, load_queues = _audit.bare_question, _audit.load_final, _audit.load_queues
 from common import WITH_PASSAGE, dpath, fill, load_config, load_prompt, make_client, run_dir, write_jsonl  # noqa: E402
 from llm import CallMeta, OutputValidationError, SpendStop  # noqa: E402
 

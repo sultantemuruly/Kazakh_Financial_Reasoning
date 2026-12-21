@@ -1,8 +1,8 @@
 """dataset1 audit (dataset1/audit/): text helpers, the schema check, near-duplicate pairs, the seeded
 reading lists, and the screen's prompt and verdict mapping with a stub client (no network).
 
-The audit modules are loaded by path under d1_audit* names, like test_dataset1.py does, and the
-audit folder is appended to sys.path (never first: dataset2's modules must keep their names).
+The audit modules are loaded by path under d1_audit* names, like test_dataset1.py does: dataset2
+has an audit/audit.py too, which its own tests import as `audit`.
 """
 
 from __future__ import annotations
@@ -13,9 +13,8 @@ from pathlib import Path
 
 D1 = Path(__file__).resolve().parents[1] / "dataset1"
 AUDIT = D1 / "audit"
-for p in (D1, AUDIT):
-    if str(p) not in sys.path:
-        sys.path.append(str(p))
+if str(D1) not in sys.path:  # pytest's pythonpath has it, after dataset2; never put it first
+    sys.path.append(str(D1))
 
 
 def _load(name: str, path: Path):
