@@ -9,22 +9,28 @@ Written by `build.py` from the reviewed runs (`runs/`, gitignored). The outputs 
 | Command | `uv run python dataset1/build.py` (from `datasets/`) |
 | Seed | 20261218 (split: `seeded(seed, "split", field)`) |
 | Versions | Python 3.13.3, uv 0.7.3 (Homebrew 2025-05-07) |
-| Code commit | `421c5acda4ee8bffcf22adabf0cd7a0f1e07fbe3-dirty` (`-dirty`: the build code itself is in the commit that adds this report) |
+| Code commit | `512b3d01367e0696d3bcf48d7603e38dc68e825e` |
 | Runs | pilot-01, batch-01, batch-02, batch-03 |
-| Examples | **2,518**: 2,396 train, 122 dev |
+| Examples | **2,515**: 2,393 train, 122 dev |
 | Terms | 908 (860 train, 48 dev) |
-| SHA-256 (first 16 hex) | `dataset1.jsonl` 3d6df12452c661b9, `train.jsonl` 66de78ec5b2dcba9, `dev.jsonl` a51bc838912e836a |
-| `pytest` | 229 passed, 5 warnings in 9.57s |
+| SHA-256 (first 16 hex) | `dataset1.jsonl` 631d0f808746b8ae, `train.jsonl` 9b0a8c10b680d173, `dev.jsonl` f7d6018ee5de2b62 |
+| `pytest` | 233 passed, 5 warnings in 10.83s |
+| Re-judged | pilot-01 with critic_v2: 166 clean examples judged, 3 rejected and dropped (`runs/pilot-01/rejudge-critic_v2/verdicts.jsonl`, `rejudge.py`) |
 
 ## Counts per run
 
-| run | accepted | leak-flagged | clean | cross-run duplicates | dropped by hand | final |
-|---|---:|---:|---:|---:|---:|---:|
-| pilot-01 | 169 | 3 | 166 | 0 | 0 | 166 |
-| batch-01 | 658 | 45 | 613 | 0 | 0 | 613 |
-| batch-02 | 822 | 42 | 780 | 0 | 0 | 780 |
-| batch-03 | 961 | 1 | 960 | 0 | 1 | 959 |
-| **total** | 2610 | 91 | 2519 | 0 | 1 | **2518** |
+| run | accepted | leak-flagged | clean | re-judge rejects | cross-run duplicates | dropped by hand | final |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| pilot-01 | 169 | 3 | 166 | 3 | 0 | 0 | 163 |
+| batch-01 | 658 | 45 | 613 | 0 | 0 | 0 | 613 |
+| batch-02 | 822 | 42 | 780 | 0 | 0 | 0 | 780 |
+| batch-03 | 961 | 1 | 960 | 0 | 0 | 1 | 959 |
+| **total** | 2610 | 91 | 2519 | 3 | 0 | 1 | **2515** |
+
+Dropped by the re-judge (`build.rejudge`; the critic's code and reason):
+- `d1.law_securities_market.p00010.791e73.t3.explain_in_context` (explain_in_context): WRONG_ANSWER (critic_v2). The answer claims that these securities confirm the issuer's specific obligations, but the excerpt only says they certify holders' rights and does not say this.
+- `d1.law_securities_market.p00010.791e73.t4.define` (define): NOT_SUPPORTED (critic_v2). The answer adds that these securities must be issued in large volumes for mass sale and includes depositary receipts, neither of which is stated in the excerpts or the legal definition.
+- `d1.tax_code_2026.p00013.d2858a.t3.passage_question` (passage_question): WRONG_ANSWER (critic_v2). The answer says the excerpt establishes a mandatory special tax on mineral raw material, but excerpt 1 is only the definitions and never mentions any tax; that tax appears only in excerpt 2, which the user did not see.
 
 Cross-run duplicates dropped: none (the earlier example is kept when there is one).
 
@@ -37,24 +43,24 @@ The fresh leak check agrees with every run's stored flag.
 
 | field | all | share | train | train share | dev | dev share | in target (train) |
 |---|---:|---:|---:|---:|---:|---:|---|
-| banking | 347 | 13.78% | 330 | 13.77% | 17 | 13.93% | yes |
-| insurance | 230 | 9.13% | 219 | 9.14% | 11 | 9.02% | yes |
-| capital_markets | 353 | 14.02% | 336 | 14.02% | 17 | 13.93% | yes |
-| monetary_macro | 348 | 13.82% | 331 | 13.81% | 17 | 13.93% | yes |
-| public_finance_tax | 336 | 13.34% | 320 | 13.36% | 16 | 13.11% | yes |
-| pensions_social | 202 | 8.02% | 192 | 8.01% | 10 | 8.20% | yes |
-| accounting_ifrs | 353 | 14.02% | 336 | 14.02% | 17 | 13.93% | yes |
-| corporate_finance_risk | 349 | 13.86% | 332 | 13.86% | 17 | 13.93% | yes |
+| banking | 347 | 13.80% | 330 | 13.79% | 17 | 13.93% | yes |
+| insurance | 230 | 9.15% | 219 | 9.15% | 11 | 9.02% | yes |
+| capital_markets | 351 | 13.96% | 334 | 13.96% | 17 | 13.93% | yes |
+| monetary_macro | 348 | 13.84% | 331 | 13.83% | 17 | 13.93% | yes |
+| public_finance_tax | 335 | 13.32% | 319 | 13.33% | 16 | 13.11% | yes |
+| pensions_social | 202 | 8.03% | 192 | 8.02% | 10 | 8.20% | yes |
+| accounting_ifrs | 353 | 14.04% | 336 | 14.04% | 17 | 13.93% | yes |
+| corporate_finance_risk | 349 | 13.88% | 332 | 13.87% | 17 | 13.93% | yes |
 
 ## Task types
 
 | task type | examples | share | target |
 |---|---:|---:|---:|
 | distinguish | 802 | 31.9% | 30% |
-| name_term | 527 | 20.9% | 20% |
-| explain_in_context | 583 | 23.2% | 25% |
-| passage_question | 338 | 13.4% | 15% |
-| define | 268 | 10.6% | 10% |
+| name_term | 527 | 21.0% | 20% |
+| explain_in_context | 582 | 23.1% | 25% |
+| passage_question | 337 | 13.4% | 15% |
+| define | 267 | 10.6% | 10% |
 
 Question forms (share within the task type; pilot-01's writer_v1 had no forms, shown as «none»):
 
@@ -73,26 +79,27 @@ Question forms (share within the task type; pilot-01's writer_v1 had no forms, s
 | explain_in_context | sense | 131 | 22.5% | 25% |
 | explain_in_context | explain | 135 | 23.2% | 25% |
 | explain_in_context | role | 134 | 23.0% | 25% |
-| explain_in_context | none | 42 | 7.2% | |
-| passage_question | why | 129 | 38.2% | 40% |
-| passage_question | consequence | 92 | 27.2% | 30% |
-| passage_question | relation | 92 | 27.2% | 30% |
-| passage_question | none | 25 | 7.4% | |
-| define | what_is | 62 | 23.1% | 25% |
-| define | simple | 63 | 23.5% | 25% |
-| define | understand | 62 | 23.1% | 25% |
-| define | purpose | 64 | 23.9% | 25% |
-| define | none | 17 | 6.3% | |
+| explain_in_context | none | 41 | 7.0% | |
+| passage_question | why | 129 | 38.3% | 40% |
+| passage_question | consequence | 92 | 27.3% | 30% |
+| passage_question | relation | 92 | 27.3% | 30% |
+| passage_question | none | 24 | 7.1% | |
+| define | what_is | 62 | 23.2% | 25% |
+| define | simple | 63 | 23.6% | 25% |
+| define | understand | 62 | 23.2% | 25% |
+| define | purpose | 64 | 24.0% | 25% |
+| define | none | 16 | 6.0% | |
 
-Term origin: legal_definition 307 terms, 839 examples; mined 601 terms, 1679 examples.
+Term origin: legal_definition 307 terms, 836 examples; mined 601 terms, 1679 examples.
 
 ## Critic pass rates and code rejects
 
-Pass rate = tasks the critic accepted / tasks it judged (tasks that failed the code checks never reach it). Counted from each run's `examples.jsonl` and `rejected.jsonl`, before the leak filter.
+Pass rate = tasks the critic accepted / tasks it judged (tasks that failed the code checks never reach it). Counted from each run's `examples.jsonl` and `rejected.jsonl`, before the leak filter. A re-judge row counts the run's clean examples (after the leak filter) that the later critic judged again.
 
 | run | prompts | judged | critic rejects | pass rate | code rejects |
 |---|---|---:|---:|---:|---:|
 | pilot-01 | writer_v1 / critic_v1 | 169 | 0 | 100.0% | 6 |
+| pilot-01 re-judge | writer_v1 / critic_v2 | 166 | 3 | 98.2% | |
 | batch-01 | writer_v2 / critic_v2 | 681 | 23 | 96.6% | 15 |
 | batch-02 | writer_v3 / critic_v2 | 867 | 45 | 94.8% | 12 |
 | batch-03 | writer_v3 / critic_v2 | 996 | 35 | 96.5% | 9 |
@@ -126,7 +133,7 @@ Every accepted example of the runs (2,610) was checked again against the frozen 
 | question + answer Jaccard with a Track A item | 2 |
 | word 8-gram shared with a benchmark item | 1 |
 
-Over the 2,518 final examples: char 6-gram Jaccard of question + answer against Track A question + options (threshold 0.21): median 0.063, 95th percentile 0.113, max 0.199. Excerpt against Track A context (921 examples with an excerpt): median 0.036, max 0.089. Largest 13-gram share in a blocklisted document: 0.021 (flag at 0.10).
+Over the 2,515 final examples: char 6-gram Jaccard of question + answer against Track A question + options (threshold 0.21): median 0.063, 95th percentile 0.113, max 0.199. Excerpt against Track A context (919 examples with an excerpt): median 0.036, max 0.089. Largest 13-gram share in a blocklisted document: 0.021 (flag at 0.10).
 
 | id | Jaccard | closest Track A item |
 |---|---:|---|
@@ -148,15 +155,15 @@ Threshold calibration: 10 hand rewordings of Track A items (`calibration/track_a
 
 | split | examples | mean words per example | training tokens (chars / 3) |
 |---|---:|---:|---:|
-| all | 2,518 | 105.4 | 720,777 |
-| train | 2,396 | 105.8 | 688,065 |
+| all | 2,515 | 105.4 | 719,635 |
+| train | 2,393 | 105.8 | 686,923 |
 | dev | 122 | 98.2 | 32,712 |
 
 ## Prompt versions and models
 
 | run | writer | critic | writer reasoning |
 |---|---|---|---|
-| pilot-01 | writer_v1 | critic_v1 | {"effort": "medium"} |
+| pilot-01 | writer_v1 | critic_v1+critic_v2 | {"effort": "medium"} |
 | batch-01 | writer_v2 | critic_v2 | {"effort": "medium"} |
 | batch-02 | writer_v3 | critic_v2 | {"effort": "medium"} |
 | batch-03 | writer_v3 | critic_v2 | {"effort": "medium"} |
@@ -170,6 +177,7 @@ OpenRouter's usage.cost summed over each run's paid calls (`llm_calls.jsonl`).
 | run | kind | paid calls | spend |
 |---|---|---:|---:|
 | pilot-01 | in dataset1 | 100 | $1.0024 |
+| pilot-01/rejudge-critic_v2 | re-judge of pilot-01 | 50 | $0.0409 |
 | batch-01 | in dataset1 | 464 | $4.9283 |
 | batch-02 | in dataset1 | 586 | $6.4210 |
 | batch-03 | in dataset1 | 670 | $6.8175 |
@@ -178,7 +186,7 @@ OpenRouter's usage.cost summed over each run's paid calls (`llm_calls.jsonl`).
 | mine-03 | term mining | 125 | $0.0279 |
 | effort-low | test run, not in dataset1 | 20 | $0.1849 |
 | effort-med | test run, not in dataset1 | 20 | $0.2175 |
-| **total** | | 2535 | **$19.71** |
+| **total** | | 2585 | **$19.75** |
 
 ## Size match with dataset2 (for the record)
 
@@ -186,8 +194,8 @@ A1 trains on dataset1, A3 on dataset2. The counts were matched; tokens were not.
 
 | | dataset1 train | dataset2 train | dataset1 dev | dataset2 dev |
 |---|---:|---:|---:|---:|
-| examples | 2,396 | 2,380 | 122 | 170 |
+| examples | 2,393 | 2,380 | 122 | 170 |
 | mean words per example | 105.8 | 120.9 | 98.2 | 120.8 |
-| training tokens (chars / 3) | 688,065 | 605,990 | 32,712 | 43,230 |
+| training tokens (chars / 3) | 686,923 | 605,990 | 32,712 | 43,230 |
 
 Words and characters are counted over the user and assistant turns of `messages` in both datasets.
