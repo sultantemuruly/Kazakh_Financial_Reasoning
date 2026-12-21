@@ -587,3 +587,129 @@ def test_leak_check_flags_excerpt_without_the_term():
     assert "excerpt lacks the term" in bench.check(ex)["reasons"]
     ex["messages"][0]["content"] = f"{common.EXCERPT_LEAD}\n«16) сақтандыру агенті – тізілімге енген тұлға.»\n\nНені білдіреді?"
     assert "excerpt lacks the term" not in bench.check(ex)["reasons"]
+
+
+# ---------------------------------------------------------------- build.py (final build)
+
+
+build = _load("d1_build", "build.py")
+
+
+def _ex(run: str, term_id: str, k: int, field: str, n: int, task_type: str = "define") -> dict:
+    """A clean example whose question + answer differ from every other example's (seeded word mix)."""
+    rng = common.seeded(7, run, term_id, k)
+    word = lambda: "".join(rng.choice("абвгдежзиклмнопрстуфхқңғүұөәі") for _ in range(7))  # noqa: E731
+    q = " ".join(word() for _ in range(10)) + "?"
+    a = " ".join(word() for _ in range(15)) + "."
+    return {"id": f"d1.{term_id}.t{k}.{task_type}", "term_id": term_id, "run": run, "field": field,
+            "messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a}],
+            "task_type": task_type, "task_form": None, "with_passage": False, "term_kk": f"термин {n}",
+            "term2_kk": None, "term_origin": "mined", "source_id": "bcc_ar_2023", "passage_id": "bcc_ar_2023.kk.p00001",
+            "support_passage_ids": [], "excerpt_passage_id": None, "split": None, "writer_model": "w",
+            "writer_reasoning": {"effort": "medium"}, "critic_model": "c", "critic_verdict": "accept",
+            "critic_reason": "ok", "warnings": [], "prompt_versions": {"writer": "writer_v3", "critic": "critic_v2"},
+            "leak_flagged": False}
+
+
+def _write_run(cfg: dict, run: str, rows: list[dict]) -> None:
+    rd = Path(cfg["paths"]["runs"]) / run
+    rd.mkdir(parents=True, exist_ok=True)
+    common.write_jsonl(rd / "examples.jsonl", rows)
+
+
+def _build_cfg(cfg: dict, runs: list[str], drop_ids=None) -> dict:
+    cfg["build"] = {"runs": runs, "dev_share": 0.05, "drop_ids": drop_ids or []}
+    return cfg
+
+
+EMPTY_BENCH = lambda c: leak.Benchmark(c, items_a=[], texts_b=[], doc_texts=[])  # noqa: E731
+
+
+def _two_runs(cfg: dict) -> None:
+    n = 0
+    for run, n_terms in (("r1", 40), ("r2", 50)):
+        rows = []
+        for t in range(n_terms):
+            n += 1
+            field = ("banking", "insurance", "pensions_social")[t % 3]
+            rows += [_ex(run, f"{run}.term{t:03d}", k, field, n) for k in (1, 2, 3)]
+        _write_run(cfg, run, rows)
+
+
+def test_build_split_is_by_term_and_stratified(cfg):
+    _two_runs(_build_cfg(cfg, ["r1", "r2"]))
+    res = build.build(cfg, bench=EMPTY_BENCH(cfg))
+    recs = res["files"]["dataset1.jsonl"]
+    assert len(recs) == 270 and not res["xdups"] and not res["hand"]
+    splits = {}
+    for r in recs:
+        assert splits.setdefault(r["term_id"], r["split"]) == r["split"]  # one term, one split
+        assert list(r) == build.RECORD_KEYS
+    for field in ("banking", "insurance", "pensions_social"):
+        n_f = sum(1 for r in recs if r["field"] == field)
+        dev_f = sum(1 for r in recs if r["field"] == field and r["split"] == "dev")
+        assert 0 < dev_f <= 0.05 * n_f and 0.05 * n_f - dev_f < 3  # never over 5%, short by less than a term
+        train_f, train_n = n_f - dev_f, sum(1 for r in recs if r["split"] == "train")
+        assert train_f / train_n >= n_f / len(recs) - 0.01  # train keeps the field's share
+    assert [r["id"] for r in recs] == sorted(r["id"] for r in recs)
+    assert len(res["files"]["train.jsonl"]) + len(res["files"]["dev.jsonl"]) == 270
+
+
+def test_build_drop_list_and_leak_flags(cfg):
+    _two_runs(_build_cfg(cfg, ["r1", "r2"], [{"id": "d1.r2.term007.t2.define", "reason": "test"}]))
+    rd = Path(cfg["paths"]["runs"]) / "r1"
+    rows = common.read_jsonl(rd / "examples.jsonl")
+    # an excerpt task whose excerpt lacks the term is flagged by the fresh leak check and left out
+    rows[0]["messages"][0]["content"] = f"{common.EXCERPT_LEAD}\n«Банк резерв құрады.»\n\nНені білдіреді?"
+    rows[0]["with_passage"], rows[0]["term_kk"] = True, "субординарлық борыш"
+    common.write_jsonl(rd / "examples.jsonl", rows)
+    res = build.build(cfg, bench=EMPTY_BENCH(cfg))
+    ids = {r["id"] for r in res["files"]["dataset1.jsonl"]}
+    assert "d1.r2.term007.t2.define" not in ids and [e["id"] for e in res["hand"]] == ["d1.r2.term007.t2.define"]
+    assert rows[0]["id"] not in ids and [e["id"] for e in res["flagged"]] == [rows[0]["id"]]
+    assert [m["id"] for m in res["mismatch"]] == [rows[0]["id"]]  # stored False, now flagged
+    assert len(ids) == 270 - 2
+    # a drop id that is not among the clean examples stops the build
+    cfg["build"]["drop_ids"] = ["d1.nowhere.t1.define"]
+    with pytest.raises(SystemExit):
+        build.build(cfg, bench=EMPTY_BENCH(cfg))
+
+
+def test_build_cross_run_dedup_keeps_the_earlier_example(cfg):
+    _two_runs(cfg)
+    r1 = common.read_jsonl(Path(cfg["paths"]["runs"]) / "r1" / "examples.jsonl")
+    rd2 = Path(cfg["paths"]["runs"]) / "r2"
+    r2 = common.read_jsonl(rd2 / "examples.jsonl")
+    r2[5]["messages"] = copy.deepcopy(r1[4]["messages"])  # same question and answer as an r1 example
+    common.write_jsonl(rd2 / "examples.jsonl", r2)
+    res = build.build(_build_cfg(cfg, ["r1", "r2"]), bench=EMPTY_BENCH(cfg))
+    ids = {r["id"] for r in res["files"]["dataset1.jsonl"]}
+    assert r1[4]["id"] in ids and r2[5]["id"] not in ids
+    assert [d["id"] for d in res["xdups"]] == [r2[5]["id"]]
+    # the run order decides: with r2 first, the r2 example is kept
+    res = build.build(_build_cfg(cfg, ["r2", "r1"]), bench=EMPTY_BENCH(cfg))
+    ids = {r["id"] for r in res["files"]["dataset1.jsonl"]}
+    assert r2[5]["id"] in ids and r1[4]["id"] not in ids
+
+
+def test_build_is_byte_identical_across_hash_seeds(cfg, tmp_path):
+    import os
+    import subprocess
+    _two_runs(_build_cfg(cfg, ["r1", "r2"], ["d1.r1.term003.t1.define"]))
+    cp = _cfg_file(cfg, tmp_path)
+    script = (
+        "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]);"
+        "import build, common;"
+        "cfg = common.load_config(sys.argv[2]);"
+        "lk = build.leak_mod();"
+        "build.build(cfg, bench=lk.Benchmark(cfg, items_a=[], texts_b=[], doc_texts=[]), out=Path(sys.argv[3]))"
+    )
+    files = []
+    for seed in ("1", "4242"):
+        out = tmp_path / f"out{seed}"
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        subprocess.run([sys.executable, "-c", script, str(build.HERE), cp, str(out)], check=True, env=env,
+                       cwd=str(build.DATASETS))
+        files.append({n: (out / n).read_bytes() for n in build.FILES})
+    assert files[0] == files[1]
+    assert files[0]["dataset1.jsonl"].count(b"\n") == 269 and files[0]["dev.jsonl"]
