@@ -24,6 +24,20 @@ uv run pytest
 
 Only `extract/out/report.md`, `overlap/report.md` and `quality/report.md` are committed. Extracted text, tables and jsonl files are gitignored, like the benchmark's, because most sources allow only short quotes.
 
-Later steps (term list, dataset1 and dataset2 examples) read `quality/passages.jsonl`, never `extract/passages.jsonl` or `overlap/passages.clean.jsonl`.
+Later steps that use passages (term list, dataset1) read `quality/passages.jsonl`, never `extract/passages.jsonl` or `overlap/passages.clean.jsonl`.
+
+## dataset1
+
+[dataset1/](dataset1/) builds terminology instruction data from `quality/passages.jsonl`: legal definitions (`terms.py`) and LLM-mined report terms (`mine_terms.py`) feed a per-run term queue (`term_queue.py`); `generate.py` writes tasks with an LLM, checks them in code and with a lenient critic; `leak_check.py` compares every example with the benchmark. Runs are batches (`pilot-01`, `batch-01`, …) with their own spend cap, kept in `dataset1/runs/` (gitignored); each is reviewed in `docs/archive/dataset1_reviews/<run>.md`. See [dataset1/DESIGN.md](dataset1/DESIGN.md). Prompts are in [`docs/prompts/dataset1/`](../docs/prompts/dataset1/).
+
+## dataset2
+
+[dataset2/](dataset2/) does not read the passage pool. It renders 85 code-built templates (2,550 examples: 30 fills each, cut from 40 on 2026-12-21 to match dataset1's size) whose numbers are sampled and whose answers and steps are computed in Python. The Kazakh wording was drafted by Claude and reviewed by an LLM. See [dataset2/DESIGN.md](dataset2/DESIGN.md) for the design and the build status, and [dataset2/report.md](dataset2/report.md) for counts and the Track B leak check.
+
+```bash
+uv run python dataset2/generate.py      # dataset2/out/*.jsonl (gitignored)
+uv run python dataset2/style.py         # style guide §8 checks
+uv run python dataset2/leak_check.py    # against benchmark/track_b; writes dataset2/report.md
+```
 
 Pages that are only images get no text, and there is no OCR step. Most of them are covers, dividers and scanned auditor's reports. The largest loss is `bcc_ar_2024` (98 of 168 pages); the same bank's 2022 and 2023 reports and its 2024 financial statements are in the pool.

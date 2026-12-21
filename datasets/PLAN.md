@@ -1,6 +1,6 @@
 # Training data plan
 
-This folder holds the code and documentation for the two training datasets used to build the LoRA adapters. It is separate from [`benchmark/`](../benchmark/), which was frozen on 2026-12-14 and does not change. No adapter has been trained yet; this file records how I plan to build the data.
+This folder holds the code and documentation for the two training datasets used to build the LoRA adapters. It is separate from [`benchmark/`](../benchmark/), which was frozen on 2026-12-14 and does not change. No adapter has been trained yet. This file records the approach agreed for the data; the build details are in each dataset's DESIGN.md.
 
 ## Datasets and adapters
 
@@ -28,9 +28,9 @@ The point of the comparison is to measure what the training data teaches, so the
 
 ## Source pool
 
-One source search feeds both datasets, and the result is a training pool kept separate from the benchmark.
+Both datasets draw on one training pool, kept separate from the benchmark.
 
-Clean documents already downloaded and extracted (no benchmark item uses them), about 374k words in total:
+Five documents were downloaded and extracted for the benchmark, but no benchmark item uses them, so they are clean and part of the pool:
 
 | source_id | Document | Words |
 |---|---|---|
@@ -40,13 +40,13 @@ Clean documents already downloaded and extracted (no benchmark item uses them), 
 | `kdif_fs_2023` | Kazakhstan Deposit Insurance Fund financial statements 2023 | ~12k |
 | `kdif_ar_2023` | Kazakhstan Deposit Insurance Fund annual report 2023 | ~11k |
 
-The search adds new issuers and documents: other KASE issuers, banks, insurers and quasi-state companies, regulator explainers (ARDFM, National Bank of Kazakhstan) and laws on adilet.zan.kz. Each new document is listed in [`sources/sources.yaml`](sources/sources.yaml) with its date, passes the blocklist guard before download and the overlap check before use. [`sources/RESEARCH.md`](sources/RESEARCH.md) records how the candidates were checked.
+The rest of the pool (other KASE issuers, banks, insurers and quasi-state companies, regulator explainers and laws on adilet.zan.kz) is listed in [`sources/sources.yaml`](sources/sources.yaml) with its dates. Each document passes the blocklist guard before download and the overlap check before use. [`sources/RESEARCH.md`](sources/RESEARCH.md) records how the candidates were checked.
 
 ## dataset1: terminology
 
 1. **Extract terms only from the clean pool.** The term list comes from the Tax Code and the other clean documents. It is never built from benchmark concepts or items, because picking training terms with the test set in view would inflate A1's score.
 2. **Check coverage.** Group the terms by area (tax, banking, insurance, pensions, securities, corporate reporting) and see which areas are thin. The source search then targets those gaps.
-3. **Build examples** from the terms and the passages that use them.
+3. **Build examples** from the terms and the passages that use them: instruction tasks generated from the passages and checked for grounding. [dataset1/DESIGN.md](dataset1/DESIGN.md) records the agreed design.
 4. **Measure and report term overlap afterwards.** Some terms will also appear in the benchmark. That is expected, since it is the effect being measured. The overlap is reported, and the n-gram check makes sure no benchmark sentence or item text leaks in.
 
 ## dataset2: worked reasoning
@@ -60,10 +60,3 @@ The search adds new issuers and documents: other KASE issuers, banks, insurers a
 3. **Similarity check against Track B.** An automated n-gram and similarity check compares every generated example with every Track B template and item, and near-duplicates are dropped.
 
 Every prompt used to generate or judge data is saved under [`docs/prompts/`](../docs/prompts/).
-
-## Order of work
-
-1. Source search for new clean documents.
-2. Term list from the clean pool, then the coverage check.
-3. dataset2 template writing and generation can start in parallel with steps 1 and 2.
-4. Overlap checks on both datasets, then the term-overlap report.

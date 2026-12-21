@@ -31,7 +31,7 @@ All items are written in Kazakh. English versions of sources are used only to ch
 | [`benchmark/sources/`](benchmark/sources/README.md) | Source list, downloader, manifest and benchmark blocklist |
 | [`benchmark/extract/`](benchmark/extract/README.md) | Text, table and kk-to-en alignment extraction |
 | [`docs/`](docs/) | Kazakh style guide, versioned generation and critique prompts, archived reports |
-| [`datasets/`](datasets/PLAN.md) | Plan for the two training datasets (terminology and worked reasoning) |
+| [`datasets/`](datasets/README.md) | The two training datasets (terminology and worked reasoning): pipeline, design, audits and plan |
 | `training/`, `eval/` | Fine-tuning and evaluation (coming) |
 
 Each folder is a separate [uv](https://docs.astral.sh/uv/) project. To rebuild the source data:

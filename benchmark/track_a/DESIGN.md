@@ -4,7 +4,7 @@
 
 Track A is ~135–150 four-option multiple-choice questions in Kazakh. Each tests a financial term or concept and is grounded in a real Kazakh passage (`benchmark/extract/passages.jsonl`). One agent writes each question. Two critics from other model families check it against the passage. The writer revises, or gives up after 3 attempts. A native speaker then reviews every accepted item.
 
-Rules for all Kazakh text: [docs/kazakh_style_guide.md](../../docs/kazakh_style_guide.md) (Track A critic block in §8). Model evidence: [MODEL_RESEARCH.md](../../docs/archive/MODEL_RESEARCH.md). Prompt drafts: [docs/prompts/track_a/drafts_v0.md](../../docs/prompts/track_a/drafts_v0.md).
+Rules for all Kazakh text: [docs/kazakh_style_guide.md](../../docs/kazakh_style_guide.md) (Track A critic block in §8). Model evidence: [MODEL_RESEARCH.md](../../docs/archive/MODEL_RESEARCH.md). Prompts: [docs/prompts/track_a/](../../docs/prompts/track_a/).
 
 ## 1. The graph
 

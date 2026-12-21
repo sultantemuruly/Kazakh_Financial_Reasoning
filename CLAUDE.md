@@ -22,10 +22,12 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 | `benchmark/track_a/` | Track A MCQ pipeline (LangGraph + OpenRouter via the `openai` SDK). See its README and DESIGN.md. `runs/` is gitignored. |
 | `docs/kazakh_style_guide.md` | Terminology, grammar, precision and QA rules for all Kazakh text |
 | `docs/prompts/` | Generation, critique and revision prompts (published with the dataset) |
-| `docs/archive/` | Finished audit reports and research notes (read-only; summary in `benchmark/AUDITS.md`) |
+| `docs/archive/` | Finished audit reports, research notes and the dataset1 batch reviews in `dataset1_reviews/` (read-only; benchmark audit summary in `benchmark/AUDITS.md`) |
 | `datasets/` | Training data for the adapters. `PLAN.md` records the agreed approach (dataset1 terminology, dataset2 worked reasoning, separation from the benchmark). |
 | `datasets/sources/` | Training-pool `sources.yaml`, `guard.py` (blocks benchmark material) and `download.py` (reuses the benchmark downloader). See its README and RESEARCH.md. |
 | `datasets/extract/`, `datasets/overlap/`, `datasets/quality/` | Training-pool extraction (reuses the benchmark extractor), the n-gram overlap check against all benchmark items and blocklisted documents, and the quality filter (short or fragment passages). See `datasets/README.md`. |
+| `datasets/dataset1/` | dataset1 (terminology instruction data): `terms.py`, `mine_terms.py`, `term_queue.py`, `generate.py`, `checks.py`, `leak_check.py`, `rejudge.py` (re-judge a run with a later critic), `build.py` (final build), `config.yaml`. `DESIGN.md` records the agreed approach; `docs/archive/dataset1_reviews/<run>.md` the review of each batch; `report.md` the final build. Runs go to `runs/` (gitignored). |
+| `datasets/dataset2/` | dataset2 (worked reasoning from code-built templates): `templates_kk.yaml`, `solvers.py`, `generate.py`, `style.py`, `leak_check.py`. `DESIGN.md` holds the design and build status. |
 | `training/`, `eval/` | Planned: fine-tuning and evaluation code, each its own uv project |
 
 Each top-level folder is an independent uv project (`uv init --bare`, not a workspace). Run commands from that folder.
@@ -50,6 +52,15 @@ uv run python sources/download.py   # guard, then fetch into sources/raw/
 uv run python extract/extract.py    # passages + tables (reuses benchmark/extract/extract.py)
 uv run python overlap/overlap.py    # drop passages that repeat benchmark items or documents
 uv run python quality/quality.py    # drop short passages and broken bullet lists
+uv run python dataset2/generate.py  # dataset2: render templates to dataset2/out/ (gitignored)
+uv run python dataset2/leak_check.py  # dataset2 vs Track B; writes dataset2/report.md
+uv run python dataset1/terms.py     # dataset1: legal definitions -> dataset1/out/ (gitignored)
+uv run python dataset1/mine_terms.py --run mine-01 --dry-run    # paid runs need --max-spend
+uv run python dataset1/term_queue.py --run pilot-01 --terms 50  # coverage table, no LLM
+uv run python dataset1/generate.py --run pilot-01 --dry-run     # paid runs need --max-spend
+uv run python dataset1/leak_check.py --run pilot-01 --calibrate
+uv run python dataset1/rejudge.py --run pilot-01 --prompt critic_v2 --dry-run  # re-judge a run's clean examples (paid runs need --max-spend)
+uv run python dataset1/build.py      # dataset1 final build: merge runs, split, out/ (gitignored) + report.md
 uv run pytest                       # tests
 ```
 
