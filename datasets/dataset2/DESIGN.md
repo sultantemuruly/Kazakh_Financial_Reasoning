@@ -134,7 +134,7 @@ Difficulty mix of group 2: 11 easy, 21 medium, 10 hard (plus the pension one, ea
 ## Counts
 
 - 3 wordings per template, each describing exactly the same problem (§4 rule 1), with different scenarios and sentence order.
-- 30 fills per template, so **2,550 examples** (1,260 seen and 1,290 new), the same size as dataset1 (2,518). Planned as about 40 fills (3,400 examples); cut to 30 on 2026-12-21 to match dataset1's final size.
+- 30 fills per template, so **2,550 examples** (1,260 seen and 1,290 new), the same size as dataset1 (2,515 after the pilot-01 re-judge). Planned as about 40 fills (3,400 examples); cut to 30 on 2026-12-21 to match dataset1's final size.
 - Variables are sampled with constraints between them (§4 rule 3), for example the payment is always above the first month's interest, and break-even volumes are whole numbers.
 - 2 fills per template are held back as a dev set for watching training loss (170 examples: 5% at the planned 40 fills, 6.7% at 30). The split is by fill, so every template appears in both parts.
 
@@ -246,7 +246,7 @@ Language: the wording follows the style guide and passes `style.py` with no erro
 
 ### Final statistics (2026-12-21)
 
-Recorded after the terminology decisions (style guide §2.1 straight-line method, §2.5 earned premiums) and the sanity-check fixes below, from `datasets/` with `uv run`. **On 2026-12-21 the count was cut from 40 to 30 fills per template to match dataset1's size** (2,518 examples, 2,396 train); templates, solvers, wording and the seed did not change. The 30-fill set is not simply the first 30 fills of the old one, because the dev draw shares each template's random stream: 1,905 of its 2,550 questions are also in the 40-fill set, and the rest are new fills from the same ranges. `generate.py --fills 40` still reproduces the old files byte for byte. The 2026-12-18 figures at 40 fills were 3,400 examples (3,230 train, 170 dev), hashes `dataset2.jsonl` 6d79af336199c865, `train.jsonl` d7327663297fbe30, `dev.jsonl` 41b8df535591b58c.
+Recorded after the terminology decisions (style guide §2.1 straight-line method, §2.5 earned premiums) and the sanity-check fixes below, from `datasets/` with `uv run`. **On 2026-12-21 the count was cut from 40 to 30 fills per template to match dataset1's size** (2,515 examples, 2,393 train, after the pilot-01 re-judge); templates, solvers, wording and the seed did not change. The 30-fill set is not simply the first 30 fills of the old one, because the dev draw shares each template's random stream: 1,905 of its 2,550 questions are also in the 40-fill set, and the rest are new fills from the same ranges. `generate.py --fills 40` still reproduces the old files byte for byte. The 2026-12-18 figures at 40 fills were 3,400 examples (3,230 train, 170 dev), hashes `dataset2.jsonl` 6d79af336199c865, `train.jsonl` d7327663297fbe30, `dev.jsonl` 41b8df535591b58c.
 
 | Item | Value |
 |---|---|
