@@ -196,12 +196,16 @@ terms:
   exclude_runs: [pilot-01, batch-01, batch-02, batch-03]
 
 # Final build (build.py, review/batch-03.md §9 P1-P2; decisions of 2026-12-21). The runs are merged in
-# this order: leak-flagged examples are left out, cross-run near-duplicates keep the earlier example,
+# this order: leak-flagged examples are left out, examples a re-judge rejects are left out (`rejudge`),
+# cross-run near-duplicates keep the earlier example,
 # then drop_ids are dropped, then 5% of the examples go to dev, split by term and stratified by field.
 # effort-low and effort-med are test runs and stay out.
 build:
   runs: [pilot-01, batch-01, batch-02, batch-03]
   dev_share: 0.05
+  # Runs judged again with a later critic prompt (rejudge.py): the build drops the clean examples it
+  # rejects. pilot-01 is the only run judged by critic_v1, which passed all its tasks; decision of 2026-12-21.
+  rejudge: {pilot-01: critic_v2}
   drop_ids:
     # Borderline leak score: char 6-gram Jaccard 0.2098 with A.halyk_ar_2023.kk.p00322.c1, just under the
     # 0.21 threshold; same concept (deferred tax) as that Track A item in other words (review/batch-03.md §4).

@@ -9,15 +9,19 @@ Steps (review/batch-03.md §9 P1, P2):
   2. Leak check every example again with leak_check.py (same checks and threshold as each run's own
      check) and keep the examples it does not flag. Any disagreement with the run's stored flag is
      listed in the report.
-  3. Cross-run dedup with generate.py's dedup() rule (char 6-gram Jaccard of question + answer,
+  3. Re-judge (`build.rejudge`, run -> critic prompt): drop the clean examples of that run that the
+     later critic rejected (runs/<run>/rejudge-<prompt>/verdicts.jsonl, written by rejudge.py). The
+     build stops if a listed verdicts file is missing or lacks a clean example of the run. Kept
+     examples get prompt_versions.critic "<run's critic>+<prompt>" (pilot-01: critic_v1+critic_v2).
+  4. Cross-run dedup with generate.py's dedup() rule (char 6-gram Jaccard of question + answer,
      excerpt removed, >= `dedup_jaccard`), in run order: the earlier example is kept.
-  4. Drop the hand list `build.drop_ids` (each with its reason).
-  5. Split by term, seeded and stratified by field: within each field the term ids are shuffled with
+  5. Drop the hand list `build.drop_ids` (each with its reason).
+  6. Split by term, seeded and stratified by field: within each field the term ids are shuffled with
      seeded(seed, "split", field), and a term goes to dev if the field's dev count stays at or under
      `dev_share` of the field's examples. No field's dev share exceeds its share of the whole set, so
      no field's train share falls below it (pensions_social is at 8.0%). All tasks on one term land
      in one split.
-  6. Write out/dataset1.jsonl, out/train.jsonl and out/dev.jsonl (gitignored), sorted by id, with the
+  7. Write out/dataset1.jsonl, out/train.jsonl and out/dev.jsonl (gitignored), sorted by id, with the
      record fields of DESIGN.md, and dataset1/report.md (committed).
 
 The same runs and config give byte-identical files, whatever PYTHONHASHSEED is.
@@ -103,6 +107,46 @@ def leak_filter(cfg: dict, rows: list[dict], bench) -> tuple[list[dict], list[di
     return kept, flagged, mismatch
 
 
+def rejudge_verdicts(cfg: dict, run: str, prompt: str) -> Path:
+    return run_dir(cfg, run, create=False) / f"rejudge-{prompt}" / "verdicts.jsonl"
+
+
+def rejudge_filter(cfg: dict, clean: list[dict]) -> tuple[list[dict], list[dict], dict[str, dict]]:
+    """(kept, dropped, info per re-judged run). Dropped rows are the examples with the verdict's code
+    and reason; kept examples of a re-judged run are copies with the combined critic version."""
+    rj = cfg["build"].get("rejudge") or {}
+    verdicts, info = {}, {}
+    for run, prompt in rj.items():
+        path = rejudge_verdicts(cfg, run, prompt)
+        if not path.exists():
+            raise SystemExit(f"build.rejudge lists {run}: {prompt}, but {path} is missing "
+                             f"(run dataset1/rejudge.py --run {run} --prompt {prompt})")
+        vs = {v["id"]: v for v in read_jsonl(path)}
+        need = [e["id"] for e in clean if e["run"] == run]
+        lacking = [i for i in need if i not in vs]
+        if lacking:
+            raise SystemExit(f"{path} covers {len(need) - len(lacking)} of {len(need)} clean examples of {run}; "
+                             f"missing e.g. {lacking[:3]}")
+        verdicts[run] = (prompt, vs)
+        info[run] = {"prompt": prompt, "judged": len(need), "path": path}
+    kept, dropped = [], []
+    for e in clean:
+        if e["run"] not in verdicts:
+            kept.append(e)
+            continue
+        prompt, vs = verdicts[e["run"]]
+        v = vs[e["id"]]
+        if v["verdict"] == "reject":
+            dropped.append({**e, "rejudge": {"prompt": prompt, "code": v.get("code"), "reason": v.get("reason")}})
+        else:
+            pv = dict(e.get("prompt_versions") or {})
+            pv["critic"] = f"{pv.get('critic')}+{prompt}"
+            kept.append({**e, "prompt_versions": pv})
+    for run in info:
+        info[run]["rejected"] = sum(1 for d in dropped if d["run"] == run)
+    return kept, dropped, info
+
+
 def drop_list(cfg: dict) -> dict[str, str]:
     out = {}
     for d in cfg["build"].get("drop_ids") or []:
@@ -155,7 +199,8 @@ def build(cfg: dict, bench=None, out: Path | None = None) -> dict:
     if dup_ids:
         raise SystemExit(f"example ids repeat across runs: {dup_ids[:5]}")
     clean, flagged, mismatch = leak_filter(cfg, rows, bench)
-    kept, xdups = gen_mod().dedup(clean, cfg["dedup_jaccard"])
+    judged, rejudged, rj_info = rejudge_filter(cfg, clean)
+    kept, xdups = gen_mod().dedup(judged, cfg["dedup_jaccard"])
     drops = drop_list(cfg)
     missing = sorted(set(drops) - {e["id"] for e in kept})
     if missing:
@@ -174,7 +219,8 @@ def build(cfg: dict, bench=None, out: Path | None = None) -> dict:
         data = dumps(subset)
         (out / name).write_bytes(data)
         hashes[name] = hashlib.sha256(data).hexdigest()[:16]
-    return {"rows": rows, "flagged": flagged, "mismatch": mismatch, "clean": clean, "xdups": xdups,
+    return {"rows": rows, "flagged": flagged, "mismatch": mismatch, "clean": clean, "rejudged": rejudged,
+            "rejudge_info": rj_info, "xdups": xdups,
             "hand": hand, "drops": drops, "final": final, "files": files, "hashes": hashes, "bench": bench,
             "out": out}
 
@@ -220,9 +266,11 @@ def spend_by_run(cfg: dict) -> list[tuple[str, float, int]]:
     """(run, $ spent on paid calls, paid calls) for every run folder with a call log."""
     out = []
     root = run_dir(cfg, "x", create=False).parent
-    for rd in sorted(p for p in root.iterdir() if (p / "llm_calls.jsonl").exists()):
+    logs = [p for p in root.iterdir() if (p / "llm_calls.jsonl").exists()]
+    logs += [p for p in root.glob("*/rejudge-*") if (p / "llm_calls.jsonl").exists()]
+    for rd in sorted(logs):
         paid = [c for c in read_jsonl(rd / "llm_calls.jsonl") if "tokens" in c and not c.get("replayed")]
-        out.append((rd.name, sum(c.get("cost") or 0.0 for c in paid), len(paid)))
+        out.append((rd.relative_to(root).as_posix(), sum(c.get("cost") or 0.0 for c in paid), len(paid)))
     return out
 
 
@@ -256,6 +304,7 @@ def write_report(cfg: dict, res: dict, pytest_line: str, path: Path = REPORT) ->
     lc = cfg["leak"]
     train, dev = files["train.jsonl"], files["dev.jsonl"]
     n = len(final)
+    commit = git_commit()
     L = [
         "# dataset1 report",
         "",
@@ -269,17 +318,22 @@ def write_report(cfg: dict, res: dict, pytest_line: str, path: Path = REPORT) ->
         f"| Command | `{COMMAND}` (from `datasets/`) |",
         f"| Seed | {cfg['seed']} (split: `seeded(seed, \"split\", field)`) |",
         f"| Versions | Python {platform.python_version()}, {tool_version(['uv', '--version'])} |",
-        f"| Code commit | `{git_commit()}` (`-dirty`: the build code itself is in the commit that adds this report) |",
+        f"| Code commit | `{commit}`" + (" (`-dirty`: the tree had uncommitted changes when the build ran)" if commit.endswith("-dirty") else "") + " |",
         f"| Runs | {', '.join(runs)} |",
         f"| Examples | **{n:,}**: {len(train):,} train, {len(dev):,} dev |",
         f"| Terms | {len({e['term_id'] for e in final}):,} ({len({r['term_id'] for r in train}):,} train, {len({r['term_id'] for r in dev}):,} dev) |",
         "| SHA-256 (first 16 hex) | " + ", ".join(f"`{k}` {v}" for k, v in res["hashes"].items()) + " |",
         f"| `pytest` | {pytest_line} |",
+    ]
+    for run, ri in res["rejudge_info"].items():
+        L.append(f"| Re-judged | {run} with {ri['prompt']}: {ri['judged']} clean examples judged, {ri['rejected']} rejected and "
+                 f"dropped (`runs/{run}/rejudge-{ri['prompt']}/verdicts.jsonl`, `rejudge.py`) |")
+    L += [
         "",
         "## Counts per run",
         "",
-        "| run | accepted | leak-flagged | clean | cross-run duplicates | dropped by hand | final |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "| run | accepted | leak-flagged | clean | re-judge rejects | cross-run duplicates | dropped by hand | final |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     tot = Counter()
     for run in runs:
@@ -287,12 +341,20 @@ def write_report(cfg: dict, res: dict, pytest_line: str, path: Path = REPORT) ->
             accepted=sum(1 for e in res["rows"] if e["run"] == run),
             flagged=sum(1 for e in res["flagged"] if e["run"] == run),
             clean=sum(1 for e in res["clean"] if e["run"] == run),
+            rejudge=sum(1 for e in res["rejudged"] if e["run"] == run),
             xdup=sum(1 for e in res["xdups"] if e["run"] == run),
             hand=sum(1 for e in res["hand"] if e["run"] == run),
             final=sum(1 for e in final if e["run"] == run))
         tot.update(row)
-        L.append(f"| {run} | {row['accepted']} | {row['flagged']} | {row['clean']} | {row['xdup']} | {row['hand']} | {row['final']} |")
-    L.append(f"| **total** | {tot['accepted']} | {tot['flagged']} | {tot['clean']} | {tot['xdup']} | {tot['hand']} | **{tot['final']}** |")
+        L.append(f"| {run} | {row['accepted']} | {row['flagged']} | {row['clean']} | {row['rejudge']} | {row['xdup']} | "
+                 f"{row['hand']} | {row['final']} |")
+    L.append(f"| **total** | {tot['accepted']} | {tot['flagged']} | {tot['clean']} | {tot['rejudge']} | {tot['xdup']} | "
+             f"{tot['hand']} | **{tot['final']}** |")
+    if res["rejudge_info"]:
+        L += ["", "Dropped by the re-judge (`build.rejudge`; the critic's code and reason):" + ("" if res["rejudged"] else " none.")]
+        for e in res["rejudged"]:
+            r = e["rejudge"]
+            L.append(f"- `{e['id']}` ({e['task_type']}): {r['code']} ({r['prompt']}). {r['reason']}")
     L += ["", "Cross-run duplicates dropped: " + (", ".join(f"`{d['id']}` ({d['reasons'][0]})" for d in res["xdups"])
                                                     if res["xdups"] else "none (the earlier example is kept when there is one)."),
           ""]
@@ -338,7 +400,8 @@ def write_report(cfg: dict, res: dict, pytest_line: str, path: Path = REPORT) ->
     # critic and code checks
     L += ["", "## Critic pass rates and code rejects", "",
           "Pass rate = tasks the critic accepted / tasks it judged (tasks that failed the code checks never reach it). "
-          "Counted from each run's `examples.jsonl` and `rejected.jsonl`, before the leak filter.", "",
+          "Counted from each run's `examples.jsonl` and `rejected.jsonl`, before the leak filter. A re-judge row counts "
+          "the run's clean examples (after the leak filter) that the later critic judged again.", "",
           "| run | prompts | judged | critic rejects | pass rate | code rejects |", "|---|---|---:|---:|---:|---:|"]
     by_type = defaultdict(Counter)
     code_reasons = Counter()
@@ -360,6 +423,10 @@ def write_report(cfg: dict, res: dict, pytest_line: str, path: Path = REPORT) ->
         pv = acc[0]["prompt_versions"] if acc else {}
         L.append(f"| {run} | {pv.get('writer')} / {pv.get('critic')} | {judged} | {len(cr)} | "
                  f"{pct(1 - len(cr) / max(1, judged))} | {len(cd)} |")
+        ri = res["rejudge_info"].get(run)
+        if ri:
+            L.append(f"| {run} re-judge | {pv.get('writer')} / {ri['prompt']} | {ri['judged']} | {ri['rejected']} | "
+                     f"{pct(1 - ri['rejected'] / max(1, ri['judged']))} | |")
     L += ["", "| task type | judged | critic rejects | pass rate |", "|---|---:|---:|---:|"]
     for t in cfg["task_shares"]:
         c = by_type[t]
@@ -422,14 +489,14 @@ def write_report(cfg: dict, res: dict, pytest_line: str, path: Path = REPORT) ->
           + ". The miner (`mine_v1`) used `" + cfg["models"]["miner"]["id"] + "`. pilot-01's records predate the "
           "`writer_reasoning` field; its value is taken from the run's logged writer requests."]
     sp = spend_by_run(cfg)
-    in_ds = sorted((s for s in sp if s[0] in runs), key=lambda s: runs.index(s[0]))
+    in_ds = sorted((s for s in sp if s[0].split("/")[0] in runs), key=lambda s: (runs.index(s[0].split("/")[0]), s[0]))
     mine = [s for s in sp if s[0].startswith("mine-")]
     other = [s for s in sp if s not in in_ds and s not in mine]
     L += ["", "## Spend", "", "OpenRouter's usage.cost summed over each run's paid calls (`llm_calls.jsonl`).", "",
           "| run | kind | paid calls | spend |", "|---|---|---:|---:|"]
     for group, kind in ((in_ds, "in dataset1"), (mine, "term mining"), (other, "test run, not in dataset1")):
         for r, cost, calls in group:
-            L.append(f"| {r} | {kind} | {calls} | ${cost:.4f} |")
+            L.append(f"| {r} | {'re-judge of ' + r.split('/')[0] if '/rejudge-' in r else kind} | {calls} | ${cost:.4f} |")
     L.append(f"| **total** | | {sum(s[2] for s in sp)} | **${sum(s[1] for s in sp):.2f}** |")
 
     # match with dataset2

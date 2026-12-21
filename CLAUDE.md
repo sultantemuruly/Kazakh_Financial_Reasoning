@@ -26,7 +26,7 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 | `datasets/` | Training data for the adapters. `PLAN.md` records the agreed approach (dataset1 terminology, dataset2 worked reasoning, separation from the benchmark). |
 | `datasets/sources/` | Training-pool `sources.yaml`, `guard.py` (blocks benchmark material) and `download.py` (reuses the benchmark downloader). See its README and RESEARCH.md. |
 | `datasets/extract/`, `datasets/overlap/`, `datasets/quality/` | Training-pool extraction (reuses the benchmark extractor), the n-gram overlap check against all benchmark items and blocklisted documents, and the quality filter (short or fragment passages). See `datasets/README.md`. |
-| `datasets/dataset1/` | dataset1 (terminology instruction data): `terms.py`, `mine_terms.py`, `term_queue.py`, `generate.py`, `checks.py`, `leak_check.py`, `build.py` (final build), `config.yaml`. `DESIGN.md` records the agreed approach; `review/<run>.md` the review of each batch; `report.md` the final build. Runs go to `runs/` (gitignored). |
+| `datasets/dataset1/` | dataset1 (terminology instruction data): `terms.py`, `mine_terms.py`, `term_queue.py`, `generate.py`, `checks.py`, `leak_check.py`, `rejudge.py` (re-judge a run with a later critic), `build.py` (final build), `config.yaml`. `DESIGN.md` records the agreed approach; `review/<run>.md` the review of each batch; `report.md` the final build. Runs go to `runs/` (gitignored). |
 | `datasets/dataset2/` | dataset2 (worked reasoning from code-built templates): `templates_kk.yaml`, `solvers.py`, `generate.py`, `style.py`, `leak_check.py`. `DESIGN.md` holds the design and build status. |
 | `training/`, `eval/` | Planned: fine-tuning and evaluation code, each its own uv project |
 
@@ -59,6 +59,7 @@ uv run python dataset1/mine_terms.py --run mine-01 --dry-run    # paid runs need
 uv run python dataset1/term_queue.py --run pilot-01 --terms 50  # coverage table, no LLM
 uv run python dataset1/generate.py --run pilot-01 --dry-run     # paid runs need --max-spend
 uv run python dataset1/leak_check.py --run pilot-01 --calibrate
+uv run python dataset1/rejudge.py --run pilot-01 --prompt critic_v2 --dry-run  # re-judge a run's clean examples (paid runs need --max-spend)
 uv run python dataset1/build.py      # dataset1 final build: merge runs, split, out/ (gitignored) + report.md
 uv run pytest                       # tests
 ```

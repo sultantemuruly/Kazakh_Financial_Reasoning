@@ -713,3 +713,95 @@ def test_build_is_byte_identical_across_hash_seeds(cfg, tmp_path):
         files.append({n: (out / n).read_bytes() for n in build.FILES})
     assert files[0] == files[1]
     assert files[0]["dataset1.jsonl"].count(b"\n") == 269 and files[0]["dev.jsonl"]
+
+
+# ---------------------------------------------------------------- rejudge.py and build.rejudge
+
+
+rejudge = _load("d1_rejudge", "rejudge.py")
+
+
+def _write_verdicts(cfg: dict, run: str, prompt: str, ids: list[str], reject: set[str]) -> None:
+    rows = [{"id": i, "verdict": "reject" if i in reject else "accept", "code": "WRONG_ANSWER" if i in reject else None,
+             "reason": "test"} for i in ids]
+    common.write_jsonl(Path(cfg["paths"]["runs"]) / run / f"rejudge-{prompt}" / "verdicts.jsonl", rows)
+
+
+def test_build_rejudge_drops_rejected_ids(cfg):
+    _two_runs(_build_cfg(cfg, ["r1", "r2"]))
+    rd = Path(cfg["paths"]["runs"]) / "r1"
+    rows = common.read_jsonl(rd / "examples.jsonl")
+    for e in rows:
+        e["prompt_versions"] = {"writer": "writer_v1", "critic": "critic_v1"}
+    common.write_jsonl(rd / "examples.jsonl", rows)
+    bad = {rows[1]["id"], rows[7]["id"]}
+    _write_verdicts(cfg, "r1", "critic_v2", [e["id"] for e in rows], bad)
+    cfg["build"]["rejudge"] = {"r1": "critic_v2"}
+    res = build.build(cfg, bench=EMPTY_BENCH(cfg))
+    recs = res["files"]["dataset1.jsonl"]
+    assert len(recs) == 270 - 2 and not bad & {r["id"] for r in recs}
+    assert {e["id"] for e in res["rejudged"]} == bad and res["rejudge_info"]["r1"]["judged"] == 120
+    assert {r["prompt_versions"]["critic"] for r in recs if r["run"] == "r1"} == {"critic_v1+critic_v2"}
+    assert {r["prompt_versions"]["critic"] for r in recs if r["run"] == "r2"} == {"critic_v2"}
+    # the stored run files keep their own critic version
+    assert {e["prompt_versions"]["critic"] for e in common.read_jsonl(rd / "examples.jsonl")} == {"critic_v1"}
+
+
+def test_build_rejudge_needs_a_complete_verdicts_file(cfg):
+    _two_runs(_build_cfg(cfg, ["r1", "r2"]))
+    cfg["build"]["rejudge"] = {"r1": "critic_v2"}
+    with pytest.raises(SystemExit, match="missing"):
+        build.build(cfg, bench=EMPTY_BENCH(cfg))
+    rows = common.read_jsonl(Path(cfg["paths"]["runs"]) / "r1" / "examples.jsonl")
+    _write_verdicts(cfg, "r1", "critic_v2", [e["id"] for e in rows[:-1]], set())  # one clean example not judged
+    with pytest.raises(SystemExit, match="covers 119 of 120"):
+        build.build(cfg, bench=EMPTY_BENCH(cfg))
+
+
+def _mock_run(cfg, tmp_path, run: str) -> tuple[str, Path]:
+    build_pool_files(cfg)
+    cfg["terms"]["max_doc_share"] = 0.5
+    pf = write_pool(cfg, tmp_path)
+    cp = _cfg_file(cfg, tmp_path)
+    assert tq.main(["--run", run, "--terms", "6", "--config", cp, "--pool", pf]) == 0
+    assert gen.main(["--run", run, "--mock", "--config", cp, "--pool", pf]) == 0
+    return cp, Path(cfg["paths"]["runs"]) / run
+
+
+def test_rejudge_mock_writes_a_verdict_per_example(cfg, tmp_path):
+    cp, rd = _mock_run(cfg, tmp_path, "m1")
+    before = {p.name: p.read_bytes() for p in rd.iterdir() if p.is_file()}
+    ex = common.read_jsonl(rd / "examples.jsonl")
+    assert rejudge.main(["--run", "m1", "--prompt", "critic_v2", "--mock", "--config", cp], bench=EMPTY_BENCH(cfg)) == 0
+    out = rd / "rejudge-critic_v2-mock"
+    vs = common.read_jsonl(out / "verdicts.jsonl")
+    assert sorted(v["id"] for v in vs) == sorted(e["id"] for e in ex)
+    assert {"id", "verdict", "code", "reason"} <= set(vs[0])
+    assert all((v["code"] is None) == (v["verdict"] == "accept") for v in vs)
+    calls = [c for c in common.read_jsonl(out / "llm_calls.jsonl") if "tokens" in c]
+    assert {c["role"] for c in calls} == {"critic"} and {c["prompt_version"] for c in calls} == {"critic_v2"}
+    assert len(calls) == len({e["term_id"] for e in ex})
+    # the critic saw the bare question: no excerpt lead in a task's user line
+    users = calls[0]["request"]["messages"][1]["content"]
+    assert gen.EXCERPT_LEAD not in users
+    # nothing else in the run folder changed
+    assert {p.name: p.read_bytes() for p in rd.iterdir() if p.is_file()} == before
+    # a disagreement between the writer log and examples.jsonl stops it
+    ex[0]["messages"][1]["content"] += " Өзгертілді."
+    common.write_jsonl(rd / "examples.jsonl", ex)
+    with pytest.raises(SystemExit, match="disagree"):
+        rejudge.main(["--run", "m1", "--prompt", "critic_v2", "--dry-run", "--config", cp], bench=EMPTY_BENCH(cfg))
+
+
+def test_rejudge_stops_at_its_cap(cfg, tmp_path):
+    cp, rd = _mock_run(cfg, tmp_path, "m2")
+    n_terms = len({e["term_id"] for e in common.read_jsonl(rd / "examples.jsonl")})
+    # mock calls cost $0.001; the reserve is 3 x the config estimate (~$0.0008)
+    assert rejudge.main(["--run", "m2", "--prompt", "critic_v2", "--mock", "--max-spend", "0.003", "--config", cp],
+                        bench=EMPTY_BENCH(cfg)) == 1
+    out = rd / "rejudge-critic_v2-mock"
+    paid = [c for c in common.read_jsonl(out / "llm_calls.jsonl") if "tokens" in c and not c.get("replayed")]
+    assert sum(c["cost"] for c in paid) <= 0.003 + 1e-9
+    vs = common.read_jsonl(out / "verdicts.jsonl")
+    assert 0 < len({v["term_id"] for v in vs}) < n_terms
+    assert rejudge.main(["--run", "m2", "--prompt", "critic_v2", "--config", cp], bench=EMPTY_BENCH(cfg)) == 2  # paid needs a cap
