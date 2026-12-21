@@ -153,7 +153,7 @@ The final build went from 2,515 to 2,477 examples, and dev was redrawn by concep
 | Term overlap with Track A | 59 of 907 terms; 50 of 145 Track A items (reported only) |
 | Size | mean 104.5 words per train example; about 668k training tokens in train (chars / 3) |
 | Spend | $20.05 on OpenRouter across all runs (dataset1 runs $19.17, pilot-01 re-judge $0.04, mining $0.14, audit screen $0.30, test runs $0.40) |
-| `pytest` | 280 passed |
+| `pytest` | 283 passed |
 
 Matched size: dataset2 was cut from 40 to 30 fills per template on 2026-12-21, to 2,550 examples (2,380 train, 170 dev), so A1 and A3 train on about the same number of examples (2,393 and 2,380). dataset2's examples are longer (120.9 against 105.8 words), but its train set has fewer tokens (606k against 687k), because its words are shorter: about 6.3 characters per word (numbers, units, step labels) against 8.1 in dataset1. Tokens were not matched.
 

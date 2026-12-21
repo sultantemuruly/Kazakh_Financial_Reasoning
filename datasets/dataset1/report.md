@@ -9,12 +9,12 @@ Written by `build.py` from the reviewed runs (`runs/`, gitignored). The outputs 
 | Command | `uv run python dataset1/build.py` (from `datasets/`) |
 | Seed | 20261218 (split: `seeded(seed, "split", field)`, by concept unit) |
 | Versions | Python 3.13.3, uv 0.7.3 (Homebrew 2025-05-07) |
-| Code commit | `b7f440df14ef0a08f04b37645339eef79429d44e` |
+| Code commit | `0205248d59a0a0f4d2bbdbf3177b434264904475` |
 | Runs | pilot-01, batch-01, batch-02, batch-03 |
 | Examples | **2,477**: 2,355 train, 122 dev |
 | Terms | 907 (858 train, 49 dev) |
 | SHA-256 (first 16 hex) | `dataset1.jsonl` 149086dd3edbbb6b, `train.jsonl` ae095e6a4ec73ba3, `dev.jsonl` 0f4831ce45b8a26f |
-| `pytest` | 280 passed, 5 warnings in 13.06s |
+| `pytest` | 283 passed, 5 warnings in 13.20s |
 | Re-judged | pilot-01 with critic_v2: 164 clean examples judged, 3 rejected and dropped (`runs/pilot-01/rejudge-critic_v2/verdicts.jsonl`, `rejudge.py`) |
 
 ## Counts per run
