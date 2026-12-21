@@ -421,7 +421,7 @@ def build(cfg: dict, terms: list[dict], passages: list[dict], run: str, n: int,
     available = [r for r in available if id(r) not in named_ids]
     stats["dropped_excluded_names"] = len(named)
     # the term's own passage must hold the whole term in one sentence, or excerpt 1 cannot show it
-    # (review/batch-02.md §9 P1: half-matches gave excerpts without the term)
+    # (docs/archive/dataset1_reviews/batch-02.md §9 P1: half-matches gave excerpts without the term)
     no_term = [r for r in available if r["passage_id"] in ps.by_id
                and not any(full_term_in_text(r["term_kk"], s) for s in sentences(ps.by_id[r["passage_id"]]["text"]))]
     no_term_ids = {id(r) for r in no_term}

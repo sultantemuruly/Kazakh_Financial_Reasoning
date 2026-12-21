@@ -2,7 +2,7 @@
 
 **What this file is.** The prompt sent to the writer model (Gemini 3.1 Pro, Flex tier, see `datasets/dataset1/DESIGN.md` §2 and §3) once per term. It returns three Kazakh instruction tasks about the term as JSON (`WriterOutput` in `datasets/dataset1/d1_schemas.py`). Code checks every task, then a lenient critic judges it against the same excerpts. The example tasks below were written for this prompt; they are not taken from the benchmark. Published with the data so readers can see how dataset1 was made.
 
-**Version:** writer_v3, 2026-12-19. One change from writer_v2 (`writer_v2.md`, used for batch-01): explain_in_context and passage_question may rest only on excerpt 1, the one the user sees. In batch-01 three answers cited excerpt 2 as «мәтін» and the critic rejected them (`datasets/dataset1/review/batch-01.md` §9). If the prompt changes, add `writer_v4.md` and keep this file.
+**Version:** writer_v3, 2026-12-19. One change from writer_v2 (`writer_v2.md`, used for batch-01): explain_in_context and passage_question may rest only on excerpt 1, the one the user sees. In batch-01 three answers cited excerpt 2 as «мәтін» and the critic rejected them (`docs/archive/dataset1_reviews/batch-01.md` §9). If the prompt changes, add `writer_v4.md` and keep this file.
 
 `datasets/dataset1/generate.py` loads the `text` blocks below (with `benchmark/track_a/prompts.py`). `{name}` fields are filled by code: `{style_rules}` with style guide §3.1, §3.4 and §3.5 verbatim, `{field_terms}` with the §2 rule list and the §2 tables for the term's field, `{task_list}` with the task types and their forms, for example `distinguish (form: situation), name_term (form: scenario), define (form: simple)`. Nothing else in a block is changed.
 

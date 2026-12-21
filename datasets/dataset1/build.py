@@ -4,7 +4,7 @@ by concept, write the outputs and the committed report. No LLM, no network.
     uv run python dataset1/build.py               # writes out/dataset1.jsonl, train.jsonl, dev.jsonl and report.md
     uv run python dataset1/build.py --no-pytest   # skip the pytest run recorded in the report
 
-Steps (review/batch-03.md §9 P1, P2):
+Steps (docs/archive/dataset1_reviews/batch-03.md §9 P1, P2):
   1. Read runs/<run>/examples.jsonl for each run in `build.runs` (config.yaml), in that order.
   2. Leak check every example again with leak_check.py (same checks and threshold as each run's own
      check) and keep the examples it does not flag. Any disagreement with the run's stored flag is

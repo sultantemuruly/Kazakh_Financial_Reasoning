@@ -186,7 +186,7 @@ terms:
   reject_repeated_word: true  # a term with the same word twice by stem: two terms run together (after batch-01)
   # Terms that name one concept in other words, which root dedup cannot see: one term per group is
   # kept (the first by priority), and a group's term used in an earlier run excludes the rest.
-  # Added after batch-02 (review/batch-02.md §2), whose queue had 5 such terms.
+  # Added after batch-02 (docs/archive/dataset1_reviews/batch-02.md §2), whose queue had 5 such terms.
   same_concept:
     - [базистік пункт, базистік тармақ]
     - [кепілдік берілген өтем, кепілді өтем, кепілдік өтем, кепілдікті өтем, кепілдік өтемақы,
@@ -201,7 +201,7 @@ terms:
   # Runs whose terms must not repeat in a new run (term_queue.py). Add each batch after its review.
   exclude_runs: [pilot-01, batch-01, batch-02, batch-03]
 
-# Final build (build.py, review/batch-03.md §9 P1-P2; decisions of 2026-12-21). The runs are merged in
+# Final build (build.py, docs/archive/dataset1_reviews/batch-03.md §9 P1-P2; decisions of 2026-12-21). The runs are merged in
 # this order: leak-flagged examples are left out, examples a re-judge rejects are left out (`rejudge`),
 # cross-run near-duplicates keep the earlier example,
 # then drop_ids are dropped, then 5% of the examples go to dev, split by concept (a term with its
@@ -215,7 +215,7 @@ build:
   rejudge: {pilot-01: critic_v2}
   drop_ids:
     # Borderline leak score: char 6-gram Jaccard 0.2098 with A.halyk_ar_2023.kk.p00322.c1, just under the
-    # 0.21 threshold; same concept (deferred tax) as that Track A item in other words (review/batch-03.md §4).
+    # 0.21 threshold; same concept (deferred tax) as that Track A item in other words (docs/archive/dataset1_reviews/batch-03.md §4).
     # Dropped by the user's decision of 2026-12-21.
     - id: d1.air_astana_fs_h1_2026.p00023.2b477b.t1.distinguish
       reason: "borderline leak score (Jaccard 0.2098 with A.halyk_ar_2023.kk.p00322.c1, threshold 0.21): same concept as that Track A item; dropped by the user's decision of 2026-12-21"
@@ -249,23 +249,23 @@ build:
     - id: d1.kdif_ar_2024.p00067.d944a6.t3.passage_question
       reason: "major: the special reserve and «кепілді өтемді шұғыл» come from excerpt 2, which the user does not see (M6, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21"
     - id: d1.air_astana_fs_h1_2026.p00046.f95b74.t3.explain_in_context
-      reason: "misreads кепілдік салымдар as collateral received from counterparties (review/pilot-01.md); dropped by the user's decision of 2026-12-21"
+      reason: "misreads кепілдік салымдар as collateral received from counterparties (docs/archive/dataset1_reviews/pilot-01.md); dropped by the user's decision of 2026-12-21"
     - id: d1.tax_code_2026.p00422.18d277.t2.name_term
-      reason: "unsupported detail: the owner «нақты құрылтайшы ретінде танылады» (review/pilot-01.md); dropped by the user's decision of 2026-12-21"
+      reason: "unsupported detail: the owner «нақты құрылтайшы ретінде танылады» (docs/archive/dataset1_reviews/pilot-01.md); dropped by the user's decision of 2026-12-21"
     - id: d1.air_astana_fs_h1_2026.p00009.247729.t1.distinguish
-      reason: "calls a depositary receipt a derivative (review/batch-01.md S03); dropped by the user's decision of 2026-12-21"
+      reason: "calls a depositary receipt a derivative (docs/archive/dataset1_reviews/batch-01.md S03); dropped by the user's decision of 2026-12-21"
     - id: d1.kdif_ar_2023.p00056.088f30.t1.distinguish
-      reason: "neither excerpt uses the first term (review/batch-02.md S04); dropped by the user's decision of 2026-12-21"
+      reason: "neither excerpt uses the first term (docs/archive/dataset1_reviews/batch-02.md S04); dropped by the user's decision of 2026-12-21"
     - id: d1.eurasia_insurance_fs_2025.p00022.4a30ca.t3.passage_question
-      reason: "not grounded: presents an IFRS 17 choice as a necessity (review/batch-02.md S19); dropped by the user's decision of 2026-12-21"
+      reason: "not grounded: presents an IFRS 17 choice as a necessity (docs/archive/dataset1_reviews/batch-02.md S19); dropped by the user's decision of 2026-12-21"
     - id: d1.tax_code_2026.p00273.b011b1.t2.passage_question
-      reason: "blurs кіріс and пайда («пайда өсімі») (review/batch-03.md S21); dropped by the user's decision of 2026-12-21"
+      reason: "blurs кіріс and пайда («пайда өсімі») (docs/archive/dataset1_reviews/batch-03.md S21); dropped by the user's decision of 2026-12-21"
 
 # Organisations whose material is excluded from dataset1 (build brief): no passage that names one is
 # shown to the writer or the user (term_queue.py skips it as the term's own passage or a supporting
 # passage), and leak_check.py flags an example whose excerpt names one. The Social Code names the
 # unified pension fund in its own definitions: that is the law's text, not ENPF material. Added after
-# batch-01 (review/batch-01.md §9), where Baiterek, KHC, KMG and KDIF passages named them.
+# batch-01 (docs/archive/dataset1_reviews/batch-01.md §9), where Baiterek, KHC, KMG and KDIF passages named them.
 excluded_names:
   patterns:
     - "Отбасы банк"

@@ -1,6 +1,6 @@
 # Review: batch-03
 
-The third and last planned batch of dataset1, run on 2026-12-21 with the setup agreed in `review/batch-02.md` §10: prompts `writer_v3` and `critic_v2`, the models and the writer's reasoning effort (medium) from `config.yaml`, leak threshold 0.21, the `excluded_names` filter, the whole-term excerpt rules and the «excerpt lacks the term» flag, the term rejects, `terms.same_concept`, 3 tasks per term with the agreed task shares and forms, and `exclude_runs: [pilot-01, batch-01, batch-02]`. Before the batch, one targeted mining run (`mine-03`) added terms for monetary_macro (batch-02's P3). The run folders (`runs/mine-03/`, `runs/batch-03/`) stay on the build machine (gitignored). Every figure below comes from their `mined_terms.jsonl`, `queue_stats.json`, `summary.md`, `leak.md` and `llm_calls.jsonl`, or from scripts run over them. batch-03 is **not** added to `exclude_runs`, and the final build has not been started.
+The third and last planned batch of dataset1, run on 2026-12-21 with the setup agreed in `batch-02.md` §10: prompts `writer_v3` and `critic_v2`, the models and the writer's reasoning effort (medium) from `config.yaml`, leak threshold 0.21, the `excluded_names` filter, the whole-term excerpt rules and the «excerpt lacks the term» flag, the term rejects, `terms.same_concept`, 3 tasks per term with the agreed task shares and forms, and `exclude_runs: [pilot-01, batch-01, batch-02]`. Before the batch, one targeted mining run (`mine-03`) added terms for monetary_macro (batch-02's P3). The run folders (`runs/mine-03/`, `runs/batch-03/`) stay on the build machine (gitignored). Every figure below comes from their `mined_terms.jsonl`, `queue_stats.json`, `summary.md`, `leak.md` and `llm_calls.jsonl`, or from scripts run over them. batch-03 is **not** added to `exclude_runs`, and the final build has not been started.
 
 Reviewer: Claude (coding agent), 2026-12-21.
 
@@ -8,7 +8,7 @@ Reviewer: Claude (coding agent), 2026-12-21.
 
 ## 1. Changes since batch-02
 
-- The decisions of `review/batch-02.md` §10, committed in e048fa8 before this batch: whole-term matching (`common.full_term_in_text()`) in `excerpt()`, the miner's check and the queue's own-passage check; the «excerpt lacks the term» leak flag; the `terms.same_concept` groups; `exclude_runs: [pilot-01, batch-01, batch-02]`; the 82 examples on mis-cut excerpts dropped.
+- The decisions of `batch-02.md` §10, committed in e048fa8 before this batch: whole-term matching (`common.full_term_in_text()`) in `excerpt()`, the miner's check and the queue's own-passage check; the «excerpt lacks the term» leak flag; the `terms.same_concept` groups; `exclude_runs: [pilot-01, batch-01, batch-02]`; the 82 examples on mis-cut excerpts dropped.
 - Nothing changed for batch-03 itself: no prompt, threshold, check, config value or code. mine-03 used the existing `--sources` option and the skip of already-mined passages, as the brief expected.
 
 ## 2. The term list

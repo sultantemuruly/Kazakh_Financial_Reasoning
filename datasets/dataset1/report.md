@@ -35,22 +35,22 @@ Dropped by the re-judge (`build.rejudge`; the critic's code and reason):
 Cross-run duplicates dropped: none (the earlier example is kept when there is one).
 
 Dropped by hand (`build.drop_ids`):
-- `d1.tax_code_2026.p00422.18d277.t2.name_term`: unsupported detail: the owner «нақты құрылтайшы ретінде танылады» (review/pilot-01.md); dropped by the user's decision of 2026-12-21
-- `d1.air_astana_fs_h1_2026.p00046.f95b74.t3.explain_in_context`: misreads кепілдік салымдар as collateral received from counterparties (review/pilot-01.md); dropped by the user's decision of 2026-12-21
+- `d1.tax_code_2026.p00422.18d277.t2.name_term`: unsupported detail: the owner «нақты құрылтайшы ретінде танылады» (docs/archive/dataset1_reviews/pilot-01.md); dropped by the user's decision of 2026-12-21
+- `d1.air_astana_fs_h1_2026.p00046.f95b74.t3.explain_in_context`: misreads кепілдік салымдар as collateral received from counterparties (docs/archive/dataset1_reviews/pilot-01.md); dropped by the user's decision of 2026-12-21
 - `d1.law_securities_market.p00003.332b98.t3.explain_in_context`: critical: «дилерлік бағалар» appears only in excerpt 2, which the user does not see (C6, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
 - `d1.law_securities_market.p00006.8edcf6.t3.passage_question`: major: claims the text requires leverage to be set at issue; the excerpt only defines it (M4, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
 - `d1.eurasia_insurance_fs_2025.p00068.3f9fc7.t3.passage_question`: critical: contradicts the excerpt (it says profit was kept in capital; the excerpt says dividends of 29,935,830 thousand tenge were paid) (C4, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
 - `d1.kdif_ar_2024.p00067.d944a6.t3.passage_question`: major: the special reserve and «кепілді өтемді шұғыл» come from excerpt 2, which the user does not see (M6, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
-- `d1.air_astana_fs_h1_2026.p00009.247729.t1.distinguish`: calls a depositary receipt a derivative (review/batch-01.md S03); dropped by the user's decision of 2026-12-21
+- `d1.air_astana_fs_h1_2026.p00009.247729.t1.distinguish`: calls a depositary receipt a derivative (docs/archive/dataset1_reviews/batch-01.md S03); dropped by the user's decision of 2026-12-21
 - `d1.eurasia_insurance_fs_2025.p00008.b65b62.t3.passage_question`: critical: excerpt 1 is only statement titles; the question's content comes from excerpt 2 (C3, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
 - `d1.law_securities_market.p00002.bc3a09.t2.passage_question`: critical: the buyer bank and pledge register appear only in excerpt 2, which the user does not see (C5, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
-- `d1.kdif_ar_2023.p00056.088f30.t1.distinguish`: neither excerpt uses the first term (review/batch-02.md S04); dropped by the user's decision of 2026-12-21
-- `d1.eurasia_insurance_fs_2025.p00022.4a30ca.t3.passage_question`: not grounded: presents an IFRS 17 choice as a necessity (review/batch-02.md S19); dropped by the user's decision of 2026-12-21
+- `d1.kdif_ar_2023.p00056.088f30.t1.distinguish`: neither excerpt uses the first term (docs/archive/dataset1_reviews/batch-02.md S04); dropped by the user's decision of 2026-12-21
+- `d1.eurasia_insurance_fs_2025.p00022.4a30ca.t3.passage_question`: not grounded: presents an IFRS 17 choice as a necessity (docs/archive/dataset1_reviews/batch-02.md S19); dropped by the user's decision of 2026-12-21
 - `d1.ardfm_ai_finance_2026.p00001.c93b0e.t3.explain_in_context`: major: narrows «модельдік тәуекел» to AI-specific risks (M3, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
 - `d1.air_astana_fs_h1_2026.p00023.2b477b.t1.distinguish`: borderline leak score (Jaccard 0.2098 with A.halyk_ar_2023.kk.p00322.c1, threshold 0.21): same concept as that Track A item; dropped by the user's decision of 2026-12-21
 - `d1.nbk_fsr_2025.p00154.713806.t1.distinguish`: major: calls резервтік активтер mandatory reserves or state funds; contradicts the source and the other examples of the pair (M5, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
 - `d1.acb_fs_2025.p00140.c470be.t3.explain_in_context`: major: «әлдеқайда төмен болатын еді» is not supported by the excerpt (M2, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
-- `d1.tax_code_2026.p00273.b011b1.t2.passage_question`: blurs кіріс and пайда («пайда өсімі») (review/batch-03.md S21); dropped by the user's decision of 2026-12-21
+- `d1.tax_code_2026.p00273.b011b1.t2.passage_question`: blurs кіріс and пайда («пайда өсімі») (docs/archive/dataset1_reviews/batch-03.md S21); dropped by the user's decision of 2026-12-21
 - `d1.tax_code_2026.p00382.64012b.t3.explain_in_context`: critical: misuses the term (a subsoil-use contract called a document for transferring assets between companies) (C7, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
 
 Listed in `build.drop_ids` but already left out by an earlier step (the leak check, the re-judge or cross-run dedup):

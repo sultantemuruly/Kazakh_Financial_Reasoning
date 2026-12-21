@@ -17,7 +17,7 @@ Benchmark files are read only to avoid them. Three checks per accepted example:
                roots), and Track A items with such a term. Reported only, never used to drop.
 
 An example whose excerpt names an excluded organisation (config `excluded_names`), or whose excerpt
-does not contain the whole term (a mis-cut excerpt, review/batch-02.md §9 P1), is flagged as well.
+does not contain the whole term (a mis-cut excerpt, docs/archive/dataset1_reviews/batch-02.md §9 P1), is flagged as well.
 
 Flagged examples are marked in examples.jsonl (`leak_flagged`, `leak`); generate.py's later steps
 and the final build drop them. A score under the threshold is not proof of zero leakage.
@@ -138,7 +138,7 @@ class Benchmark:
         if name:
             reasons.append(f"excerpt names an excluded organisation «{name}»")
         if exc and ex.get("term_kk") and not term_phrase_in(ex["term_kk"], exc):
-            # a mis-cut excerpt (review/batch-02.md §9 P1); the whole term as a phrase since the
+            # a mis-cut excerpt (docs/archive/dataset1_reviews/batch-02.md §9 P1); the whole term as a phrase since the
             # dataset1 audit (AUDIT.md), not each word anywhere in the excerpt
             reasons.append("excerpt lacks the term")
         return {"shared_8grams": shared[:3], "doc_share": round(doc_share, 4), "jaccard": round(j_qa, 4),

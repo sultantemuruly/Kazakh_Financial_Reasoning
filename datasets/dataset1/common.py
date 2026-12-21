@@ -227,7 +227,7 @@ def full_term_in_text(term: str, text: str) -> bool:
     рейтинг-, белк ~ белгі) or a verbal noun's final vowel to drop (орналастыру ~
     орналастырылатын). Used where the text must really contain the term: the excerpt sentence, the
     miner's term-in-passage check and the queue's own-passage check (fix after batch-02,
-    review/batch-02.md §9 P1). A word with signs other than letters (P&A) is searched as is."""
+    docs/archive/dataset1_reviews/batch-02.md §9 P1). A word with signs other than letters (P&A) is searched as is."""
     ws = _full_term_words(term)
     if not ws:
         return bool(term.strip()) and term.strip().lower() in text.lower()

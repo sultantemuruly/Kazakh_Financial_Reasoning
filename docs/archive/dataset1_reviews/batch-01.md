@@ -1,6 +1,6 @@
 # Review: batch-01
 
-The first batch of dataset1 after the pilot, run on 2026-12-19 with `writer_v2` and `critic_v2` and the changes agreed after `review/pilot-01.md`. Models as in `config.yaml`: writer `google/gemini-3.1-pro-preview` (Flex tier, reasoning effort medium), critic `anthropic/claude-haiku-5.5`. The run folders (`runs/effort-med/`, `runs/effort-low/`, `runs/batch-01/`) stay on the build machine (gitignored); every figure below comes from their `queue_stats.json`, `summary.md`, `leak.md` and `llm_calls.jsonl`. No further batch has been started.
+The first batch of dataset1 after the pilot, run on 2026-12-19 with `writer_v2` and `critic_v2` and the changes agreed after `pilot-01.md`. Models as in `config.yaml`: writer `google/gemini-3.1-pro-preview` (Flex tier, reasoning effort medium), critic `anthropic/claude-haiku-5.5`. The run folders (`runs/effort-med/`, `runs/effort-low/`, `runs/batch-01/`) stay on the build machine (gitignored); every figure below comes from their `queue_stats.json`, `summary.md`, `leak.md` and `llm_calls.jsonl`. No further batch has been started.
 
 Reviewer: Claude (coding agent), 2026-12-19.
 

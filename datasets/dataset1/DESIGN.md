@@ -82,7 +82,7 @@ Closed-book answers still come from the passage the writer saw. A passage shown 
 1. **Writer** (strong model, structured JSON): every answer follows from the given passages; no facts they do not support; short quotes only; figures, dates and names as the source gives them; Kazakh per [docs/kazakh_style_guide.md](../../docs/kazakh_style_guide.md).
 2. **Code checks** before the critic: valid JSON and task types, the term appears, length limits, at most 25 consecutive words copied from the passage, the automatic checks of dataset2's `style.py`.
 3. **Lenient critic** (cheap model): rejects only clear errors, meaning an answer the passage does not support, a wrong answer or a wrong term. For tasks that show the excerpt it checks every claim against the excerpt: whose asset or liability, who pays and who receives, the direction of a change (`critic_v2`, after pilot-01). Style, wording and "too easy" are not reasons to reject. Rejected tasks are dropped, not rewritten.
-4. **Batch review by a coding agent**, separate from the pipeline: the code checks again over every example and a reading of a stratified sample against its passages. Notes go in `dataset1/review/<run>.md`.
+4. **Batch review by a coding agent**, separate from the pipeline: the code checks again over every example and a reading of a stratified sample against its passages. Notes go in `docs/archive/dataset1_reviews/<run>.md`.
 5. **Dedup**: exact and near-duplicate examples (char 6-gram Jaccard ≥ 0.6 between two dataset1 examples) are removed.
 6. **Leak check** against the benchmark (below).
 7. **LLM language review** of a final sample, as for dataset2. Public docs say "reviewed by an LLM".
