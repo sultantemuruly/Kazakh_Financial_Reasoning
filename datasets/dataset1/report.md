@@ -7,25 +7,25 @@ Written by `build.py` from the reviewed runs (`runs/`, gitignored). The outputs 
 | Item | Value |
 |---|---|
 | Command | `uv run python dataset1/build.py` (from `datasets/`) |
-| Seed | 20261218 (split: `seeded(seed, "split", field)`) |
+| Seed | 20261218 (split: `seeded(seed, "split", field)`, by concept unit) |
 | Versions | Python 3.13.3, uv 0.7.3 (Homebrew 2025-05-07) |
-| Code commit | `512b3d01367e0696d3bcf48d7603e38dc68e825e` |
+| Code commit | `b7f440df14ef0a08f04b37645339eef79429d44e` |
 | Runs | pilot-01, batch-01, batch-02, batch-03 |
-| Examples | **2,515**: 2,393 train, 122 dev |
-| Terms | 908 (860 train, 48 dev) |
-| SHA-256 (first 16 hex) | `dataset1.jsonl` 631d0f808746b8ae, `train.jsonl` 9b0a8c10b680d173, `dev.jsonl` f7d6018ee5de2b62 |
-| `pytest` | 233 passed, 5 warnings in 10.83s |
-| Re-judged | pilot-01 with critic_v2: 166 clean examples judged, 3 rejected and dropped (`runs/pilot-01/rejudge-critic_v2/verdicts.jsonl`, `rejudge.py`) |
+| Examples | **2,477**: 2,355 train, 122 dev |
+| Terms | 907 (858 train, 49 dev) |
+| SHA-256 (first 16 hex) | `dataset1.jsonl` 149086dd3edbbb6b, `train.jsonl` ae095e6a4ec73ba3, `dev.jsonl` 0f4831ce45b8a26f |
+| `pytest` | 280 passed, 5 warnings in 13.06s |
+| Re-judged | pilot-01 with critic_v2: 164 clean examples judged, 3 rejected and dropped (`runs/pilot-01/rejudge-critic_v2/verdicts.jsonl`, `rejudge.py`) |
 
 ## Counts per run
 
 | run | accepted | leak-flagged | clean | re-judge rejects | cross-run duplicates | dropped by hand | final |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| pilot-01 | 169 | 3 | 166 | 3 | 0 | 0 | 163 |
-| batch-01 | 658 | 45 | 613 | 0 | 0 | 0 | 613 |
-| batch-02 | 822 | 42 | 780 | 0 | 0 | 0 | 780 |
-| batch-03 | 961 | 1 | 960 | 0 | 0 | 1 | 959 |
-| **total** | 2610 | 91 | 2519 | 3 | 0 | 1 | **2515** |
+| pilot-01 | 169 | 5 | 164 | 3 | 0 | 2 | 159 |
+| batch-01 | 658 | 51 | 607 | 0 | 0 | 7 | 600 |
+| batch-02 | 822 | 51 | 771 | 0 | 0 | 3 | 768 |
+| batch-03 | 961 | 6 | 955 | 0 | 0 | 5 | 950 |
+| **total** | 2610 | 113 | 2497 | 3 | 0 | 17 | **2477** |
 
 Dropped by the re-judge (`build.rejudge`; the critic's code and reason):
 - `d1.law_securities_market.p00010.791e73.t3.explain_in_context` (explain_in_context): WRONG_ANSWER (critic_v2). The answer claims that these securities confirm the issuer's specific obligations, but the excerpt only says they certify holders' rights and does not say this.
@@ -35,62 +35,106 @@ Dropped by the re-judge (`build.rejudge`; the critic's code and reason):
 Cross-run duplicates dropped: none (the earlier example is kept when there is one).
 
 Dropped by hand (`build.drop_ids`):
+- `d1.tax_code_2026.p00422.18d277.t2.name_term`: unsupported detail: the owner «нақты құрылтайшы ретінде танылады» (review/pilot-01.md); dropped by the user's decision of 2026-12-21
+- `d1.air_astana_fs_h1_2026.p00046.f95b74.t3.explain_in_context`: misreads кепілдік салымдар as collateral received from counterparties (review/pilot-01.md); dropped by the user's decision of 2026-12-21
+- `d1.law_securities_market.p00003.332b98.t3.explain_in_context`: critical: «дилерлік бағалар» appears only in excerpt 2, which the user does not see (C6, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+- `d1.law_securities_market.p00006.8edcf6.t3.passage_question`: major: claims the text requires leverage to be set at issue; the excerpt only defines it (M4, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+- `d1.eurasia_insurance_fs_2025.p00068.3f9fc7.t3.passage_question`: critical: contradicts the excerpt (it says profit was kept in capital; the excerpt says dividends of 29,935,830 thousand tenge were paid) (C4, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+- `d1.kdif_ar_2024.p00067.d944a6.t3.passage_question`: major: the special reserve and «кепілді өтемді шұғыл» come from excerpt 2, which the user does not see (M6, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+- `d1.air_astana_fs_h1_2026.p00009.247729.t1.distinguish`: calls a depositary receipt a derivative (review/batch-01.md S03); dropped by the user's decision of 2026-12-21
+- `d1.eurasia_insurance_fs_2025.p00008.b65b62.t3.passage_question`: critical: excerpt 1 is only statement titles; the question's content comes from excerpt 2 (C3, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+- `d1.law_securities_market.p00002.bc3a09.t2.passage_question`: critical: the buyer bank and pledge register appear only in excerpt 2, which the user does not see (C5, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+- `d1.kdif_ar_2023.p00056.088f30.t1.distinguish`: neither excerpt uses the first term (review/batch-02.md S04); dropped by the user's decision of 2026-12-21
+- `d1.eurasia_insurance_fs_2025.p00022.4a30ca.t3.passage_question`: not grounded: presents an IFRS 17 choice as a necessity (review/batch-02.md S19); dropped by the user's decision of 2026-12-21
+- `d1.ardfm_ai_finance_2026.p00001.c93b0e.t3.explain_in_context`: major: narrows «модельдік тәуекел» to AI-specific risks (M3, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
 - `d1.air_astana_fs_h1_2026.p00023.2b477b.t1.distinguish`: borderline leak score (Jaccard 0.2098 with A.halyk_ar_2023.kk.p00322.c1, threshold 0.21): same concept as that Track A item; dropped by the user's decision of 2026-12-21
+- `d1.nbk_fsr_2025.p00154.713806.t1.distinguish`: major: calls резервтік активтер mandatory reserves or state funds; contradicts the source and the other examples of the pair (M5, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+- `d1.acb_fs_2025.p00140.c470be.t3.explain_in_context`: major: «әлдеқайда төмен болатын еді» is not supported by the excerpt (M2, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+- `d1.tax_code_2026.p00273.b011b1.t2.passage_question`: blurs кіріс and пайда («пайда өсімі») (review/batch-03.md S21); dropped by the user's decision of 2026-12-21
+- `d1.tax_code_2026.p00382.64012b.t3.explain_in_context`: critical: misuses the term (a subsoil-use contract called a document for transferring assets between companies) (C7, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
 
-The fresh leak check agrees with every run's stored flag.
+Listed in `build.drop_ids` but already left out by an earlier step (the leak check, the re-judge or cross-run dedup):
+- `d1.law_banks_2026.p00002.d7bc42.t3.explain_in_context`: major: excerpt 1 defines «банктің ірі қатысушысы», not the term; the answer admits it (M1, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+- `d1.tax_code_2026.p00004.14aaba.t2.explain_in_context`: critical: the answer rests on excerpt 2 (credit bureau law), which the user does not see; excerpt 1 lacks the term (C1, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+- `d1.tax_code_2026.p00004.14aaba.t3.passage_question`: critical: the question and answer rest on excerpt 2, which the user does not see; excerpt 1 lacks the term (C2, dataset1 audit, audit/AUDIT.md); dropped by the user's decision of 2026-12-21
+
+The fresh leak check disagrees with a run's stored flag for these examples (the fresh check is used):
+
+- `d1.law_banks_2026.p00002.d7bc42.t3.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.kmg_ar_2024.p00255.b0b1b4.t3.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.tax_code_2026.p00004.14aaba.t2.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.tax_code_2026.p00004.14aaba.t3.passage_question`: stored False, now True (excerpt lacks the term)
+- `d1.bcc_fs_2024.p00091.f1cd31.t3.passage_question`: stored False, now True (excerpt lacks the term)
+- `d1.eurasia_insurance_fs_2025.p00021.f861aa.t3.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.tax_code_2026.p00023.4c6c48.t2.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.kdif_ar_2021.p00036.ef41be.t3.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.kdif_ar_2022.p00012.bff1b5.t3.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.kegoc_fs_2024.p00108.ceb203.t2.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.kegoc_fs_2024.p00108.ceb203.t3.passage_question`: stored False, now True (excerpt lacks the term)
+- `d1.eurasia_insurance_fs_2024.p00014.12060c.t3.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.kazakhtelecom_ar_2022.p00078.b1a9a9.t2.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.kazakhtelecom_ar_2022.p00078.b1a9a9.t3.passage_question`: stored False, now True (excerpt lacks the term)
+- `d1.bcc_fs_2024.p00075.749888.t2.passage_question`: stored False, now True (excerpt lacks the term)
+- `d1.law_securities_market.p00010.f03136.t2.passage_question`: stored False, now True (excerpt lacks the term)
+- `d1.eurasia_insurance_fs_2024.p00060.3ee6f2.t3.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.kmg_ar_2023.p00639.4303f7.t2.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.kmg_ar_2023.p00639.4303f7.t3.passage_question`: stored False, now True (excerpt lacks the term)
+- `d1.tax_code_2026.p00023.2c5be2.t2.explain_in_context`: stored False, now True (excerpt lacks the term)
+- `d1.tax_code_2026.p00023.2c5be2.t3.passage_question`: stored False, now True (excerpt lacks the term)
+- `d1.nbk_fsr_2025.p00043.756187.t3.explain_in_context`: stored False, now True (excerpt lacks the term)
 
 ## Fields (target 8% to 25% each)
 
 | field | all | share | train | train share | dev | dev share | in target (train) |
 |---|---:|---:|---:|---:|---:|---:|---|
-| banking | 347 | 13.80% | 330 | 13.79% | 17 | 13.93% | yes |
-| insurance | 230 | 9.15% | 219 | 9.15% | 11 | 9.02% | yes |
-| capital_markets | 351 | 13.96% | 334 | 13.96% | 17 | 13.93% | yes |
-| monetary_macro | 348 | 13.84% | 331 | 13.83% | 17 | 13.93% | yes |
-| public_finance_tax | 335 | 13.32% | 319 | 13.33% | 16 | 13.11% | yes |
-| pensions_social | 202 | 8.03% | 192 | 8.02% | 10 | 8.20% | yes |
-| accounting_ifrs | 353 | 14.04% | 336 | 14.04% | 17 | 13.93% | yes |
-| corporate_finance_risk | 349 | 13.88% | 332 | 13.87% | 17 | 13.93% | yes |
+| banking | 343 | 13.85% | 326 | 13.84% | 17 | 13.93% | yes |
+| insurance | 224 | 9.04% | 213 | 9.04% | 11 | 9.02% | yes |
+| capital_markets | 346 | 13.97% | 329 | 13.97% | 17 | 13.93% | yes |
+| monetary_macro | 346 | 13.97% | 329 | 13.97% | 17 | 13.93% | yes |
+| public_finance_tax | 324 | 13.08% | 308 | 13.08% | 16 | 13.11% | yes |
+| pensions_social | 202 | 8.16% | 192 | 8.15% | 10 | 8.20% | yes |
+| accounting_ifrs | 349 | 14.09% | 332 | 14.10% | 17 | 13.93% | yes |
+| corporate_finance_risk | 343 | 13.85% | 326 | 13.84% | 17 | 13.93% | yes |
 
 ## Task types
 
 | task type | examples | share | target |
 |---|---:|---:|---:|
-| distinguish | 802 | 31.9% | 30% |
-| name_term | 527 | 21.0% | 20% |
-| explain_in_context | 582 | 23.1% | 25% |
-| passage_question | 337 | 13.4% | 15% |
-| define | 267 | 10.6% | 10% |
+| distinguish | 799 | 32.3% | 30% |
+| name_term | 526 | 21.2% | 20% |
+| explain_in_context | 563 | 22.7% | 25% |
+| passage_question | 322 | 13.0% | 15% |
+| define | 267 | 10.8% | 10% |
 
 Question forms (share within the task type; pilot-01's writer_v1 had no forms, shown as «none»):
 
 | task type | form | examples | share in type | target |
 |---|---|---:|---:|---:|
-| distinguish | situation | 378 | 47.1% | 50% |
-| distinguish | difference | 191 | 23.8% | 25% |
-| distinguish | contrast | 183 | 22.8% | 25% |
-| distinguish | none | 50 | 6.2% | |
-| name_term | what_called | 124 | 23.5% | 25% |
-| name_term | scenario | 124 | 23.5% | 25% |
-| name_term | name_it | 123 | 23.3% | 25% |
-| name_term | which_term | 124 | 23.5% | 25% |
-| name_term | none | 32 | 6.1% | |
-| explain_in_context | means | 141 | 24.2% | 25% |
-| explain_in_context | sense | 131 | 22.5% | 25% |
-| explain_in_context | explain | 135 | 23.2% | 25% |
-| explain_in_context | role | 134 | 23.0% | 25% |
-| explain_in_context | none | 41 | 7.0% | |
-| passage_question | why | 129 | 38.3% | 40% |
-| passage_question | consequence | 92 | 27.3% | 30% |
-| passage_question | relation | 92 | 27.3% | 30% |
-| passage_question | none | 24 | 7.1% | |
+| distinguish | situation | 377 | 47.2% | 50% |
+| distinguish | difference | 191 | 23.9% | 25% |
+| distinguish | contrast | 181 | 22.7% | 25% |
+| distinguish | none | 50 | 6.3% | |
+| name_term | what_called | 124 | 23.6% | 25% |
+| name_term | scenario | 124 | 23.6% | 25% |
+| name_term | name_it | 123 | 23.4% | 25% |
+| name_term | which_term | 124 | 23.6% | 25% |
+| name_term | none | 31 | 5.9% | |
+| explain_in_context | means | 139 | 24.7% | 25% |
+| explain_in_context | sense | 122 | 21.7% | 25% |
+| explain_in_context | explain | 133 | 23.6% | 25% |
+| explain_in_context | role | 131 | 23.3% | 25% |
+| explain_in_context | none | 38 | 6.7% | |
+| passage_question | why | 121 | 37.6% | 40% |
+| passage_question | consequence | 88 | 27.3% | 30% |
+| passage_question | relation | 89 | 27.6% | 30% |
+| passage_question | none | 24 | 7.5% | |
 | define | what_is | 62 | 23.2% | 25% |
 | define | simple | 63 | 23.6% | 25% |
 | define | understand | 62 | 23.2% | 25% |
 | define | purpose | 64 | 24.0% | 25% |
 | define | none | 16 | 6.0% | |
 
-Term origin: legal_definition 307 terms, 836 examples; mined 601 terms, 1679 examples.
+Term origin: legal_definition 307 terms, 823 examples; mined 600 terms, 1654 examples.
 
 ## Critic pass rates and code rejects
 
@@ -99,7 +143,7 @@ Pass rate = tasks the critic accepted / tasks it judged (tasks that failed the c
 | run | prompts | judged | critic rejects | pass rate | code rejects |
 |---|---|---:|---:|---:|---:|
 | pilot-01 | writer_v1 / critic_v1 | 169 | 0 | 100.0% | 6 |
-| pilot-01 re-judge | writer_v1 / critic_v2 | 166 | 3 | 98.2% | |
+| pilot-01 re-judge | writer_v1 / critic_v2 | 164 | 3 | 98.2% | |
 | batch-01 | writer_v2 / critic_v2 | 681 | 23 | 96.6% | 15 |
 | batch-02 | writer_v3 / critic_v2 | 867 | 45 | 94.8% | 12 |
 | batch-03 | writer_v3 / critic_v2 | 996 | 35 | 96.5% | 9 |
@@ -124,16 +168,16 @@ Code-check reject reasons (all runs):
 
 ## Leak check (merged set)
 
-Every accepted example of the runs (2,610) was checked again against the frozen benchmark with `leak_check.py`; 91 were flagged and left out. Reasons (an example can have more than one):
+Every accepted example of the runs (2,610) was checked again against the frozen benchmark with `leak_check.py`; 113 were flagged and left out. Reasons (an example can have more than one):
 
 | reason | examples |
 |---|---:|
-| excerpt lacks the term | 83 |
+| excerpt lacks the term | 105 |
 | excerpt names an excluded organisation | 6 |
 | question + answer Jaccard with a Track A item | 2 |
 | word 8-gram shared with a benchmark item | 1 |
 
-Over the 2,515 final examples: char 6-gram Jaccard of question + answer against Track A question + options (threshold 0.21): median 0.063, 95th percentile 0.113, max 0.199. Excerpt against Track A context (919 examples with an excerpt): median 0.036, max 0.089. Largest 13-gram share in a blocklisted document: 0.021 (flag at 0.10).
+Over the 2,477 final examples: char 6-gram Jaccard of question + answer against Track A question + options (threshold 0.21): median 0.064, 95th percentile 0.113, max 0.199. Excerpt against Track A context (885 examples with an excerpt): median 0.036, max 0.089. Largest 13-gram share in a blocklisted document: 0.021 (flag at 0.10).
 
 | id | Jaccard | closest Track A item |
 |---|---:|---|
@@ -149,15 +193,15 @@ Threshold calibration: 10 hand rewordings of Track A items (`calibration/track_a
 
 ## Term overlap with Track A (reported only)
 
-59 of 908 dataset1 terms name a Track A `key_terms_kk` entry (same stem or the same content roots); 50 of 145 Track A items have a matching term. Terms are shared on purpose (A1 teaches terminology); the leak check above guards the wording.
+59 of 907 dataset1 terms name a Track A `key_terms_kk` entry (same stem or the same content roots); 50 of 145 Track A items have a matching term. Terms are shared on purpose (A1 teaches terminology); the leak check above guards the wording.
 
 ## Size
 
 | split | examples | mean words per example | training tokens (chars / 3) |
 |---|---:|---:|---:|
-| all | 2,515 | 105.4 | 719,635 |
-| train | 2,393 | 105.8 | 686,923 |
-| dev | 122 | 98.2 | 32,712 |
+| all | 2,477 | 104.3 | 700,961 |
+| train | 2,355 | 104.5 | 668,268 |
+| dev | 122 | 99.9 | 32,693 |
 
 ## Prompt versions and models
 
@@ -184,9 +228,10 @@ OpenRouter's usage.cost summed over each run's paid calls (`llm_calls.jsonl`).
 | mine-01 | term mining | 400 | $0.0800 |
 | mine-02 | term mining | 150 | $0.0328 |
 | mine-03 | term mining | 125 | $0.0279 |
+| audit-screen-01 | audit screen (audit/), not in dataset1 | 908 | $0.2992 |
 | effort-low | test run, not in dataset1 | 20 | $0.1849 |
 | effort-med | test run, not in dataset1 | 20 | $0.2175 |
-| **total** | | 2585 | **$19.75** |
+| **total** | | 3493 | **$20.05** |
 
 ## Size match with dataset2 (for the record)
 
@@ -194,8 +239,8 @@ A1 trains on dataset1, A3 on dataset2. The counts were matched; tokens were not.
 
 | | dataset1 train | dataset2 train | dataset1 dev | dataset2 dev |
 |---|---:|---:|---:|---:|
-| examples | 2,393 | 2,380 | 122 | 170 |
-| mean words per example | 105.8 | 120.9 | 98.2 | 120.8 |
-| training tokens (chars / 3) | 686,923 | 605,990 | 32,712 | 43,230 |
+| examples | 2,355 | 2,380 | 122 | 170 |
+| mean words per example | 104.5 | 120.9 | 99.9 | 120.8 |
+| training tokens (chars / 3) | 668,268 | 605,990 | 32,693 | 43,230 |
 
 Words and characters are counted over the user and assistant turns of `messages` in both datasets.
