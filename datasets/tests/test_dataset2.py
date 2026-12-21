@@ -1,6 +1,6 @@
 """dataset2: solvers on hand-checked cases, rounding, rendering, style and the Track B leak check.
 
-The full dataset is generated in memory once per test session (~3 400 examples), so the leak
+The full dataset is generated in memory once per test session (2 550 examples: 30 fills per template since 2026-12-21), so the leak
 and style tests run on exactly what generate.py writes.
 """
 
@@ -215,9 +215,10 @@ def test_generation_is_deterministic_and_split(rows):
     again = g.generate(templates=TEMPLATES[:5])
     first = [r for r in rows if r["template_id"] in {t["id"] for t in TEMPLATES[:5]}]
     assert [r["question"] for r in again] == [r["question"] for r in first]
-    assert len(rows) == 85 * g.FILLS
+    assert g.FILLS == 30 and g.DEV_PER_TEMPLATE == 2  # cut from 40 fills on 2026-12-21 to match dataset1
+    assert len(rows) == 85 * g.FILLS == 2550
     dev = [r for r in rows if r["split"] == "dev"]
-    assert len(dev) == 85 * g.DEV_PER_TEMPLATE
+    assert len(dev) == 85 * g.DEV_PER_TEMPLATE == 170
     assert len({r["question"] for r in rows}) == len(rows)
 
 
@@ -301,4 +302,4 @@ def test_prepay_answer_matches_month_by_month_schedule(rows):
         assert months == p["m2"], r["id"]
         assert abs(interest_without - interest_with - r["answer"]) <= 0.5, r["id"]
         checked += 1
-    assert checked == 40
+    assert checked == g.FILLS  # every fill of the template

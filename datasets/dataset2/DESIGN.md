@@ -134,9 +134,9 @@ Difficulty mix of group 2: 11 easy, 21 medium, 10 hard (plus the pension one, ea
 ## Counts
 
 - 3 wordings per template, each describing exactly the same problem (§4 rule 1), with different scenarios and sentence order.
-- About 40 fills per template, so about **3,400 examples** (about 1,700 seen and 1,700 new), in the same range as dataset1.
+- 30 fills per template, so **2,550 examples** (1,260 seen and 1,290 new), the same size as dataset1 (2,518). Planned as about 40 fills (3,400 examples); cut to 30 on 2026-12-21 to match dataset1's final size.
 - Variables are sampled with constraints between them (§4 rule 3), for example the payment is always above the first month's interest, and break-even volumes are whole numbers.
-- About 5% of the examples are held back as a dev set for watching training loss. The split is by fill, so every template appears in both parts.
+- 2 fills per template are held back as a dev set for watching training loss (170 examples: 5% at the planned 40 fills, 6.7% at 30). The split is by fill, so every template appears in both parts.
 
 ## Worked-step format
 
@@ -187,7 +187,7 @@ Every template must pass all of these before it is used:
 - `templates_kk.yaml`: all Kazakh wording, given lines and step phrases, with variable ranges, checks, difficulty, `skill`, `kind` and `track_b_family`, in one file for one-pass review.
 - `solvers.py`: one function per template returning the answer and named step values. Tax and pension rates are module constants with the article they come from.
 - `numfmt.py`: round half up (§5.5) and number formatting (§3.2).
-- `generate.py`: fixed-seed rendering (seed 20261218, 40 fills per template, 2 of them dev) to `out/dataset2.jsonl`, `out/train.jsonl` and `out/dev.jsonl` (gitignored). Each record has `question`, `solution`, `messages` (user/assistant), `answer`, `answer_text`, `unit`, `round`, `tolerance`, `template_id`, `wording`, `fill`, `split`, `area`, `skill` (seen or new), `kind` (seen, new or variant), `track_b_family`, `difficulty`, `params`, `steps` and `source`.
+- `generate.py`: fixed-seed rendering (seed 20261218, 30 fills per template, 2 of them dev) to `out/dataset2.jsonl`, `out/train.jsonl` and `out/dev.jsonl` (gitignored). Each record has `question`, `solution`, `messages` (user/assistant), `answer`, `answer_text`, `unit`, `round`, `tolerance`, `template_id`, `wording`, `fill`, `split`, `area`, `skill` (seen or new), `kind` (seen, new or variant), `track_b_family`, `difficulty`, `params`, `steps` and `source`.
 - `style.py`: the automatic checks of style guide §8 (errors and warnings).
 - `leak_check.py`: the Track B leak check; writes the committed `report.md` (counts per area and the highest score per template).
 - `../tests/test_dataset2.py`: solver, rounding, rendering, style and leak-check tests.
@@ -201,9 +201,9 @@ uv run python dataset2/leak_check.py    # writes report.md; exits 1 if anything 
 uv run pytest tests/test_dataset2.py
 ```
 
-## Build status (2026-12-18)
+## Build status (2026-12-18; trimmed 2026-12-21)
 
-Built: all 85 templates (42 seen, 43 new, of which 12 variant), 3 wordings each, 3,400 examples (3,230 train, 170 dev). Nothing was dropped. The leak check flags nothing; see [report.md](report.md) for the scores.
+Built: all 85 templates (42 seen, 43 new, of which 12 variant), 3 wordings each, 2,550 examples (2,380 train, 170 dev) since 2026-12-21; 3,400 (3,230 train, 170 dev) before. Nothing was dropped. The leak check flags nothing; see [report.md](report.md) for the scores.
 
 | Area | seen | new | total |
 |---|---|---|---|
@@ -244,23 +244,23 @@ Sources for the rates (Tax Code 2026 and Social Code, in the clean pool; article
 
 Language: the wording follows the style guide and passes `style.py` with no errors or warnings. It was written by Claude and has not been checked by a native speaker. Round 1 of the LLM review ([`docs/prompts/dataset2_language_review.md`](../../docs/prompts/dataset2_language_review.md), v2) covered all 85 templates and was applied on 2026-12-18; [review/README.md](review/README.md) lists what was applied and skipped. Generation, style, leak check and tests were run again afterwards.
 
-### Final statistics (2026-12-18)
+### Final statistics (2026-12-21)
 
-Recorded after the terminology decisions (style guide §2.1 straight-line method, §2.5 earned premiums) and the sanity-check fixes below, from `datasets/` with `uv run`:
+Recorded after the terminology decisions (style guide §2.1 straight-line method, §2.5 earned premiums) and the sanity-check fixes below, from `datasets/` with `uv run`. **On 2026-12-21 the count was cut from 40 to 30 fills per template to match dataset1's size** (2,518 examples, 2,396 train); templates, solvers, wording and the seed did not change. The 30-fill set is not simply the first 30 fills of the old one, because the dev draw shares each template's random stream: 1,905 of its 2,550 questions are also in the 40-fill set, and the rest are new fills from the same ranges. `generate.py --fills 40` still reproduces the old files byte for byte. The 2026-12-18 figures at 40 fills were 3,400 examples (3,230 train, 170 dev), hashes `dataset2.jsonl` 6d79af336199c865, `train.jsonl` d7327663297fbe30, `dev.jsonl` 41b8df535591b58c.
 
 | Item | Value |
 |---|---|
-| Command | `python dataset2/generate.py` (defaults: 40 fills per template, seed 20261218; Python 3.13, uv 0.11) |
+| Command | `python dataset2/generate.py` (defaults: 30 fills per template, 2 of them dev, seed 20261218; Python 3.13, uv 0.11) |
 | Templates | 85: 42 seen, 43 new (12 of them variants) |
-| Examples | 3,400: 3,230 train, 170 dev |
-| By skill | seen 1,680, new 1,720 |
-| By difficulty | easy 840, medium 1,720, hard 840 |
-| By area | taxes 560, personal_finance 520, investment 480, loans 440, company 440, banking_insurance 360, depreciation 240, pensions 240, securities 120 |
-| SHA-256 (first 16 hex) | `dataset2.jsonl` 6d79af336199c865, `train.jsonl` d7327663297fbe30, `dev.jsonl` 41b8df535591b58c |
+| Examples | 2,550: 2,380 train, 170 dev |
+| By skill | seen 1,260, new 1,290 |
+| By difficulty | easy 630, medium 1,290, hard 630 |
+| By area | taxes 420, personal_finance 390, investment 360, loans 330, company 330, banking_insurance 270, depreciation 180, pensions 180, securities 90 |
+| SHA-256 (first 16 hex) | `dataset2.jsonl` b56a95ec1bdadc2d, `train.jsonl` 41fc2305493b8d89, `dev.jsonl` fd681719c2fb5c35 |
 | `style.py` | 0 errors, 0 warnings |
-| `leak_check.py` | 0 of 3,400 questions and 0 of 3,400 solutions flagged; 0 shared word 8-grams |
-| Highest char 6-gram Jaccard | question 0.299 (`bank_roe_avg_equity` vs B-0007), solution 0.261 (`bank_profit_then_roe`) |
-| `pytest` | 159 passed |
+| `leak_check.py` | 0 of 2,550 questions and 0 of 2,550 solutions flagged; 0 shared word 8-grams |
+| Highest char 6-gram Jaccard | question 0.299 (`bank_roe_avg_equity` vs B-0007), solution 0.261 (`bank_profit_then_roe`): unchanged by the trim |
+| `pytest` | 229 passed (whole `datasets/` suite, 2026-12-21; `tests/test_dataset2.py` alone: 129) |
 
 Sanity-check fixes (2026-12-17). A quick check recomputed answers from the question text alone (one pass by hand, one by an independent agent over all 3,400 examples) and found no major issues. Five minor points were fixed:
 

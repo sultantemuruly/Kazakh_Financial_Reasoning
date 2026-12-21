@@ -1,7 +1,7 @@
 """Render dataset2 from templates_kk.yaml and solvers.py, with fixed seeds.
 
     uv run python dataset2/generate.py             # writes dataset2/out/dataset2.jsonl (+ train/dev)
-    uv run python dataset2/generate.py --fills 40 --seed 20261218 --out /tmp/d2
+    uv run python dataset2/generate.py --fills 30 --seed 20261218 --out /tmp/d2
 
 Every number in a question, step or answer comes from sampling (questions) or from the
 template's solver (steps, answer). The answer is rounded once, half up (style guide §5.5).
@@ -30,8 +30,8 @@ HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE / "templates_kk.yaml"
 OUT = HERE / "out"
 SEED = 20261218
-FILLS = 40
-DEV_PER_TEMPLATE = 2  # 2 of 40 fills = 5%
+FILLS = 30
+DEV_PER_TEMPLATE = 2  # 2 of 30 fills = 6.7% (5% at 40 fills; the count was cut to 30 on 2026-12-21)
 MAX_TRIES = 20000
 
 ROUND_SENTENCE = {

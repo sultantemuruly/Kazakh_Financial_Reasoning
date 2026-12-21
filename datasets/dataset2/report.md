@@ -3,7 +3,7 @@
 Written by `leak_check.py` from `out/dataset2.jsonl` (rebuilt with `generate.py`, which is gitignored).
 
 - Templates: 85 (42 seen, 43 new, of which 12 variant).
-- Examples: 3400 (3230 train, 170 dev).
+- Examples: 2550 (2380 train, 170 dev).
 - Difficulty (templates): easy 21, medium 43, hard 21
 
 ## Templates per area
@@ -23,7 +23,7 @@ Written by `leak_check.py` from `out/dataset2.jsonl` (rebuilt with `generate.py`
 
 ## Leak check against Track B
 
-Every question and solution (3400 each) against all 438 Track B items and wording templates. Word 8-grams shared with Track B (except those in two or more Track B templates) and char 6-gram Jaccard ≥ 0.30 are flagged.
+Every question and solution (2550 each) against all 438 Track B items and wording templates. Word 8-grams shared with Track B (except those in two or more Track B templates) and char 6-gram Jaccard ≥ 0.30 are flagged.
 
 **Flagged examples: 0.**
 
