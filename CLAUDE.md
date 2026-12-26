@@ -28,7 +28,8 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 | `datasets/extract/`, `datasets/overlap/`, `datasets/quality/` | Training-pool extraction (reuses the benchmark extractor), the n-gram overlap check against all benchmark items and blocklisted documents, and the quality filter (short or fragment passages). See `datasets/README.md`. |
 | `datasets/dataset1/` | dataset1 (terminology instruction data): `terms.py`, `mine_terms.py`, `term_queue.py`, `generate.py`, `checks.py`, `leak_check.py`, `rejudge.py` (re-judge a run with a later critic), `build.py` (final build), `config.yaml`. `DESIGN.md` records the agreed approach; `docs/archive/dataset1_reviews/<run>.md` the review of each batch; `report.md` the final build. Runs go to `runs/` (gitignored). |
 | `datasets/dataset2/` | dataset2 (worked reasoning from code-built templates): `templates_kk.yaml`, `solvers.py`, `generate.py`, `style.py`, `leak_check.py`. `DESIGN.md` holds the design and build status. |
-| `training/`, `eval/` | Planned: fine-tuning and evaluation code, each its own uv project |
+| `training/` | `train_t4.ipynb`: LoRA fine-tuning on a Colab T4 in resumable blocks. `check_train_t4.py`: CPU checks (`uv run training/check_train_t4.py`). |
+| `eval/` | `eval_t4.ipynb`: raw against fine-tuned model on the benchmark, resumable. `check_eval_t4.py`: CPU checks (`uv run eval/check_eval_t4.py`). Prompts: `docs/prompts/evaluation.md`. |
 
 Each top-level folder is an independent uv project (`uv init --bare`, not a workspace). Run commands from that folder.
 
