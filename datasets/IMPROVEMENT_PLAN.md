@@ -1,6 +1,6 @@
 # Dataset improvement plan (v2)
 
-Written 2026-12-27, after the first fine-tuned model was tested on the benchmark. It is meant to be enough to continue the work without any other context.
+Written 2026-12-27, after the first fine-tuned model was tested on the benchmark, and revised after a review the same day (target, method focus, new test set, optional multiple-choice). It is meant to be enough to continue the work without any other context.
 
 **Decision:** improve both datasets, fine-tune again, then test again. The first version (v1) of the data, adapter and results is kept unchanged.
 
@@ -10,8 +10,8 @@ Written 2026-12-27, after the first fine-tuned model was tested on the benchmark
 
 | What we saw | Cause | What to change |
 |---|---|---|
-| Terms (Track A) improved by about 9 points, but the model picks answer A too often | dataset1 has no multiple-choice examples (likely cause) | Keep dataset1, add multiple-choice examples with the correct letter spread evenly |
-| Calculations (Track B) did not improve: the method is often right, the arithmetic wrong | dataset2 solutions jump to results that code computed, so the model learned to guess them | Teach the model to write the calculation and let a calculator fill in the result |
+| Terms (Track A) improved by about 9 points, but the model picks answer A too often | dataset1 has no multiple-choice examples (likely cause) | Keep dataset1. The 4-order test already cancels the preference; multiple-choice examples are optional |
+| Calculations (Track B) did not improve: the method is often right, the arithmetic wrong | dataset2 solutions jump to results that code computed, so the model learned to guess them | Let a calculator fill in the results, and aim the new data at the method |
 | New mistakes: VAT included or not, profit or loss sign, slips in simple sums | Too little contrast in the templates, several operations in one step | Contrasting examples, one operation per step |
 
 ## Background
@@ -28,6 +28,15 @@ The project adapts language models to financial reasoning in Kazakh. The benchma
 | Test | [`eval/eval_t4.ipynb`](../eval/eval_t4.ipynb), test `qwen_eval1` |
 
 Data hashes are in [dataset1/report.md](dataset1/report.md) and [dataset2/report.md](dataset2/report.md). Checkpoints, adapters and saved answers are on the project owner's Google Drive, in `kazakh_financial_reasoning/runs/` and `evals/`.
+
+## The target
+
+A calculator may help raw Qwen almost as much as the tuned model, so beating the old 40% would prove little about the data. Fixed before any v2 data is built:
+
+- **Main comparison:** v2 with the calculator against **raw Qwen with the same calculator**, on Track B.
+- **Success:** the 95% interval of the paired difference is above 0.
+- **If not:** report that the calculator raises the score (if it does) and that training on this data adds no measurable gain on calculations. Do not switch to another comparison afterwards.
+- **What to expect:** if all arithmetic were perfect, raw would reach roughly 76% and v1 roughly 83% (estimate, see below). With 250 questions a gap of that size may not be clear, so the new data has to improve the method, not only the arithmetic.
 
 ## Results of v1
 
@@ -49,11 +58,13 @@ Raw is Qwen without the adapter, tuned is with it. Same prompts and settings for
 
 - In the 4-order test every question is asked with the correct answer at A, B, C and D once, so preferring one letter does not help. The gain stayed. This test was added after seeing the first result, and the paper should say so.
 - Tuned picks A 36% of the time (raw 23%, no preference would be about 25%).
+- The gain is larger where dataset1 taught the term: +17 points (+8 to +28) on the 46 questions whose key term is in its train split, +5 (-1 to +11) on the other 99. The second could be chance.
 - Questions never right in any order fell from 32 to 15. Right in at least 3 of 4 orders rose from 84 to 96. Right in all 4 barely moved: 67 to 69.
 
 ### Track B: method often right, arithmetic wrong
 
-- In 14 random wrong answers of the tuned model, about 10 had the right method. This is one reader's judgement on a small sample.
+- In 14 random wrong answers of the tuned model, about 10 had the right method. A larger check agrees: of its 149 wrong answers, **about 70% are arithmetic and 30% method**. Redoing the written sums exactly fixed about 40; of the other 105, 32 were read and 20 had the right method. The reading was done by one LLM reviewer, so this is an estimate.
+- The same check on raw Qwen gives a similar picture (30 answers read), plus 11 cut-off answers. This is where the 76% and 83% above come from.
 - Question types that usually need powers, such as (1 + i)^n: raw 8 of 98, tuned 3 of 98. All other types: raw 92 of 152, tuned 98 of 152.
 - v1 teaches lines like `(1 + 0,01375)^36 ≈ 1,6350`. Code computed that number. A model cannot work it out in one step, so it learned to write a plausible number.
 - Tuned answers are less than half as long as raw ones (median about 400 characters against 975), so they show less working.
@@ -69,17 +80,19 @@ Raw is Qwen without the adapter, tuned is with it. Same prompts and settings for
 
 1. **Do not change the benchmark**, and do not open its questions or the saved benchmark answers while writing data. Only the leak checks may read them. This file describes the mistakes in general terms on purpose.
 2. **Choose everything on dev data.** Run the benchmark once per finished model. Do not try several versions on it and keep the best.
-3. **Be open about it:** benchmark results prompted these changes, so v2 is not a blind test. The paper must report v1 and say this.
+3. **Be open about it:** benchmark results prompted these changes, so v2 is not a blind test. The paper must report v1 and say this, and report the [new test set](#new-calculation-test-set) next to the benchmark.
 4. **Keep v1.** Write v2 to new paths (`out/v2/`) and leave the v1 files, hashes and reports as they are. Do not delete `dataset1/runs/`: it is gitignored, was paid for, and exists only on the owner's computer.
 5. **Change the data only.** Keep the training settings of v1, otherwise we cannot tell what helped.
 6. Code computes every number. Kazakh text follows the [style guide](../docs/kazakh_style_guide.md). Prompts are saved in `docs/prompts/`.
 7. **Ask the project owner first** before paid LLM calls (every run needs a spend cap), before generating the full v2 data, and before opening a pull request. The owner runs all training and tests on Colab: do not start them.
 
-## dataset1 v2: add multiple-choice examples
+## dataset1 v2: multiple-choice examples are optional
 
 Keep all current examples. They are what improved Track A.
 
-**Add** about 400 multiple-choice examples to train (proposed: under 10% of all training data) and about 40 to dev:
+**Default: leave multiple-choice examples out.** The 4-order test already cancels the preference for A, and Track A is multiple choice too, so adding them makes it harder to tell learning the terms from learning the format. More terms would probably help more. If terms are added, choose them from the clean corpus only, never by looking at the benchmark or at which questions were wrong.
+
+If the owner wants them anyway, the paper must say that dataset1 v2 also trains the format. In that case, **add** about 400 multiple-choice examples to train (proposed: under 10% of all training data) and about 40 to dev:
 
 - Build them with code from approved `name_term` examples: the question asks for a term, the correct option is `term_kk`, and the three wrong options are other terms from the same `field`. There are 499 such examples in train. No LLM is needed for this step.
 - Spread the correct letter evenly over A, B, C and D, overall and within each field, with a fixed seed.
@@ -91,7 +104,9 @@ Keep all current examples. They are what improved Track A.
 
 **Done when:** letters are 25% each (within one example), the leak check flags nothing, tests pass, and a sample of 50 has been read with no question that has two right answers.
 
-## dataset2 v2: calculator and clearer steps
+## dataset2 v2: calculator, method and clearer steps
+
+The calculator takes care of the arithmetic, so what training can still add is the **method**: choosing the right formula, inputs and signs. Section 3 is therefore as important as section 1.
 
 ### 1. Calculator (the main change)
 
@@ -116,11 +131,12 @@ The model still has to choose the formula and the numbers. That is the financial
 - Write numbers into the formula. v1 often shows only symbols, such as `P × i / (1 − (1 + i)^(−n))`.
 - Do simple sums with the calculator too.
 
-### 3. Contrasting examples
+### 3. Contrasting examples (method)
 
 - **VAT included or not.** In v1, `vat_payable_period`, `vat_supply_chain` and `vat_excess_carry_forward` give every amount without VAT. Only the price templates (`vat_inside_gross_price`, `retail_price_markup_vat`) mention prices that include it. Add wordings for both cases, with a first step that says which case it is.
 - **Profit or loss.** Add a step that compares the two amounts and states profit or loss before the sign is written. `asset_disposal_result` is already half losses (14 of 28), so more examples alone are unlikely to fix this.
-- **Easily confused inputs:** monthly, quarterly and yearly compounding; annuity and equal-principal loans. Use pairs that differ only in that detail.
+- **Loan types:** annuity and equal-principal loans. Use pairs that differ only in that detail.
+- **Compounding periods:** monthly, quarterly and yearly, also in pairs.
 
 New wordings must be written fresh and pass the leak check against Track B (threshold 0.30, no shared 8-word sequences).
 
@@ -130,21 +146,34 @@ Keep the 170 v1 dev questions for comparison. Also hold out a few whole template
 
 **Done when:** recomputing every `<calc>` gives the shown result and the final answer for all examples; `style.py`, `leak_check.py` and `pytest` pass; the longest example fits the 1,536-token training limit; and about 30 examples have been read.
 
+## New calculation test set
+
+Track B has shaped this plan, so it is no longer a blind test for v2. Write a second, smaller test **before** building the v2 data:
+
+- About 100 questions of **new types**, found neither in Track B nor in dataset2. Code computes every answer, as in Track B.
+- Keep it outside `benchmark/`, which does not change (proposed: `eval/calc_test/`). Freeze it with a SHA-256 before the v2 data is written.
+- Its question types must not be added to dataset2 v2. Run the leak check in both directions: against Track B and against dataset2.
+- Whoever writes it, or the v2 data, must not have the saved benchmark answers open. The review of 2026-12-27 read them, so neither should be written in that session.
+- Run it once per finished model: raw and v2 with the calculator, and v1 as it is. Report it next to Track B. With 100 questions only a large difference will be clear.
+
+The held-out dev templates above are a different thing: they are for choosing, this set is for the final result.
+
 ## Testing v2 fairly
 
 - **Both models get the calculator**, with the same instructions and worked examples. Raw Qwen has never seen the format, so also report how often each model uses the tag correctly.
-- Report Track B **with and without** the calculator. Otherwise a gain from the tool could look like a gain from training.
+- The main result is v2 against raw, both with the calculator (see [The target](#the-target)).
+- **Without the calculator is a side result.** Results inside the solutions are masked in training, so v2 never learns to write them and its score may drop sharply. Define the run in advance: the same prompt, nothing is inserted after `</calc>`, and the model continues by itself. Do not read a drop as lost skill.
 - Report Track A in the normal order and in 4 orders.
 - Use a new `EVAL_NAME`. A test refuses to continue if its settings change, and v1 answers must stay as they are.
 
-**Before the benchmark, check on dev** that v2 beats v1 and raw on solved dataset2 questions, that it uses the tag correctly almost every time, and that it does not prefer one letter in multiple-choice questions. If one of these fails, fix the data first.
+**Before the benchmark, check on dev** that v2 beats v1 and raw on solved dataset2 questions, and that it uses the tag correctly almost every time. Here too, raw gets the calculator. If multiple-choice examples were added, also check that it does not prefer one letter. If one of these fails, fix the data first.
 
 ## Small tests before building v2
 
 The calculator idea is the largest change and rests on a small sample, so it is tested first. Code: [`experiments/calculator/`](../experiments/calculator/). It runs a 4-bit Qwen3-8B on an Apple Silicon Mac with MLX, on dataset2 **dev** questions only. The 4-bit format differs from the Colab one, so compare these scores only with each other.
 
-1. **Does a calculator help raw Qwen?** No training. Three versions: the normal prompt, the calculator prompt with the calculator on, and the same prompt with it off (control). Go ahead if the calculator adds about 10 points or more. If not, read the answers first: wrong method, or wrong use of the calculator?
-2. **Can the model learn the format?** Only if test 1 works. Convert about 10 templates, add about 100 multiple-choice examples, train 100 to 200 steps, and check on dev: correct use of the calculator, questions solved, preference for A.
+1. **Does a calculator help raw Qwen?** No training. Three versions: the normal prompt, the calculator prompt with the calculator on, and the same prompt with it off (control). Go ahead if the calculator version beats **both** the normal prompt and the calculator-off version by about 10 points or more. Comparing with only one would mix the effect of the calculator with that of the longer prompt. The score with the calculator is also the baseline for small test 2. For v2, measure raw with the calculator again on Colab. If not, read the answers first: wrong method, or wrong use of the calculator?
+2. **Can the model learn the format?** Only if test 1 works. Convert about 10 templates, train 100 to 200 steps, and check on dev: correct use of the calculator, and questions solved compared with raw with the calculator.
 
 State on 2026-12-27: `calculator.py` passes its self-test. `common.py` and `test1.py` are written but have never been run with the model.
 
@@ -154,18 +183,21 @@ In this order. Tick them off here as they are finished.
 
 - [x] Train v1 and test it on the benchmark (Qwen)
 - [x] Check Track A with options in 4 orders
-- [ ] Run small test 1, then small test 2 if it works (see above)
-- [ ] **1. Owner decides the open questions below**
-- [ ] 2. Finish the calculator evaluator (first version: `experiments/calculator/calculator.py`) and its tests
-- [ ] 3. Convert 3 templates (one loan, one VAT, one ratio) and show the owner about 10 examples
-- [ ] 4. After approval, convert all 85 templates, add the contrasting wordings and the held-out dev templates
-- [ ] 5. Build the dataset1 multiple-choice examples and show the owner a sample
-- [ ] 6. Run all checks, write the v2 reports with counts and SHA-256
-- [ ] 7. Update `train_t4.ipynb`: v2 paths, `EXPECTED` row counts and hashes, masked results, a new `RUN_NAME`, a dev check that solves questions with the calculator. Extend `check_train_t4.py`
-- [ ] 8. Update `eval_t4.ipynb`: calculator for both models, a new `EVAL_NAME`. Extend `check_eval_t4.py` and `docs/prompts/evaluation.md`
-- [ ] 9. Owner copies the v2 files to Drive and trains Qwen
-- [ ] 10. Compare on dev, then run the benchmark once
-- [ ] 11. Do the same with KazLLM (`MODEL_KEY = "kazllm"`), on v2 only. It has not been trained yet
+- [x] Set the target: v2 must beat raw Qwen with the same calculator
+- [ ] 1. Run small test 1 and write its scores here
+- [ ] 2. Run small test 2, if test 1 works
+- [ ] **3. Owner decides the open questions below**
+- [ ] 4. Finish the calculator evaluator (first version: `experiments/calculator/calculator.py`) and its tests
+- [ ] 5. Write and freeze the [new calculation test set](#new-calculation-test-set), about 100 questions, after showing the owner a sample
+- [ ] 6. Convert 3 templates (one loan, one VAT, one ratio) and show the owner about 10 examples
+- [ ] 7. After approval, convert all 85 templates, add the contrasting wordings and the held-out dev templates
+- [ ] 8. Only if the owner wants them: build the dataset1 multiple-choice examples and show a sample
+- [ ] 9. Run all checks, write the v2 reports with counts and SHA-256
+- [ ] 10. Update `train_t4.ipynb`: v2 paths, `EXPECTED` row counts and hashes, masked results, a new `RUN_NAME`, a dev check that solves questions with the calculator. Extend `check_train_t4.py`
+- [ ] 11. Update `eval_t4.ipynb`: calculator for both models, the new test set, a new `EVAL_NAME`. Extend `check_eval_t4.py` and `docs/prompts/evaluation.md`
+- [ ] 12. Owner copies the v2 files to Drive and trains Qwen
+- [ ] 13. Compare on dev, then run the benchmark and the new test set once
+- [ ] 14. Do the same with KazLLM (`MODEL_KEY = "kazllm"`), on v2 only. It has not been trained yet
 
 ## Open questions for the owner
 
@@ -173,7 +205,8 @@ In this order. Tick them off here as they are finished.
 |---|---|
 | Calculator format | `<calc>...</calc>` as above |
 | IRR questions | Add `irr(...)` to the calculator, and report IRR separately because the tool does most of the work |
-| Number of multiple-choice examples | About 400 train, 40 dev |
+| Multiple-choice examples in dataset1 | Leave out. If wanted: about 400 train, 40 dev |
+| Question types for the new test set | About 100 questions; propose the types before writing them |
 | Held-out templates | 8 of 85 |
 | Adapters A1 (terms only) and A3 (calculations only) | Decide after the v2 result for A2 |
 
