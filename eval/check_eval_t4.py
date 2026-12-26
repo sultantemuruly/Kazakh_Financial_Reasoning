@@ -11,6 +11,8 @@
 A temporary folder stands in for Google Drive. Downloads tokenizer files and the public benchmark
 files, never weights. Not covered: 4-bit loading, fp16, and T4 memory and speed.
 """
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -191,6 +193,34 @@ def check_run(kind):
         one["show"]("A", 3)
         assert one["shown"].count("<tr>") == 4
         ok(f"{kind}: results table")
+
+        # Letter check: raw always says A, tuned always knows the answer
+        rotated = session(tmp, "rotated", kind)
+        for version in ("raw", "tuned"):
+            rotated["answer"](version, "A")
+        exec(CELLS["rotate"], rotated)
+        paths = sorted(rotated["EVAL_DIR"].glob("*_A*.jsonl"))
+        before = {p.name: p.read_text() for p in paths}
+        assert len(paths) == 8 and all(len(rotated["load_answers"](*p.stem.split("_", 1))) == 20 for p in paths)
+        first = rotated["EVAL_DIR"] / "tuned_A_shift2.jsonl"
+        first.write_text("".join(before[first.name].splitlines(True)[:8]))
+        rotated["letter_check"]()
+        assert {p.name: p.read_text() for p in paths} == before
+        for q in rotated["QUESTIONS"]["A"]:
+            turned = [rotated["reorder"](q, s) for s in range(4)]
+            assert turned[0] == q and sorted(r["answer"] for r in turned) == list("ABCD")
+            assert {r["options_kk"][r["answer"]] for r in turned} == {q["options_kk"][q["answer"]]}
+        for p in paths:
+            shift = int(p.stem[-1]) if "shift" in p.stem else 0
+            p.write_text("".join(json.dumps({"id": q["id"], "finished": True, "reply": "Жауабы: " + (
+                rotated["reorder"](q, shift)["answer"] if p.name.startswith("tuned") else "A")},
+                ensure_ascii=False) + "\n" for q in rotated["QUESTIONS"]["A"]), encoding="utf-8")
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            rotated["letter_check"]()
+        assert "raw: 25.0% correct, 0 of 20" in text.getvalue() and "tuned: 100.0% correct, 20 of 20" in text.getvalue()
+        assert "tuned minus raw = +75.0 points (+75.0 to +75.0), better" in text.getvalue()
+        ok(f"{kind}: letter check")
 
 
 if __name__ == "__main__":
