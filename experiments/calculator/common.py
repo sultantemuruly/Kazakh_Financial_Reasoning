@@ -82,10 +82,30 @@ def encode_prompt(tokenizer, chat):
     return tokenizer.encode(text, add_special_tokens=False)
 
 
+def keep_result(tokenizer):
+    """Stops the model from adding digits to an inserted result, such as 370 -> 370.2202."""
+    digits = mx.array([tokenizer.convert_tokens_to_ids(d) for d in "0123456789"])
+    points = [tokenizer.convert_tokens_to_ids(p) for p in ".,"]
+    calls = 0
+
+    def processor(tokens, logits):
+        nonlocal calls
+        calls += 1
+        if calls > 2:
+            return logits
+        blocked = mx.array(logits)
+        blocked[..., digits] = -mx.inf
+        if calls == 1:
+            return blocked
+        after_point = (tokens[-1] == points[0]) | (tokens[-1] == points[1])
+        return mx.where(after_point, blocked, logits)
+    return processor
+
+
 def answer_batch(model, tokenizer, chats, calculator, max_tokens=MAX_NEW_TOKENS):
     """Greedy answers. With the calculator, each finished <calc>...</calc> gets its computed result."""
     end = tokenizer.convert_tokens_to_ids(END)
-    generator = BatchGenerator(model, stop_tokens=[[end]], completion_batch_size=len(chats),
+    generator = BatchGenerator(model, stop_tokens=[[end]], completion_batch_size=len(chats), prefill_step_size=512,
                                prefill_batch_size=len(chats))
     uids = generator.insert([encode_prompt(tokenizer, c) for c in chats], [max_tokens] * len(chats))
     where = {uid: i for i, uid in enumerate(uids)}
@@ -128,15 +148,17 @@ def answer_batch(model, tokenizer, chats, calculator, max_tokens=MAX_NEW_TOKENS)
             if len(ids[i]) >= max_tokens:
                 done[i] = False
                 continue
-            [uid] = generator.insert([new], [max_tokens - len(ids[i])], caches=[cache])
+            [uid] = generator.insert([new], [max_tokens - len(ids[i])], caches=[cache],
+                                     logits_processors=[[keep_result(tokenizer)]])
             where[uid] = i
     generator.close()
     return [{"reply": tokenizer.decode(t).strip(), "finished": f, "calls": c} for t, f, c in zip(ids, done, calls)]
 
 
-def run(model, tokenizer, name, questions, arm, calculator, size=8):
+def run(model, tokenizer, name, questions, arm, calculator, size=4):
     """Answer all questions and save after every batch. Saved ones are skipped."""
     import time
+    mx.set_cache_limit(10**9)       # leave memory for the rest of the Mac
     OUT.mkdir(exist_ok=True)
     path = OUT / f"{name}.jsonl"
     saved = {r["id"]: r for r in read_jsonl(path)} if path.exists() else {}

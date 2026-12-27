@@ -45,7 +45,7 @@ class Parser:
     def __init__(self, text):
         if len(text) > 400:
             raise CalcError("too long")
-        self.items = [m.groups() for m in TOKEN.finditer(clean(text, "irr" in text)) if any(m.groups())]
+        self.items = [m.groups() for m in TOKEN.finditer(clean(text, "irr" in text).strip()) if any(m.groups())]
         self.i = 0
 
     def peek(self):
@@ -144,7 +144,7 @@ def show(value):
 
 def self_test():
     for text, value in {
-        "2+3*4": 14, "(2+3)*4": 20, "2^3^2": 512, "-2^2": -4, "2^-1": 0.5, "10-3-2": 5, "100/5/2": 10,
+        "2+3*4": 14, " 2 + 3 ": 5, "(2+3)*4": 20, "2^3^2": 512, "-2^2": -4, "2^-1": 0.5, "10-3-2": 5, "100/5/2": 10,
         "1 234 567 + 1": 1234568, "0,5*4": 2, "200*16%": 32, "12\u00d7(3\u22121)": 24, "1.5e": None, "": None,
         "ln(8)/ln(2)": 3, "irr(-100, 60, 60)": 13.0662386, "irr(-100; 110)": 10, "irr(100, 50)": None,
         "1/0": None, "9^9999": None, "9^999": None, "(-8)^(1/3)": None, "2+": None, "(2": None, "2 3": None,

@@ -4,7 +4,7 @@ Written 2026-12-27, after the first fine-tuned model was tested on the benchmark
 
 **Decision:** improve both datasets, fine-tune again, then test again. The first version (v1) of the data, adapter and results is kept unchanged.
 
-**Status:** no v2 data is built yet. Two small tests come first (see below); their code is started, but neither has run. Start with [Next actions](#next-actions).
+**Status:** no v2 data is built yet. Two small tests come first (see below): test 1 is done and the calculator helps, test 2 has not started. Start with [Next actions](#next-actions).
 
 ## In short
 
@@ -175,7 +175,22 @@ The calculator idea is the largest change and rests on a small sample, so it is 
 1. **Does a calculator help raw Qwen?** No training. Three versions: the normal prompt, the calculator prompt with the calculator on, and the same prompt with it off (control). Go ahead if the calculator version beats **both** the normal prompt and the calculator-off version by about 10 points or more. Comparing with only one would mix the effect of the calculator with that of the longer prompt. The score with the calculator is also the baseline for small test 2. For v2, measure raw with the calculator again on Colab. If not, read the answers first: wrong method, or wrong use of the calculator?
 2. **Can the model learn the format?** Only if test 1 works. Convert about 10 templates, train 100 to 200 steps, and check on dev: correct use of the calculator, and questions solved compared with raw with the calculator.
 
-State on 2026-12-27: `calculator.py` passes its self-test. `common.py` and `test1.py` are written but have never been run with the model.
+### Result of small test 1 (2026-12-27)
+
+Raw Qwen3-8B (MLX, 4-bit), all 170 dataset2 dev questions:
+
+| Version | Right | Easy (42) | Medium (86) | Hard (42) |
+|---|---|---|---|---|
+| Calculator on | **84 (49.4%)** | 29 | 46 | 9 |
+| Normal prompt | 51 (30.0%) | 23 | 24 | 4 |
+| Calculator prompt, calculator off | 37 (21.8%) | 18 | 16 | 3 |
+
+- Calculator on minus normal prompt: **+19.4 points** (95% interval +10.6 to +28.2). Minus calculator off: **+27.6** (+20.6 to +34.7). Intervals resample whole templates, because questions from one template are alike. Both pass the 10-point rule, so **test 2 can go ahead**.
+- The control may be a little too low: its prompt tells the model not to calculate by itself. The comparison with the normal prompt does not have this problem.
+- With the calculator off, the results the model wrote itself were within 0.1% for 355 of 442 calculations without powers, but only 14 of 91 with powers.
+- Raw Qwen used the tag in 169 of 170 answers. 16 of about 640 calculations were rejected, mostly because an equation or variable names were inside the tag.
+- Of 16 wrong calculator answers read by one LLM reviewer, 14 used a wrong method and 2 only rounded wrongly. This supports aiming the new data at the method.
+- During the run, the calculator rejected expressions that end with a space. This was fixed and the two affected questions were answered again; both stayed wrong.
 
 ## Next actions
 
@@ -184,7 +199,7 @@ In this order. Tick them off here as they are finished.
 - [x] Train v1 and test it on the benchmark (Qwen)
 - [x] Check Track A with options in 4 orders
 - [x] Set the target: v2 must beat raw Qwen with the same calculator
-- [ ] 1. Run small test 1 and write its scores here
+- [x] 1. Run small test 1: calculator on 49.4%, normal prompt 30.0%, calculator off 21.8% ([details](#result-of-small-test-1-2026-12-27))
 - [ ] 2. Run small test 2, if test 1 works
 - [ ] **3. Owner decides the open questions below**
 - [ ] 4. Finish the calculator evaluator (first version: `experiments/calculator/calculator.py`) and its tests
