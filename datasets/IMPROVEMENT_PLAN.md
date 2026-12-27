@@ -6,6 +6,8 @@ Written 2026-12-27, after the first fine-tuned model was tested on the benchmark
 
 **Status:** no v2 data is built yet. Both small tests are done: the calculator helps raw Qwen (test 1), and training teaches the trained question types very well but makes untrained types worse (test 2). Start with [Next actions](#next-actions).
 
+**Read [V2_CHANGES.md](V2_CHANGES.md) too:** changes approved on 2026-12-28. Where the two files differ, that one applies.
+
 ## In short
 
 | What we saw | Cause | What to change |
