@@ -4,7 +4,7 @@ Written 2026-12-27, after the first fine-tuned model was tested on the benchmark
 
 **Decision:** improve both datasets, fine-tune again, then test again. The first version (v1) of the data, adapter and results is kept unchanged.
 
-**Status:** no v2 data is built yet. Two small tests come first (see below): test 1 is done and the calculator helps, test 2 has not started. Start with [Next actions](#next-actions).
+**Status:** no v2 data is built yet. Both small tests are done: the calculator helps raw Qwen (test 1), and training teaches the trained question types very well but makes untrained types worse (test 2). Start with [Next actions](#next-actions).
 
 ## In short
 
@@ -123,18 +123,19 @@ The model still has to choose the formula and the numbers. That is the financial
 - **One evaluator** in one file, used by the generator, the training checks and the test notebook. It parses the expression itself. Never use Python's `eval` on model output. Limit the length and the size of powers, and return a clear error for bad input.
 - **Training:** the model must not learn to guess results. Set the labels of the inserted result to -100 (ignored by the loss), as already done for the question, in `encode()` in `train_t4.ipynb`.
 - **Answering:** generate until `</calc>`, compute, insert the result, continue. The inserted text must have the same tokens as in training.
-- **IRR** cannot be written as one plain calculation. Options: a function `irr(...)` in the calculator, or steps that narrow the rate down. This needs a decision (see below).
+- **IRR** cannot be written as one plain calculation. Decided on 2026-12-28: a function `irr(...)` in the calculator, with IRR questions reported separately.
 
 ### 2. Clearer steps
 
 - One operation or one formula per step. Split long chains such as `a − b + c − d`.
 - Write numbers into the formula. v1 often shows only symbols, such as `P × i / (1 − (1 + i)^(−n))`.
 - Do simple sums with the calculator too.
+- Make the final number easy to write. In small test 2 the model sometimes grouped the digits wrongly (`3 685 24` for 368 524). Proposed: write the final answer without spaces between digits.
 
 ### 3. Contrasting examples (method)
 
 - **VAT included or not.** In v1, `vat_payable_period`, `vat_supply_chain` and `vat_excess_carry_forward` give every amount without VAT. Only the price templates (`vat_inside_gross_price`, `retail_price_markup_vat`) mention prices that include it. Add wordings for both cases, with a first step that says which case it is.
-- **Profit or loss.** Add a step that compares the two amounts and states profit or loss before the sign is written. `asset_disposal_result` is already half losses (14 of 28), so more examples alone are unlikely to fix this.
+- **Profit or loss.** First calculate the difference, then state profit or loss from its sign. Small test 2 stated it **before** the calculation, and the model then guessed it wrong. `asset_disposal_result` is already half losses (14 of 28), so more examples alone are unlikely to fix this.
 - **Loan types:** annuity and equal-principal loans. Use pairs that differ only in that detail.
 - **Compounding periods:** monthly, quarterly and yearly, also in pairs.
 
@@ -170,10 +171,19 @@ The held-out dev templates above are a different thing: they are for choosing, t
 
 ## Small tests before building v2
 
-The calculator idea is the largest change and rests on a small sample, so it is tested first. Code: [`experiments/calculator/`](../experiments/calculator/). It runs a 4-bit Qwen3-8B on an Apple Silicon Mac with MLX, on dataset2 **dev** questions only. The 4-bit format differs from the Colab one, so compare these scores only with each other.
+The calculator idea is the largest change and rests on a small sample, so it is tested first. Code: [`experiments/calculator/`](../experiments/calculator/). Test 1 ran a 4-bit Qwen3-8B on an Apple Silicon Mac with MLX (new runs go to Colab), on dataset2 **dev** questions only. The 4-bit format differs from the Colab one, so compare these scores only with each other.
 
 1. **Does a calculator help raw Qwen?** No training. Three versions: the normal prompt, the calculator prompt with the calculator on, and the same prompt with it off (control). Go ahead if the calculator version beats **both** the normal prompt and the calculator-off version by about 10 points or more. Comparing with only one would mix the effect of the calculator with that of the longer prompt. The score with the calculator is also the baseline for small test 2. For v2, measure raw with the calculator again on Colab. If not, read the answers first: wrong method, or wrong use of the calculator?
 2. **Can the model learn the format?** Only if test 1 works. Convert about 10 templates, train 100 to 200 steps, and check on dev: correct use of the calculator, and questions solved compared with raw with the calculator.
+
+**Setup of small test 2** (fixed on 2026-12-27, before training). Code: `test2_data.py` (data) and `test2_t4.ipynb` (Colab). `test2.py` is the earlier version for the Mac.
+
+- Ten question types, 40 new examples each, 100 steps of 4. LoRA settings and learning rate as v1. The inserted results are masked. Types were chosen partly because raw Qwen fails them with the calculator, so their v1 dev questions alone would flatter the tuned model: 60 **fresh** questions of these types are asked to both models.
+- The 150 dev questions of the other 75 types show whether anything carries over to types that were not trained.
+- Both models get the same prompt, worked examples included. In training one prompt in four has them, to save time.
+- **Passed if** the tuned model (1) uses the tag in at least 98% of answers with under 1% of calculations rejected (raw: about 2.5%), (2) beats raw on the fresh questions with the 95% interval above 0, and (3) loses no more than 5 points on the types that were not trained.
+- **Stopped on 2026-12-27, no result.** Training on the Mac was too slow (step 35 of 100 after 41 minutes). The step 25 checkpoint answered 12 of the 60 fresh questions (9 right), raw none. The test starts again on Colab with the full 100 steps, the same data, questions and rules. Raw has to answer everything again there, because the 4-bit format differs.
+- A gain only on trained types means that v2 has to cover many types.
 
 ### Result of small test 1 (2026-12-27)
 
@@ -192,6 +202,31 @@ Raw Qwen3-8B (MLX, 4-bit), all 170 dataset2 dev questions:
 - Of 16 wrong calculator answers read by one LLM reviewer, 14 used a wrong method and 2 only rounded wrongly. This supports aiming the new data at the method.
 - During the run, the calculator rejected expressions that end with a space. This was fixed and the two affected questions were answered again; both stayed wrong.
 
+### Result of small test 2 (2026-12-28)
+
+Qwen3-8B on a Colab T4, 100 steps (32 minutes), loss from 0.64 to 0.001. Both models had the calculator and the same prompt.
+
+| Questions | Raw | Tuned | Tuned minus raw (95% interval) |
+|---|---|---|---|
+| 60 fresh, the 10 trained types | 20 (33.3%) | **53 (88.3%)** | **+55.0** (+26.7 to +76.7) |
+| 150 dev, the 75 untrained types | **84 (56.0%)** | 69 (46.0%) | **-10.0** (-19.3 to -0.7) |
+
+| Rule | Result |
+|---|---|
+| 1. Tag in at least 98% of answers, under 1% of calculations rejected | Passed: 209 of 210 answers, 7 of 814 calculations (0.86%) |
+| 2. Better than raw on the trained types | Passed |
+| 3. Loses no more than 5 points on untrained types | **Failed**: lost 10 points (12 questions gained, 27 lost) |
+
+**The test as a whole did not pass**, because all three rules were required.
+
+- **The format works.** Raw had 42 of 637 calculations rejected on the untrained types, tuned 7 of 539.
+- **The method can be taught** for types that are in the training data. Seven of ten types went to 6 of 6.
+- **It does not carry over.** The tuned model often puts trained recipes on other questions, for example the formula for monthly savings on a single deposit, or gives a ratio as a percentage.
+- Of the 7 fresh mistakes, 3 have the wrong sign (`asset_disposal_result`, raw 6 of 6, tuned 3 of 6), 3 have wrongly grouped digits, and 1 a wrong calculation.
+- Limits: 10 types only and a very low final loss, so the drop may be smaller with many types. This was not tested. The fresh questions share templates with the training data, so 88% is not a forecast for Track B.
+
+**What it means for v2:** cover all types rather than a few, and judge v2 on the held-out templates against raw with the calculator. A good score on trained types alone proves little.
+
 ## Next actions
 
 In this order. Tick them off here as they are finished.
@@ -200,13 +235,13 @@ In this order. Tick them off here as they are finished.
 - [x] Check Track A with options in 4 orders
 - [x] Set the target: v2 must beat raw Qwen with the same calculator
 - [x] 1. Run small test 1: calculator on 49.4%, normal prompt 30.0%, calculator off 21.8% ([details](#result-of-small-test-1-2026-12-27))
-- [ ] 2. Run small test 2, if test 1 works
-- [ ] **3. Owner decides the open questions below**
+- [x] 2. Run small test 2 on Colab: trained types 33.3% to 88.3%, untrained types 56.0% to 46.0%, so rule 3 failed ([details](#result-of-small-test-2-2026-12-28))
+- [x] 3. Owner decided the calculator format, IRR, multiple-choice examples and held-out templates ([decisions](#decisions-and-open-questions))
 - [ ] 4. Finish the calculator evaluator (first version: `experiments/calculator/calculator.py`) and its tests
 - [ ] 5. Write and freeze the [new calculation test set](#new-calculation-test-set), about 100 questions, after showing the owner a sample
 - [ ] 6. Convert 3 templates (one loan, one VAT, one ratio) and show the owner about 10 examples
 - [ ] 7. After approval, convert all 85 templates, add the contrasting wordings and the held-out dev templates
-- [ ] 8. Only if the owner wants them: build the dataset1 multiple-choice examples and show a sample
+- [x] 8. Dataset1 multiple-choice examples: left out (decided 2026-12-28)
 - [ ] 9. Run all checks, write the v2 reports with counts and SHA-256
 - [ ] 10. Update `train_t4.ipynb`: v2 paths, `EXPECTED` row counts and hashes, masked results, a new `RUN_NAME`, a dev check that solves questions with the calculator. Extend `check_train_t4.py`
 - [ ] 11. Update `eval_t4.ipynb`: calculator for both models, the new test set, a new `EVAL_NAME`. Extend `check_eval_t4.py` and `docs/prompts/evaluation.md`
@@ -214,21 +249,22 @@ In this order. Tick them off here as they are finished.
 - [ ] 13. Compare on dev, then run the benchmark and the new test set once
 - [ ] 14. Do the same with KazLLM (`MODEL_KEY = "kazllm"`), on v2 only. It has not been trained yet
 
-## Open questions for the owner
+## Decisions and open questions
 
-| Question | Proposed answer |
-|---|---|
-| Calculator format | `<calc>...</calc>` as above |
-| IRR questions | Add `irr(...)` to the calculator, and report IRR separately because the tool does most of the work |
-| Multiple-choice examples in dataset1 | Leave out. If wanted: about 400 train, 40 dev |
-| Question types for the new test set | About 100 questions; propose the types before writing them |
-| Held-out templates | 8 of 85 |
-| Adapters A1 (terms only) and A3 (calculations only) | Decide after the v2 result for A2 |
+| Question | Answer | Status |
+|---|---|---|
+| Calculator format | `<calc>...</calc>` as above | Decided 2026-12-28 |
+| IRR questions | Add `irr(...)` to the calculator, and report IRR separately because the tool does most of the work | Decided 2026-12-28 |
+| Multiple-choice examples in dataset1 | Leave out | Decided 2026-12-28 |
+| Question types for the new test set | About 100 questions; propose the types before writing them | Open |
+| Held-out templates | 8 of 85, never used in training | Number decided 2026-12-28, which ones is open |
+| Adapters A1 (terms only) and A3 (calculations only) | Decide after the v2 result for A2 | Open |
 
 ## Practical notes
 
 - Work continues on branch `training-t4-notebook` (draft pull request #7).
 - **Never `git add training/train_t4.ipynb` as it is.** The local copy has outputs that contain dataset text. Commit a copy without those outputs and leave the local file alone.
+- The same goes for `experiments/calculator/test2_t4.ipynb`: the local copy holds the outputs of small test 2.
 - Do not regenerate `eval/eval_t4.ipynb` from scratch: it holds the outputs of the v1 test.
 - Checks on a normal computer, no GPU needed: `uv run training/check_train_t4.py` and `uv run eval/check_eval_t4.py`. Data commands are in [README.md](README.md).
 - `dataset2/DESIGN.md` and `dataset1/DESIGN.md` describe v1. Add a v2 section to each when it is built.

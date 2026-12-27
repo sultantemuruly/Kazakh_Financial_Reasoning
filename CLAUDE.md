@@ -30,7 +30,7 @@ Research project on adapting LLMs for financial reasoning in **Kazakh**.
 | `datasets/dataset2/` | dataset2 (worked reasoning from code-built templates): `templates_kk.yaml`, `solvers.py`, `generate.py`, `style.py`, `leak_check.py`. `DESIGN.md` holds the design and build status. |
 | `training/` | `train_t4.ipynb`: LoRA fine-tuning on a Colab T4 in resumable blocks. `check_train_t4.py`: CPU checks (`uv run training/check_train_t4.py`). |
 | `eval/` | `eval_t4.ipynb`: raw against fine-tuned model on the benchmark, resumable. `check_eval_t4.py`: CPU checks (`uv run eval/check_eval_t4.py`). Prompts: `docs/prompts/evaluation.md`. |
-| `experiments/` | Small tests that guide the next data version. `calculator/`: does a calculator help Qwen (local, Apple Silicon). Plan: `datasets/IMPROVEMENT_PLAN.md`. |
+| `experiments/` | Small tests that guide the next data version. `calculator/`: does a calculator help Qwen (test 1 ran locally with MLX; test 2 is `test2_t4.ipynb` for Colab, CPU checks in `check_test2_t4.py`). Plan: `datasets/IMPROVEMENT_PLAN.md`. |
 
 Each top-level folder is an independent uv project (`uv init --bare`, not a workspace). Run commands from that folder.
 
@@ -65,6 +65,15 @@ uv run python dataset1/rejudge.py --run pilot-01 --prompt critic_v2 --dry-run  #
 uv run python dataset1/build.py      # dataset1 final build: merge runs, split, out/ (gitignored) + report.md
 uv run pytest                       # tests
 ```
+
+## Where things run
+
+- **All model work runs on a Google Colab GPU, never on the owner's Mac**: training, answering questions with a model, and small tests too. This includes MLX. The only exception is when the owner asks for a local run in the current conversation.
+- **Do not download model weights to the Mac.** Tokenizers and config files (a few MB) are fine for the CPU checks.
+- Agents write the notebooks. The owner connects the Colab kernel and runs them.
+- Keep checkpoints, adapters and saved answers on the owner's Google Drive, not on the Mac.
+- The Mac is for light CPU work: editing, building data from templates, tests and the `check_*.py` scripts.
+- Before starting anything long, say where it will run and how long it should take.
 
 ## Rules
 
