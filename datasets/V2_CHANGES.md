@@ -63,7 +63,9 @@ In test 2 the training loss fell from 0.64 to 0.001, a sign that the model memor
 - **Choose** the version with the higher average of the two scores (trained types, held-out types). If they are equal, take the final one.
 - Run the benchmark and the new test set on the chosen version only.
 
-The training settings stay as in v1.
+The training settings stay as in v1, with one possible exception, the length limit:
+
+**Before training, measure the token lengths with the real calculator prompt included** (added on 2026-12-28). The checks made while the templates are converted count only the question and the solution. No row may be cut off: if the longest one does not fit, raise the 1,536-token limit.
 
 ## 5. Stop rule for the held-out types
 

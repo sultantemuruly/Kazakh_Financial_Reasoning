@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 
@@ -33,6 +34,9 @@ TEMPLATES = HERE / "templates_v2_kk.yaml"
 TYPES = HERE.parent / "v2_types.yaml"
 OUT = HERE / "out" / "v2"
 KEYS = [*v1.KEYS[:2], "solver", *v1.KEYS[2:]]
+
+# Whole periods needed: the last calculation is rounded up, and the last step says so in words.
+ROUNDED_UP = {"loan_months_to_repay"}
 
 STEPS_HEADER = "**Шешуі:**\n"
 CALC_SLOT = re.compile(r"\[\[(\w+)\|(.*?)\]\]")
@@ -96,7 +100,9 @@ def check_solution(row: dict) -> None:
             fail(f"not a plain expression: {expression}")
         if show(calculate(expression)) != result:
             fail(f"{expression} is not {result}")
-    if rounded_float(float(calcs[-1][1]), row["round"]) != row["answer"]:
+    last = float(calcs[-1][1])
+    rounded = math.ceil(last) if row["template_id"] in ROUNDED_UP else rounded_float(last, row["round"])
+    if rounded != row["answer"]:
         fail(f"last result {calcs[-1][1]} does not round to {row['answer']}")
     steps = text.split(STEPS_HEADER)[1].split("\n\n")[0].split("\n")
     if any(s.count("<calc>") > 1 for s in steps):

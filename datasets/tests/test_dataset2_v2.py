@@ -36,10 +36,12 @@ def test_style(v2_rows):
 
 
 def test_every_number_in_a_calculation_has_a_source(v2_rows):
-    """Each number is in the question, is an earlier result, or belongs to a formula."""
+    """Each number is in the question or the given lines (which turn "ай сайын" into 12 times a year),
+    is an earlier result, or belongs to a formula."""
     for r in v2_rows:
-        question = re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "", r["question"]).replace(",", ".")
-        known = set(NUMBER.findall(question)) | FORMULA_NUMBERS
+        given = r["question"] + "\n" + r["solution"].split(v2.STEPS_HEADER)[0]
+        given = re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "", given).replace(",", ".")
+        known = set(NUMBER.findall(given)) | FORMULA_NUMBERS
         for expression, result in v2.CALC.findall(r["solution"]):
             assert set(NUMBER.findall(expression)) <= known, (r["id"], expression)
             known.add(result.lstrip("-"))
@@ -73,6 +75,16 @@ def test_check_finds_a_wrong_answer_and_spaced_digits(v2_rows):
         v2.check_solution({**row, "answer": row["answer"] + 1})
     with pytest.raises(ValueError, match="spaces between digits"):
         v2.check_solution({**row, "solution": row["solution"] + " 100 902"})
+
+
+def test_whole_months_are_rounded_up(v2_rows):
+    rows = [r for r in v2_rows if r["template_id"] == "loan_months_to_repay"]
+    assert any(float(v2.CALC.findall(r["solution"])[-1][1]) % 1 < 0.5 for r in rows)
+    for r in rows:
+        assert 0 < r["answer"] - float(v2.CALC.findall(r["solution"])[-1][1]) < 1, r["id"]
+        assert "жоғары қарай" in r["solution"], r["id"]
+        with pytest.raises(ValueError, match="does not round"):
+            v2.check_solution({**r, "answer": r["answer"] - 1})
 
 
 def test_check_finds_a_second_step_in_an_easy_question(v2_rows):
