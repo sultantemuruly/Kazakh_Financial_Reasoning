@@ -239,7 +239,7 @@ In this order. Tick them off here as they are finished.
 - [x] 1. Run small test 1: calculator on 49.4%, normal prompt 30.0%, calculator off 21.8% ([details](#result-of-small-test-1-2026-12-27))
 - [x] 2. Run small test 2 on Colab: trained types 33.3% to 88.3%, untrained types 56.0% to 46.0%, so rule 3 failed ([details](#result-of-small-test-2-2026-12-28))
 - [x] 3. Owner decided the calculator format, IRR, multiple-choice examples and held-out templates ([decisions](#decisions-and-open-questions))
-- [ ] 4. Finish the calculator evaluator (first version: `experiments/calculator/calculator.py`) and its tests
+- [x] 4. Finish the calculator evaluator and its tests: `dataset2/calculator.py`
 - [ ] 5. Write and freeze the [new calculation test set](#new-calculation-test-set), about 100 questions, after showing the owner a sample
 - [ ] 6. Convert 3 templates (one loan, one VAT, one ratio) and show the owner about 10 examples
 - [ ] 7. After approval, convert all 85 templates, add the contrasting wordings and the held-out dev templates
@@ -258,8 +258,8 @@ In this order. Tick them off here as they are finished.
 | Calculator format | `<calc>...</calc>` as above | Decided 2026-12-28 |
 | IRR questions | Add `irr(...)` to the calculator, and report IRR separately because the tool does most of the work | Decided 2026-12-28 |
 | Multiple-choice examples in dataset1 | Leave out | Decided 2026-12-28 |
-| Question types for the new test set | About 100 questions; propose the types before writing them | Open |
-| Held-out templates | 8 of 85, never used in training | Number decided 2026-12-28, which ones is open |
+| Question types for the new test set | 20 types, 5 questions each: [v2_types.yaml](v2_types.yaml) | Decided 2026-12-28 |
+| Held-out templates | 8 of 85, never used in training: [v2_types.yaml](v2_types.yaml) | Decided 2026-12-28 |
 | Adapters A1 (terms only) and A3 (calculations only) | Decide after the v2 result for A2 | Open |
 
 ## Practical notes

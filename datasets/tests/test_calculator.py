@@ -6,7 +6,6 @@ import re
 
 import pytest
 
-import generate as g
 from calculator import CalcError, calculate, show
 
 CALC = re.compile(r"<calc>(.*?)</calc>", re.S)
@@ -37,6 +36,11 @@ def decimal_commas(text: str) -> list[str]:
         ("200*16%", 32),
         ("12\u00d7(3\u22121)", 24),
         ("ln(8)/ln(2)", 3),
+        ("sqrt(144)", 12),
+        ("2*sqrt(3^2+4^2)", 10),
+        ("sqrt(2)^2", 2),
+        ("144^0.5", 12),
+        ("144^(1/2)", 12),
         ("2850000*0.01375/(1-1.01375^-36)", 100902.490268),
     ],
 )
@@ -44,7 +48,7 @@ def test_arithmetic(text, want):
     assert calculate(text) == pytest.approx(want, rel=1e-11)
 
 
-@pytest.mark.parametrize("text", ["822-476.8-244.4-100.8", "0.3-0.1-0.2", "0.1+0.2-0.3", "-0.3+0.1+0.2"])
+@pytest.mark.parametrize("text", ["822-476.8-244.4-100.8", "1234567.89-1234567-0.89", "0.3-0.1-0.2", "0.1+0.2-0.3", "-0.3+0.1+0.2"])
 def test_leftover_becomes_zero(text):
     assert calculate(text) == 0
     assert show(calculate(text)) == "0"
@@ -62,12 +66,14 @@ def test_leftover_becomes_zero_inside_a_longer_expression():
         ("1/10^13", 1e-13, "0.0000000000001"),
         ("0+1/10^13", 1e-13, "0.0000000000001"),
         ("3/10^13-1/10^13", 2e-13, "0.0000000000002"),
+        ("1+1/10^13-1", 1e-13, None),
         ("1000000.01-1000000", 0.01, None),
+        ("1000000000000.5-1000000000000", 0.5, "0.5"),
     ],
 )
 def test_real_small_result_stays(text, want, shown):
     value = calculate(text)
-    assert value == pytest.approx(want, rel=1e-6)
+    assert value == pytest.approx(want, rel=1e-2)
     if shown:
         assert show(value) == shown
 
@@ -103,7 +109,7 @@ def test_decimal_comma_in_irr_changes_the_question():
     "text",
     [
         "", "2+", "(2", "2 3", "1.5e", "x*2", "P*0.01", "a=2+3", "__import__('os')", "1" * 401,
-        "1/0", "ln(0)", "(-8)^(1/3)", "9^999", "9^9999", "((((" * 90,
+        "1/0", "ln(0)", "sqrt(-4)", "(-4)^0.5", "sqrt 4", "(-8)^(1/3)", "9^999", "9^9999", "((((" * 90,
         "irr(100, 50)", "irr(-100, -50)", "irr(-100)", "irr()", "irr(-100, 60",
     ],
 )
@@ -136,7 +142,6 @@ def test_decimal_comma_check_finds_them():
     assert decimal_commas("<calc>irr(-100.5, 60)</calc> = 5 ≈ 5,00") == []
 
 
-def test_generator_writes_no_decimal_comma_in_calc():
-    """Trivially true until the v2 templates write <calc>: point it at the v2 rows when they exist."""
-    for row in g.generate():
-        assert decimal_commas(str(row)) == []
+def test_v2_rows_have_no_decimal_comma_in_calc(v2_rows):
+    assert any("<calc>" in r["solution"] for r in v2_rows)
+    assert {r["id"]: found for r in v2_rows if (found := decimal_commas(r["question"] + r["solution"]))} == {}

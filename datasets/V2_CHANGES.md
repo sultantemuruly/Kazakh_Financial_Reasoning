@@ -27,7 +27,7 @@ Most of the loss is on easy questions, and none of the 10 trained types was easy
 
 `822-476.8-244.4-100.8` gives `-0.000000000000014` instead of `0`, and the model copied such a number into its answer. This is ordinary floating-point noise.
 
-- Fix it where two numbers are added or subtracted: if the result is smaller than about 1e-12 of the larger of the two, make it 0. Do not round all small results, because a real one such as `1/10^13` must stay.
+- Fix it where numbers are added or subtracted: if the result is smaller than 1e-14 of the largest number in the whole sum, make it 0 (changed on 2026-12-28 from 1e-12 of the larger of two numbers, which missed `1234567.89-1234567-0.89`). Do not round all small results, because a real one such as `1/10^13` must stay.
 - Test both cases, and that the example above shows `0`.
 - In `irr(...)` a comma separates the amounts, so a decimal comma there silently changes the question (`irr(-100,5, 60)` is read as three amounts). Training data must use a decimal point. Add a test that the generator never writes a decimal comma inside `<calc>`.
 - Make the v2 calculator a **new file** (proposed: `datasets/dataset2/calculator.py`), starting from `experiments/calculator/calculator.py`. Leave `experiments/calculator/` as it is: it belongs to finished tests, and `check_test2_t4.py` requires its calculator to match the copy in the notebook.
@@ -40,6 +40,7 @@ They must be unfamiliar to the model, so a new name is not enough.
 - **At least 3 easy types**, and the 8 spread over different areas.
 - Choose from templates without a `track_b_family` in dataset2, so that the training data still covers the Track B types as v1 did. This uses only the existing tags. Do not open benchmark questions for it.
 - Do not look at how raw or tuned Qwen scored on each type when choosing.
+- The approved list is in [v2_types.yaml](v2_types.yaml).
 - Fix the list, with a one-line reason for each type, **before** any v2 data is built. The owner approves it.
 - Write **about 15 fresh questions per type** (about 120 in total) with code, as for the fresh questions of test 2. Two questions per type are too few.
 

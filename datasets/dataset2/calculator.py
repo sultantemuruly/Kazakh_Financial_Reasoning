@@ -1,26 +1,21 @@
-"""The v2 calculator behind <calc>...</calc>: numbers, + - * / ^, brackets, ln(x) and irr(a, b, ...).
+"""The v2 calculator behind <calc>...</calc>: numbers, + - * / ^, brackets, ln(x), sqrt(x) and irr(a, b, ...).
 
 The text comes from a language model, so it is parsed here and never passed to Python's eval().
 irr() returns a percentage. Its amounts are separated by commas, so they need a decimal point:
 irr(-100,5, 60) is read as three amounts. Outside irr() a decimal comma is accepted.
 
 Started from experiments/calculator/calculator.py, which stays as it was for the finished tests.
-The difference: add() removes floating-point leftovers. Tests: tests/test_calculator.py.
+Two differences: sum() turns floating-point leftovers into 0, and sqrt() is new.
+Tests: tests/test_calculator.py.
 """
 import math
 import re
 
-TOKEN = re.compile(r"\s*(?:(\d+(?:\.\d+)?|\.\d+)|(ln|irr)|(.))", re.S)
+TOKEN = re.compile(r"\s*(?:(\d+(?:\.\d+)?|\.\d+)|(ln|sqrt|irr)|(.))", re.S)
 
 
 class CalcError(ValueError):
     pass
-
-
-def add(a, b):
-    """a + b, with 0 for a floating-point leftover: 822-476.8-244.4-100.8 is 0, not -1.4e-14."""
-    total = a + b
-    return 0.0 if abs(total) < 1e-12 * max(abs(a), abs(b)) else total
 
 
 def clean(text, inside_irr):
@@ -69,9 +64,14 @@ class Parser:
         return item
 
     def sum(self):
-        value = self.product()
+        terms = [self.product()]
         while self.peek() in ("+", "-"):
-            value = add(value, self.product() if self.take() == "+" else -self.product())
+            terms.append(self.product() if self.take() == "+" else -self.product())
+        value = sum(terms[1:], terms[0])
+        # 822-476.8-244.4-100.8 is 0, not -1.4e-14: compare with the largest number in the sum.
+        # A single number is not a sum, so 1/10^13 stays.
+        if len(terms) > 1 and abs(value) < 1e-14 * max(map(abs, terms)):
+            return 0.0
         return value
 
     def product(self):
@@ -106,11 +106,11 @@ class Parser:
             value = self.sum()
             self.take(")")
             return value
-        if item == "ln":
+        if item in ("ln", "sqrt"):
             self.take("(")
             value = self.sum()
             self.take(")")
-            return math.log(value)
+            return math.log(value) if item == "ln" else math.sqrt(value)
         if item == "irr":
             self.take("(")
             flows = [self.sum()]
