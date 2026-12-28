@@ -36,7 +36,12 @@ OUT = HERE / "out" / "v2"
 KEYS = [*v1.KEYS[:2], "solver", *v1.KEYS[2:]]
 
 # Whole periods needed: the last calculation is rounded up, and the last step says so in words.
-ROUNDED_UP = {"loan_months_to_repay"}
+ROUNDED_UP = {"loan_months_to_repay", "deposit_years_to_goal"}
+
+# v1 rows left out of v2 (template, fill): with the calculator's 10 digits the last result rounds to
+# 1 tenge more than the v1 answer, e.g. 6092772.499772 is shown as 6092772.5.
+LEFT_OUT = {("pension_fv_monthly", 7), ("pension_fv_with_balance", 8), ("pension_fv_with_balance", 10),
+            ("present_value_goal", 27)}
 
 STEPS_HEADER = "**Шешуі:**\n"
 CALC_SLOT = re.compile(r"\[\[(\w+)\|(.*?)\]\]")
@@ -141,12 +146,13 @@ def convert(row: dict, tpl: dict, steps: list) -> dict:
 
 
 def generate() -> list[dict]:
-    """All v2 rows, train and dev, in the order of the v1 templates."""
+    """All v2 rows, train and dev, in the order of the v1 templates, without LEFT_OUT."""
     steps = load_steps()
     templates = [t for t in v1.load_templates() if t["id"] in steps]
     if unknown := set(steps) - {t["id"] for t in templates}:
         raise ValueError(f"not in templates_kk.yaml: {sorted(unknown)}")
-    return [convert(row, tpl, steps[tpl["id"]]) for tpl in templates for row in v1.generate_template(tpl)]
+    return [convert(row, tpl, steps[tpl["id"]]) for tpl in templates for row in v1.generate_template(tpl)
+            if (tpl["id"], row["fill"]) not in LEFT_OUT]
 
 
 def write_outputs(rows: list[dict], out_dir: Path = OUT) -> dict[str, int]:

@@ -15,6 +15,8 @@ NUMBER = re.compile(r"\d+(?:\.\d+)?")
 FORMULA_NUMBERS = {"1", "12", "100"}  # may stand in a formula without being in the question
 AVERAGE = re.compile(r"(\([0-9.]+\+[0-9.]+\))/2")  # the only place where a 2 needs no source
 
+DATE = re.compile(r"\b(\d\d)\.(\d\d)\.\d{4}\b")
+
 
 @pytest.fixture(scope="module")
 def v1_rows():
@@ -28,21 +30,38 @@ def test_same_questions_answers_and_split_as_v1(v2_rows, v1_rows):
             assert r[key] == old[key], (r["id"], key)
 
 
+def test_only_the_listed_rows_are_left_out(v2_rows, v1_rows):
+    """Each listed row really fails, and nothing else is missing."""
+    steps = v2.load_steps()
+    templates = {t["id"]: t for t in v1.load_templates()}
+    expected = {key for key in v1_rows if key[0] in steps}
+    assert v2.LEFT_OUT == expected - {(r["template_id"], r["fill"]) for r in v2_rows}
+    for tid, fill in v2.LEFT_OUT:
+        assert v1_rows[tid, fill]["split"] == "train"
+        with pytest.raises(ValueError, match="does not round"):
+            v2.convert(v1_rows[tid, fill], templates[tid], steps[tid])
+
+
 def test_ids_and_questions_are_unique(v2_rows):
     assert len({r["id"] for r in v2_rows}) == len({r["question"] for r in v2_rows}) == len(v2_rows)
 
 
 def test_style(v2_rows):
-    assert {r["id"]: found for r in v2_rows if any(found := check_example(r))} == {}
+    """style.py was written for decimal commas and takes a calculator result like -0.36 for a minus zero."""
+    for r in v2_rows:
+        checked = {**r, "solution": re.sub(r"= -0\.(?=\d*[1-9])", "= -0,", r["solution"])}
+        assert not any(found := check_example(checked)), (r["id"], found)
 
 
 def test_every_number_in_a_calculation_has_a_source(v2_rows):
     """Each number is in the question or the given lines (which turn "ай сайын" into 12 times a year),
-    is an earlier result, or belongs to a formula."""
+    is an earlier result, or belongs to a formula. Quarters bring a 4; a date brings its day and month."""
     for r in v2_rows:
         given = r["question"] + "\n" + r["solution"].split(v2.STEPS_HEADER)[0]
         given = re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "", given).replace(",", ".")
         known = set(NUMBER.findall(given)) | FORMULA_NUMBERS
+        known |= {"4"} if "тоқсан" in r["question"] else set()
+        known |= {str(int(part)) for date in DATE.findall(given) for part in date}
         for expression, result in v2.CALC.findall(r["solution"]):
             assert set(NUMBER.findall(AVERAGE.sub(r"\1", expression))) <= known, (r["id"], expression)
             known.add(result.lstrip("-"))
@@ -78,8 +97,9 @@ def test_check_finds_a_wrong_answer_and_spaced_digits(v2_rows):
         v2.check_solution({**row, "solution": row["solution"] + " 100 902"})
 
 
-def test_whole_months_are_rounded_up(v2_rows):
-    rows = [r for r in v2_rows if r["template_id"] == "loan_months_to_repay"]
+@pytest.mark.parametrize("tid", sorted(v2.ROUNDED_UP))
+def test_whole_periods_are_rounded_up(v2_rows, tid):
+    rows = [r for r in v2_rows if r["template_id"] == tid]
     assert any(float(v2.CALC.findall(r["solution"])[-1][1]) % 1 < 0.5 for r in rows)
     for r in rows:
         assert 0 < r["answer"] - float(v2.CALC.findall(r["solution"])[-1][1]) < 1, r["id"]
@@ -89,11 +109,13 @@ def test_whole_months_are_rounded_up(v2_rows):
 
 
 def test_wording_follows_the_numbers(v2_rows):
-    """Conditional steps: profit or loss, and dividends above or below the threshold. Both cases occur."""
+    """Conditional steps: profit or loss, dividends above or below the threshold, interest added more than
+    once a year or once. Both cases occur."""
     for tid, phrases, positive in (
         ("asset_disposal_result", ("бұл – пайда", "бұл – залал"), lambda r: r["answer"] > 0),
         ("dividend_withholding", ("шекті сомадан асады", "шекті сомадан аспайды"),
          lambda r: r["params"]["shares"] * r["params"]["dps"] > 230000 * r["params"]["mrp"]),
+        ("compound_growth", ("кезеңге бөлеміз", "мөлшерлемені бөлмейміз"), lambda r: r["params"]["m"] > 1),
     ):
         rows = [r for r in v2_rows if r["template_id"] == tid]
         assert {positive(r) for r in rows} == {True, False}, tid
