@@ -1,0 +1,41 @@
+# dataset2 v2: the solution steps with <calc>...</calc>. Everything else about a template (question
+# wordings, variables, given lines, solver, rounding) stays in templates_kk.yaml, which v2 does not
+# change. Renderer: generate_v2.py. Plan: ../IMPROVEMENT_PLAN.md and ../V2_CHANGES.md.
+#
+# In a step:
+#   {x}                  a value as the question shows it (12 500 000; 18,5)
+#   [[name|expression]]  becomes <calc>expression with plain numbers</calc> = result.
+#                        Later expressions can use {name}. The last one is the answer before rounding.
+#
+# Rules (checked by generate_v2.check_solution and tests/test_dataset2_v2.py):
+#   - at most one [[...]] per step: one operation or one formula, written in words first;
+#   - an easy question has exactly one step;
+#   - no template listed in ../v2_types.yaml.
+#
+# Status: drafted by Claude (the coding agent); not reviewed by a native speaker.
+
+templates:
+
+  # ============================================================ loans
+
+  - id: annuity_overpayment
+    steps:
+      - "Айлық мөлшерлеме: i = жылдық мөлшерлеме / 100 / 12 = [[i|{rate}/100/12]]."
+      - "Айлық аннуитеттік төлем: P × i / (1 − (1 + i)^(−n)), мұнда P – несие сомасы, n – айлар саны. Төлем = [[A|{P}*{i}/(1-(1+{i})^-{n})]] теңге."
+      - "Барлық төлемдердің жиыны: айлық төлем × айлар саны = [[total|{A}*{n}]] теңге."
+      - "Пайыз түріндегі артық төлем: төлемдер жиыны − несие сомасы = [[interest|{total}-{P}]] теңге."
+
+  # ============================================================ company
+
+  - id: current_ratio_co
+    steps:
+      - "Коэффициент пайызбен емес, жай сан түрінде беріледі: ағымдағы активтер / ағымдағы міндеттемелер = [[cr|{ca}/{cl}]]."
+
+  # ============================================================ taxes
+
+  - id: vat_payable_period
+    steps:
+      - "Екі сома да ҚҚС-сыз берілген, сондықтан ҚҚС әр соманың {vat_rate}%-ына тең."
+      - "Сату бойынша есептелген ҚҚС: сату сомасы × {vat_rate} / 100 = [[out|{sales}*{vat_rate}/100]] теңге."
+      - "Сатып алу бойынша есепке жатқызылатын ҚҚС: сатып алу сомасы × {vat_rate} / 100 = [[inp|{purch}*{vat_rate}/100]] теңге."
+      - "Бюджетке төленетін ҚҚС: есептелген ҚҚС − есепке жатқызылатын ҚҚС = [[pay|{out}-{inp}]] теңге."
