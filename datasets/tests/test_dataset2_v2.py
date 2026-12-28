@@ -13,6 +13,7 @@ from style import check_example
 
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 FORMULA_NUMBERS = {"1", "12", "100"}  # may stand in a formula without being in the question
+AVERAGE = re.compile(r"(\([0-9.]+\+[0-9.]+\))/2")  # the only place where a 2 needs no source
 
 
 @pytest.fixture(scope="module")
@@ -43,7 +44,7 @@ def test_every_number_in_a_calculation_has_a_source(v2_rows):
         given = re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "", given).replace(",", ".")
         known = set(NUMBER.findall(given)) | FORMULA_NUMBERS
         for expression, result in v2.CALC.findall(r["solution"]):
-            assert set(NUMBER.findall(expression)) <= known, (r["id"], expression)
+            assert set(NUMBER.findall(AVERAGE.sub(r"\1", expression))) <= known, (r["id"], expression)
             known.add(result.lstrip("-"))
 
 
@@ -85,6 +86,19 @@ def test_whole_months_are_rounded_up(v2_rows):
         assert "жоғары қарай" in r["solution"], r["id"]
         with pytest.raises(ValueError, match="does not round"):
             v2.check_solution({**r, "answer": r["answer"] - 1})
+
+
+def test_wording_follows_the_numbers(v2_rows):
+    """Conditional steps: profit or loss, and dividends above or below the threshold. Both cases occur."""
+    for tid, phrases, positive in (
+        ("asset_disposal_result", ("бұл – пайда", "бұл – залал"), lambda r: r["answer"] > 0),
+        ("dividend_withholding", ("шекті сомадан асады", "шекті сомадан аспайды"),
+         lambda r: r["params"]["shares"] * r["params"]["dps"] > 230000 * r["params"]["mrp"]),
+    ):
+        rows = [r for r in v2_rows if r["template_id"] == tid]
+        assert {positive(r) for r in rows} == {True, False}, tid
+        for r in rows:
+            assert [p in r["solution"] for p in phrases] == [positive(r), not positive(r)], r["id"]
 
 
 def test_check_finds_a_second_step_in_an_easy_question(v2_rows):

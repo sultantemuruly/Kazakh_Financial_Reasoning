@@ -46,7 +46,7 @@ DIGIT_COMMA = re.compile(r"\d,\d")
 SPACED_DIGITS = re.compile(r"\d[ \u00a0\u202f]\d")
 
 
-def load_steps(path: Path = TEMPLATES) -> dict[str, list[str]]:
+def load_steps(path: Path = TEMPLATES) -> dict[str, list]:
     """Template id -> v2 steps. Refuses types that must stay out of training."""
     types = yaml.safe_load(TYPES.read_text(encoding="utf-8"))
     forbidden = {t["id"] for t in types["held_out"] + types["new_test"]}
@@ -58,6 +58,15 @@ def load_steps(path: Path = TEMPLATES) -> dict[str, list[str]]:
             raise ValueError(f"{t['id']} appears twice")
         steps[t["id"]] = t["steps"]
     return steps
+
+
+def choose_steps(steps: list, row: dict) -> list[str]:
+    """Drop the conditional steps {when, text} whose condition is false for this row.
+
+    Conditions use the names of the v1 checks: the variables, s_<solver step> and ans."""
+    names = {**row["params"], **{f"s_{k}": v for k, v in row["steps"].items()}, "ans": row["answer"]}
+    return [s if isinstance(s, str) else s["text"] for s in steps
+            if isinstance(s, str) or v1._eval(s["when"], names)]
 
 
 def render_steps(tpl: dict, steps: list[str], values: dict) -> list[str]:
@@ -113,10 +122,10 @@ def check_solution(row: dict) -> None:
         fail("spaces between digits in the final answer")
 
 
-def convert(row: dict, tpl: dict, steps: list[str]) -> dict:
+def convert(row: dict, tpl: dict, steps: list) -> dict:
     """A v1 row with its solution rewritten for the calculator."""
     given = row["solution"].split(STEPS_HEADER)[0]
-    lines = "\n".join(render_steps(tpl, steps, row["params"]))
+    lines = "\n".join(render_steps(tpl, choose_steps(steps, row), row["params"]))
     answer_text = re.sub(r"(?<=\d) (?=\d)", "", row["answer_text"])
     solution = f"{given}{STEPS_HEADER}{lines}\n\n**Жауабы:** {answer_text}."
     new = {
