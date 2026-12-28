@@ -95,3 +95,13 @@ With 100 questions, only a large difference will be clear on the new test, so "n
 ## Who writes what
 
 The new 100-question test and the v2 data must be written in sessions that have **not** read the saved benchmark answers. This rules out the sessions that analysed the v1 results. Freeze the new test before the v2 data is built.
+
+The new test was frozen on 2026-12-28: 100 questions, SHA-256 of `eval/calc_test/items.jsonl` `6acaa1febf9e3f6b3a556e15c6244dcf2c89e606e809e12cd6a8f5527a9715a0`.
+
+**The session that builds the v2 data must not open `eval/calc_test/`** (decided by the project owner on 2026-12-28). It must be a different session from the one that wrote the new test.
+
+- Do not read, search or print any file in that folder, and do not run its tests or `build.py`: both can print questions.
+- Only the leak-check script may read the test. Run it without `--show`; it then prints ids, types and scores, never a question:
+  `uv run --project datasets python eval/calc_test/check_leaks.py --rows <v2 file>.jsonl`
+- If it flags something, reword the v2 text, not the test. If you cannot find the cause without seeing the question, ask the project owner.
+- If the session has opened the folder by accident, say so and stop.

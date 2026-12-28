@@ -54,7 +54,7 @@ held_out:   # dataset2 v1 templates, used only to choose between versions (about
 new_test:   # the new 100-question test, for the final result only
   - {id: capm_required_return, difficulty: easy, questions: 5, what: 'Required return from the risk-free rate, beta and market return', markers: ['\bCAPM\b', '\bбета\b']}
   - {id: sharpe_ratio, difficulty: easy, questions: 5, what: 'Return above the risk-free rate / standard deviation', markers: ['шарп', 'sharpe']}
-  - {id: expected_credit_loss, difficulty: easy, questions: 5, what: 'Default probability x loss share x exposure', markers: ['\b(PD|LGD|EAD|ECL)\b', 'дефолт ықтималдығ']}
+  - {id: expected_credit_loss, difficulty: easy, questions: 5, what: 'Default probability x loss share x exposure', markers: ['\b(PD|LGD|EAD|ECL)\b', 'дефолт ықтималдығ', 'күтілетін (кредиттік|несиелік) шығын']}
   - {id: cross_rate, difficulty: easy, questions: 5, what: 'Rate between two currencies from their tenge rates', markers: ['кросс-?\s?(бағам|курс)']}
   - {id: bond_price_change_duration, difficulty: easy, questions: 5, what: 'Bond price change from a given modified duration and yield change', markers: ['дюрация']}
   - {id: alcohol_excise, difficulty: easy, questions: 5, what: 'Litres x strength x rate, with the rate given in the question', markers: ['акциз']}
