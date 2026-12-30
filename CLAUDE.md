@@ -77,6 +77,7 @@ uv run pytest                       # tests
 
 ## Rules
 
+- **Keep `AGENTS.md` and `CLAUDE.md` in sync.** Both files carry the same repository guidance and must stay identical except for their title (`# AGENTS.md` vs `# CLAUDE.md`). Whenever you edit one, apply the same change to the other in the same commit, **unless** the owner explicitly states otherwise or the text is explicitly marked as applying to only one of the two files.
 - **Kazakh only.** Benchmark items and training data are in Kazakh. English sources are reference only, for checking facts and terms. Never translate English or Russian text into items.
 - **Follow [docs/kazakh_style_guide.md](docs/kazakh_style_guide.md)** for any Kazakh text: terms, suffixes after placeholders, rounding wording, question endings. Check every new item or template against its QA checklist (§8). Accept, revise or reject Track A items only by the rules in §8's Track A critic block, whether you are a critic model, a coding agent or a reviewer.
 - **Code computes all Track B answers.** Never write a numeric answer by hand or take it from an LLM.
