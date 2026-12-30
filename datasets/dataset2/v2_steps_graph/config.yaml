@@ -1,0 +1,101 @@
+# dataset2 v2 steps graph: generates `steps` for templates NOT yet in templates_v2_kk.yaml.
+# Reuses benchmark/track_a/llm.py via path; benchmark/ itself is never modified.
+# Paid runs require the owner's approval and explicit --max-spend.
+
+seed: 20261229
+max_attempts: 3
+review_fills: 5                 # representative fills shown to each critic per attempt
+
+# Conservative spend defaults for a small OpenRouter balance ($3.77 at setup).
+max_spend_usd: 1.0
+template_reserve_usd: 0.05      # reserve needed before starting another template
+hard_stop_margin_usd: 0.05      # hard stop = max_spend + margin (never Track A's 0.30 default)
+cost_outlier_factor: 5
+request_timeout_s: 240
+min_balance_usd: 0.75            # never start a paid run that would spend the balance below this floor
+
+leak_check:
+  against_track_b: true         # only solutions are checked against Track B text, never benchmark output
+
+paths:
+  prompts: ../docs/prompts/dataset2_v2
+  style_guide: ../docs/kazakh_style_guide.md
+  runs: dataset2/v2_steps_runs
+
+prompts:
+  gen: steps_gen_v1
+  critic_blind: steps_critic_blind_v1
+  critic_review: steps_critic_review_v1
+
+# Style guide §2 subsections per dataset2 area (placed in the user message so the system prefix
+# stays byte-identical and cacheable).
+area_terms:
+  banking_insurance: ["2.1", "2.2"]
+  loans: ["2.3"]
+  investment: ["2.4", "2.2"]
+  company: ["2.1", "2.2"]
+  taxes: ["2.1"]
+  depreciation: ["2.1"]
+  pensions: ["2.5"]
+  personal_finance: ["2.3", "2.2"]
+  securities: ["2.2", "2.4"]
+
+# OpenRouter models: Option A defaults. All writers/critics here have open-weight licenses that
+# allow output use for model training (Apache-2.0 or MIT weights); provider endpoints are pinned
+# with allow_fallbacks=false and require_parameters=true so strict JSON routing never drifts.
+# Prices ($/1M tokens) are for --dry-run estimates only; real spend uses usage.cost from responses.
+models:
+  writer:
+    id: qwen/qwen3-235b-a22b-2507
+    license: apache-2.0
+    max_tokens: 6000
+    extra_body:
+      provider: {order: [deepinfra/fp8], allow_fallbacks: false, require_parameters: true, data_collection: deny}
+    price: {in: 0.09, out: 0.55}
+  critic_a:
+    id: deepseek/deepseek-v3.2
+    license: mit
+    max_tokens: 5000
+    extra_body:
+      reasoning: {enabled: false}
+      provider: {order: [deepinfra/fp4], allow_fallbacks: false, require_parameters: true, data_collection: deny}
+    price: {in: 0.26, out: 0.38}
+  critic_b:
+    id: mistralai/mistral-large-2512
+    license: apache-2.0
+    max_tokens: 5000
+    extra_body:
+      provider: {order: [mistral/zdr], allow_fallbacks: false, require_parameters: true, data_collection: deny}
+    price: {in: 0.5, out: 1.5}
+
+critic_b_default: mistral
+
+# Alternatives for critic B, selectable with `--critic-b <name>` (separate run IDs recommended).
+critic_b_options:
+  mistral:
+    id: mistralai/mistral-large-2512
+    license: apache-2.0
+    max_tokens: 5000
+    extra_body:
+      provider: {order: [mistral/zdr], allow_fallbacks: false, require_parameters: true, data_collection: deny}
+    price: {in: 0.5, out: 1.5}
+  r1:
+    id: deepseek/deepseek-r1-0528
+    license: mit
+    max_tokens: 6000               # room for reasoning tokens plus visible JSON content
+    extra_body:
+      reasoning: {max_tokens: 2500}  # hard cap on reasoning burn per call
+      provider: {order: [deepinfra/fp4], allow_fallbacks: false, require_parameters: true, data_collection: deny}
+    price: {in: 0.5, out: 2.15}
+
+# Token assumptions per attempt for --dry-run (uncached input; 2 blind + 2 review calls).
+estimate:
+  attempts_per_template: 1.7
+  writer_in: 2800
+  writer_out: 1200
+  blind_in: 1700
+  blind_out: 500
+  review_in: 4200
+  review_out: 900
+  reasoning_out_per_call: 1800   # extra estimated output tokens per call for models with reasoning budget
+  fee: 0.055

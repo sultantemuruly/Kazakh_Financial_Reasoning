@@ -52,3 +52,5 @@ datasets/dataset1/runs/
 !datasets/dataset1/calibration/*.jsonl
 # dataset1 audit: the seeded reading lists (audit.py sample); flags.jsonl is covered above
 datasets/dataset1/audit/reading.json
+# dataset2 v2 steps LangGraph runs: call logs, checkpoints and accepted steps (reviewed before merge)
+datasets/dataset2/v2_steps_runs/
