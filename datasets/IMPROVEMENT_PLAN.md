@@ -4,7 +4,7 @@ Written 2026-12-27, after the first fine-tuned model was tested on the benchmark
 
 **Decision:** improve both datasets, fine-tune again, then test again. The first version (v1) of the data, adapter and results is kept unchanged.
 
-**Status (2026-12-28):** the v2 data is partly built: 48 of the 85 dataset2 templates are converted to the calculator format, 29 are left and 8 are held out on purpose (step 7). The new 100-question test is frozen. Both small tests are done: the calculator helps raw Qwen (test 1), and training teaches the trained question types very well but makes untrained types worse (test 2). Start with [Next actions](#next-actions).
+**Status (2026-12-31):** the v2 calculator `steps` are now converted for **77 of 77 trainable** dataset2 templates (48 previous + 29 new from the review-gated `v2_steps_graph` pipeline; 8 of the 85 held out on purpose and still unconverted) and built into gitignored `dataset2/out/v2/` (2,306 rows: 2,152 train, 154 dev; `LEFT_OUT` unchanged at 4 train ties; details in [dataset2/report_v2.md](dataset2/report_v2.md)). Step 7 is **not** fully done: contrasting question wordings and the ~120 fresh held-out dev questions are still pending. The new 100-question test is frozen. Both small tests are done: the calculator helps raw Qwen (test 1), and training teaches the trained question types very well but makes untrained types worse (test 2). Start with [Next actions](#next-actions).
 
 **Read [V2_CHANGES.md](V2_CHANGES.md) too:** changes approved on 2026-12-28. Where the two files differ, that one applies.
 
