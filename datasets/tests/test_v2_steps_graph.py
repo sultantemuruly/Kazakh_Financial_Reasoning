@@ -175,6 +175,21 @@ def test_prompt_field_sets_are_exact_and_messages_build():
             "template_id", "difficulty", "answer_unit", "step_template_json", "items",
             "blind_answers", "terms_block",
         },
+        ("steps_gen_v3", "system"): {"style_31", "style_33", "style_54", "style_55", "examples"},
+        ("steps_gen_v3", "user"): {
+            "template_id", "area", "difficulty", "answer_unit", "unit_hint", "round_decimals",
+            "rounding_rule", "rounded_up", "param_units", "param_labels", "all_prose_names",
+            "numeric_param_names", "constants", "vars_spec", "derived_spec", "constraints",
+            "solver_step_names", "solver_source", "terms_block",
+        },
+        ("steps_gen_v3", "user_revision"): {
+            "prev_attempt", "prev_attempt_next", "must_fix", "validation_errors", "blind_notes", "consider",
+        },
+        ("steps_critic_review_v3", "system"): {"style_31", "style_54", "style_55"},
+        ("steps_critic_review_v3", "user"): {
+            "template_id", "difficulty", "answer_unit", "step_template_json", "items",
+            "blind_answers", "terms_block",
+        },
     }
     from prompts import fields as prompt_fields, load_prompt
     from v2_steps_graph.common import dpath

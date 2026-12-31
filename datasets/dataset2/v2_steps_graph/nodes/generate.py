@@ -47,6 +47,7 @@ def first_user_message(rt: Runtime, task: TemplateTask) -> dict:
         rounded_up=str(spec["whole_periods_rounded_up"]),
         all_prose_names=", ".join(spec["all_param_names_for_prose"]),
         param_units=json.dumps(spec["param_units"], ensure_ascii=False, sort_keys=True),
+        param_labels=json.dumps(spec["param_labels"], ensure_ascii=False, sort_keys=True),
         numeric_param_names=", ".join(spec["numeric_param_names"]),
         constants=json.dumps(spec["constants_for_expressions"], ensure_ascii=False),
         vars_spec=json.dumps(spec["vars_spec"], ensure_ascii=False, indent=1),

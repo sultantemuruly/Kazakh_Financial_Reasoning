@@ -149,6 +149,44 @@ def param_units(tpl: dict) -> dict[str, str]:
     return out
 
 
+def param_labels(tpl: dict) -> dict[str, str]:
+    """Short noun-phrase labels (2-8 words) for question parameters, parsed from `given` structure.
+
+    Returns ONLY label fragments (never {placeholders}, full `given` lines, or v1 `wordings`/`steps`),
+    so the writer knows what quantity a parameter like `ar` or `npl_share` names in the question.
+    """
+    out: dict[str, str] = {}
+    for g in tpl.get("given") or []:
+        parts = re.split(r"(\{\w+\})", g)
+        group_label: str | None = None
+        for i in range(1, len(parts), 2):
+            name = parts[i].strip("{}")
+            b = parts[i - 1].strip()
+            cand = b
+            for sep in (";", ","):
+                if sep in cand:
+                    tail = cand.split(sep)[-1].strip(" ()")
+                    if len(tail) >= 3 and re.search(r"[а-яәғқңөұүһі]", tail) and "теңге" not in tail:
+                        cand = tail
+                        break
+            cand = re.sub(r"[–—:]\s*$", "", cand).strip(" –—-:;,.()")
+            if cand.count("(") > cand.count(")"):
+                cand = cand.split("(")[0].strip(" –—-:;,.")
+            if cand in ("жыл соңында", "жыл басында") and group_label:
+                base = group_label.split(":")[0].strip()
+                cand = f"{base}: {cand}"
+            ok = (
+                cand and 2 <= len(cand) <= 60 and "{" not in cand and "}" not in cand
+                and "теңге" not in cand and len(cand.split()) <= 8
+            )
+            lbl = cand if ok else group_label
+            if lbl:
+                out.setdefault(name, lbl)
+            if i == 1 and lbl and lbl not in ("жыл соңында", "жыл басында"):
+                group_label = lbl
+    return out
+
+
 def non_prose_spec(tid: str) -> dict:
     tpl, rows = _template_context(tid)
     sample = rows[0]
@@ -174,6 +212,7 @@ def non_prose_spec(tid: str) -> dict:
         "numeric_param_names": numeric_params,
         "all_param_names_for_prose": all_params,
         "param_units": param_units(tpl),
+        "param_labels": param_labels(tpl),
         "solver_step_names": sorted(sample["steps"].keys()),
         "vars_spec": tpl.get("vars") or {},
         "derived_spec": tpl.get("derived") or {},
