@@ -82,6 +82,11 @@ Hard rules (checked by code on all 30 fills before any critic is called):
      or growth weights) must NEVER appear in prose outside [[...]]. Calculator result names
      (calculator slot result names) may ONLY appear INSIDE later [[...]] slot expressions.
 10. Kazakh only in `text`: natural, clear finance Kazakh as a university lecturer writes it.
+    NEVER put raw lowercase Python variable names in prose or parentheses (no «(cap)», «(rwa)», «(inv)»,
+    «(cf1)») — write the Kazakh term (standard uppercase abbreviations like RWA, CAR, IRR, NPV are fine).
+    Avoid broken double-genitive chains like «Банктің капиталдың» (write «банктің капитал жеткіліктілігі»
+    or «банк капиталының ...») and never invent calque terms like «тұрақты риски» or «қауіпсіздік нормасы».
+    For IRR use the style-guide preferred term «ішкі кірістілік нормасы (IRR)».
     Write from scratch; never translate mechanically from English or Russian. Follow the
     terminology and grammar rules below. No Russian loan words such as «ставка»; no Latin
     letters mixed into a Cyrillic word (established Latin abbreviations like ROE or IRR are

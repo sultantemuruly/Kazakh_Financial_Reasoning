@@ -265,9 +265,11 @@ def run_reviews(rt, cases: list[dict], *, max_spend: float, mock: bool = False) 
 
 def main(argv=None, *, credits_fn=openrouter_credits_left, client=None, run_dir_path=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--from-run", required=True, help="pilot run dir under v2_steps_runs (reads accepted_steps.jsonl only)")
+    ap.add_argument("--from-run", default=None, help="pilot run dir under v2_steps_runs (reads accepted_steps.jsonl only)")
     ap.add_argument("--run", default="bakeoff-critic")
     ap.add_argument("--critic-b", default=None, help="mistral or r1")
+    ap.add_argument("--prompt-review", default=None, help="override critic_review prompt version (e.g. steps_critic_review_v2)")
+    ap.add_argument("--input", default=None, help="optional comma-separated accepted_steps.jsonl files (instead of --from-run)")
     ap.add_argument("--per-template", type=int, default=2)
     ap.add_argument("--max-spend", type=float, default=0.35)
     ap.add_argument("--hard-stop", type=float, default=0.38)
@@ -279,10 +281,27 @@ def main(argv=None, *, credits_fn=openrouter_credits_left, client=None, run_dir_
 
     base_cfg = load_config()
     cfg = with_critic_b_choice(base_cfg, a.critic_b or base_cfg.get("critic_b_default"))
-    base_runs = run_dir(cfg, a.from_run, create=False)
-    accepted = read_jsonl(base_runs / "accepted_steps.jsonl")
+    if a.prompt_review:
+        cfg["prompts"] = {**cfg["prompts"], "critic_review": a.prompt_review}
+    accepted = []
+    if a.input:
+        for p in a.input.split(","):
+            accepted.extend(read_jsonl(p.strip()))
+    elif a.from_run:
+        base_runs = run_dir(cfg, a.from_run, create=False)
+        accepted = read_jsonl(base_runs / "accepted_steps.jsonl")
+    else:
+        raise SystemExit("pass --from-run or --input")
     if not accepted:
-        raise SystemExit(f"no accepted_steps.jsonl found in {base_runs}")
+        raise SystemExit(f"no accepted steps found (from_run={a.from_run}, input={a.input})")
+    # Dedupe by template_id keeping first-listed file's version (caller orders by preference).
+    seen_tids: set[str] = set()
+    deduped = []
+    for r in accepted:
+        if r["template_id"] not in seen_tids:
+            seen_tids.add(r["template_id"])
+            deduped.append(r)
+    accepted = deduped
 
     cases = build_planted_cases(accepted, per_template=a.per_template)
     n_clean = sum(1 for c in cases if c["kind"] == "clean")
