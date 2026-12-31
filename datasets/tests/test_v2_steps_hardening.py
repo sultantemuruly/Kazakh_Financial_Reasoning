@@ -261,7 +261,7 @@ def test_planted_cases_are_code_invisible_and_scored_correctly(tmp_path):
 
     class FakeClient:
         def __init__(self):
-            self.log = SimpleNamespace(spend=lambda: 0.0, records=lambda: [])
+            self.log = SimpleNamespace(spend=lambda concept_id=None: 0.0, records=lambda: [])
             self.calls = []
 
         def structured(self, role, messages, model_cls, meta, name=None):
@@ -364,6 +364,15 @@ def test_slot_reference_rules_reject_s_names_forward_and_unknown_refs():
     assert "{s_cum2}" in errs and "ONLY in 'when'" in errs
     assert "{later}" in errs and "before it is computed" in errs
     assert "{selfref}" in errs
+
+
+def test_review_output_schema_emits_issues_before_verdict():
+    from v2_steps_graph.schemas import ReviewOutput, strict_schema
+
+    assert list(ReviewOutput.model_fields) == ["scores", "issues", "verdict"]
+    s = strict_schema(ReviewOutput)
+    props = s.get("properties") or {}
+    assert list(props)[-1] == "verdict"
 
 
 def test_static_suffix_check_explains_100_ge_trap():

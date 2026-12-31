@@ -269,11 +269,14 @@ def run_reviews(rt, cases: list[dict], *, max_spend: float, mock: bool = False) 
             break
         except Exception as e:
             rec_out["error"] = f"{type(e).__name__}: {e}"[:300]
-        # Attach exact token/cost record for this case from CallLog.
+        # Attach exact token/cost totals for this case from CallLog (including any retry calls).
         logs = [r for r in rt.client.log.records() if r.get("concept_id") == case["case_id"] and r.get("response") is not None]
-        if logs:
-            rec_out["tokens"] = logs[-1].get("tokens") or {}
-            rec_out["cost"] = logs[-1].get("cost") or 0.0
+        tok_sum = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
+        for lr in logs:
+            for tk in tok_sum:
+                tok_sum[tk] += int((lr.get("tokens") or {}).get(tk) or 0)
+        rec_out["tokens"] = tok_sum
+        rec_out["cost"] = rt.client.log.spend(case["case_id"])
         out_records.append(rec_out)
         rt.write_jsonl("bakeoff_results.jsonl", rec_out, key="case_id")
 

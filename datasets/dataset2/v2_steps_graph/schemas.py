@@ -85,9 +85,12 @@ class ReviewScores(Strict):
 
 
 class ReviewOutput(Strict):
-    verdict: Literal["pass", "revise", "template_unusable"]
-    issues: list[Issue]
+    # Field order matters for strict JSON-schema decoding: emit scores and issues BEFORE verdict so
+    # non-thinking critics inspect defects before committing to pass (Track A had verdict first and
+    # suffered lenient pass verdicts). Always construct by keyword.
     scores: ReviewScores
+    issues: list[Issue]
+    verdict: Literal["pass", "revise", "template_unusable"]
 
 
 class CritiqueVerdict(Strict):
