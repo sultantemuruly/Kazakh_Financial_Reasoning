@@ -50,6 +50,7 @@ def _review(verdict: str, code: str | None = None) -> dict:
             "explanation": "mock issue for testing routing", "suggestion_en": None,
         })
     return {
+        "analysis_en": "mock step check: MATCH",
         "verdict": verdict, "issues": issues,
         "scores": {"method": 3, "language": 3, "clarity": 3},
     }

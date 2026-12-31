@@ -28,7 +28,7 @@ prompts:
   # - steps_critic_review_v3: template-code vs rendered-prose separation + strict rendered calques, anti-pedantry
   gen: steps_gen_v3
   critic_blind: steps_critic_blind_v1
-  critic_review: steps_critic_review_v4
+  critic_review: steps_critic_review_v5
 
 # Style guide §2 subsections per dataset2 area (placed in the user message so the system prefix
 # stays byte-identical and cacheable).

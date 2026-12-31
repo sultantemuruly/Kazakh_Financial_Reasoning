@@ -85,9 +85,16 @@ class ReviewScores(Strict):
 
 
 class ReviewOutput(Strict):
-    # Field order matters for strict JSON-schema decoding: emit scores and issues BEFORE verdict so
-    # non-thinking critics inspect defects before committing to pass (Track A had verdict first and
-    # suffered lenient pass verdicts). Always construct by keyword.
+    # Field order matters for strict JSON-schema decoding: non-thinking critics emit an English
+    # prose-vs-calc scratchpad FIRST, then scores and issues, and ONLY THEN verdict.
+    analysis_en: str = Field(
+        description=(
+            "Step-by-step check in English BEFORE scoring: for every shown item, go step by step and state "
+            "what the Kazakh prose outside <calc> instructs (operation, inputs, sign, unit, ratio vs percent) "
+            "versus what the adjacent <calc> expression actually computes, and say MATCH or MISMATCH for each. "
+            "Explicitly quote any Kazakh words that state add/subtract/multiply/divide/sign/unit."
+        )
+    )
     scores: ReviewScores
     issues: list[Issue]
     verdict: Literal["pass", "revise", "template_unusable"]

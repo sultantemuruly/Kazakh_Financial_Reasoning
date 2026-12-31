@@ -236,6 +236,7 @@ def test_planted_cases_are_code_invisible_and_scored_correctly(tmp_path):
         if c["kind"] == "flawed":
             flagged = i % 3 != 0  # 4 of 6 flagged
             rev = ReviewOutput(
+                analysis_en="checked",
                 verdict="revise" if flagged else "pass",
                 issues=[Issue(code="WRONG_FORMULA", severity="ERROR", explanation="x")] if flagged else [],
                 scores=ReviewScores(method=3, language=3, clarity=3),
@@ -243,6 +244,7 @@ def test_planted_cases_are_code_invisible_and_scored_correctly(tmp_path):
         else:
             bad = c["case_id"].endswith("-00") and c["template_id"] == "quick_ratio"
             rev = ReviewOutput(
+                analysis_en="checked",
                 verdict="revise" if bad else "pass",
                 issues=[Issue(code="UNNATURAL_KK", severity="ERROR", explanation="x")] if bad else [],
                 scores=ReviewScores(method=3, language=3, clarity=3),
@@ -269,6 +271,7 @@ def test_planted_cases_are_code_invisible_and_scored_correctly(tmp_path):
             # Flag items whose solution contains the planted percent-claim phrase.
             flawed = "пайыздық үлес ретінде" in messages[1]["content"]
             return ReviewOutput(
+                analysis_en="checked",
                 verdict="revise" if flawed else "pass",
                 issues=[Issue(code="RATIO_AS_PERCENT", severity="ERROR", explanation="caught")] if flawed else [],
                 scores=ReviewScores(method=3, language=3, clarity=3),
@@ -369,7 +372,7 @@ def test_slot_reference_rules_reject_s_names_forward_and_unknown_refs():
 def test_review_output_schema_emits_issues_before_verdict():
     from v2_steps_graph.schemas import ReviewOutput, strict_schema
 
-    assert list(ReviewOutput.model_fields) == ["scores", "issues", "verdict"]
+    assert list(ReviewOutput.model_fields) == ["analysis_en", "scores", "issues", "verdict"]
     s = strict_schema(ReviewOutput)
     props = s.get("properties") or {}
     assert list(props)[-1] == "verdict"
