@@ -200,6 +200,11 @@ def test_prompt_field_sets_are_exact_and_messages_build():
             "template_id", "difficulty", "answer_unit", "step_template_json", "items",
             "blind_answers", "terms_block",
         },
+        ("steps_critic_review_v6", "system"): {"style_31", "style_54", "style_55"},
+        ("steps_critic_review_v6", "user"): {
+            "template_id", "difficulty", "answer_unit", "step_template_json", "items",
+            "blind_answers", "terms_block",
+        },
     }
     from prompts import fields as prompt_fields, load_prompt
     from v2_steps_graph.common import dpath
