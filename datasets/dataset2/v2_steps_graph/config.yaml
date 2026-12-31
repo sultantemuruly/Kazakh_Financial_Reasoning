@@ -26,7 +26,9 @@ prompts:
   # v3 after pilot v1 and pilot-v2-mistral failure analysis (v1/v2 files kept frozen):
   # - steps_gen_v3: param_labels, number provenance whitelist + repeated-division NPV, no 100-ге / Russian words
   # - steps_critic_review_v3: template-code vs rendered-prose separation + strict rendered calques, anti-pedantry
-  gen: steps_gen_v3
+  # steps_gen_v3 used for pilot-v3, pilot-reconcile-r1 and main-r1 accepted templates; steps_gen_v4 adds
+  # writer_hints for targeted retries of gave-up templates (existing accepted templates unchanged).
+  gen: steps_gen_v4
   critic_blind: steps_critic_blind_v1
   # Winner proven in bakeoff3: critic_review v5 + ReviewOutput(analysis_en, scores, issues, verdict) + critic B r1
   # measured 12/12 (100%) planted recall and 0/12 (0%) false-reject on identical cases. steps_critic_review_v6

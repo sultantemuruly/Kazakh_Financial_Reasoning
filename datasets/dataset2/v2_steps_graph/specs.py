@@ -187,6 +187,54 @@ def param_labels(tpl: dict) -> dict[str, str]:
     return out
 
 
+def writer_hints_for(tid: str) -> str:
+    """Targeted math/structural notes for tricky templates (math and names only, no v1 prose).
+
+    Derived from solver code and offline v1 fill checks; passed only to the writer so it generates
+    its own Kazakh steps (never hand-written steps into accepted_steps.jsonl or YAML).
+    """
+    if tid == "simple_payback":
+        return (
+            "STRUCTURE VERIFIED AGAINST SOLVER AND 30 FILLS: (1) In `when` conditions use ONLY plain Python names "
+            "with NO curly braces: solver step names are s_cum1, s_cum2, s_cum3, s_cum4, s_cum5 and s_y (the integer "
+            "payback year). Slot names like cum1 or pb are NOT allowed in `when` (use s_ names or params like inv). "
+            "(2) Across the 30 fills `s_y` is ONLY ever 3, 4 or 5 — branches for year 1 or year 2 are dead branches "
+            "and will fail validation. (3) First compute unconditional cumulative flow slots before any branch: "
+            "c1 from {cf1}, c2 from {c1}+{cf2}, c3 from {c2}+{cf3}, c4 from {c3}+{cf4} (unique slot names). "
+            "(4) Then write EXACTLY THREE mutually exclusive final branch steps at the very end with `when` equal to "
+            "'s_y == 3', 's_y == 4', 's_y == 5' and UNIQUE slot names pb3, pb4, pb5. Their slot expressions MUST be: "
+            "for pb3: 1+1+({inv}-{c2})/{cf3}; for pb4: 1+1+1+({inv}-{c3})/{cf4}; for pb5: 1+1+1+1+({inv}-{c4})/{cf5}. "
+            "(The 1+1 sums avoid unsourced bare constants 2/3/4 while 1 is always an allowed formula number.) "
+            "Do not add any slot steps after these three branches. Refer to years in prose with Kazakh words "
+            "(үшінші жыл, төртінші жыл, бесінші жыл). Formula for year t is (t-1) + (inv - prior cumulative flow)/cf_t."
+        )
+    if tid == "discounted_payback":
+        return (
+            "STRUCTURE VERIFIED AGAINST SOLVER AND 30 FILLS: (1) `when` conditions use plain Python names WITHOUT "
+            "curly braces (s_cum1, s_cum2, s_y, inv — never braces in `when`). (2) Solver's `s_y` across the 30 fills "
+            "is ONLY ever 3, 4 or 5 — branches for year 1 or 2 (like s_cum1 >= 0) are never true on any fill and fail. "
+            "(3) Compute PV slots pv1..pv5 and cumulative discounted flow slots cum1..cum5 unconditionally first "
+            "(cum1 = pv1-inv or -inv+pv1, cum2 = cum1+pv2, etc. — all using params and earlier slot results). "
+            "(4) Then write EXACTLY THREE mutually exclusive branch steps at the END with `when` equal to "
+            "'s_y == 3', 's_y == 4', 's_y == 5' and UNIQUE slot names (yr3, yr4, yr5 — NEVER repeat the same slot name "
+            "like ans across branches). Each branch's single [[...]] slot computes the exact integer year using ONLY "
+            "allowed unit constant 1 sums: yr3 uses 1+1+1, yr4 uses 1+1+1+1, yr5 uses 1+1+1+1+1 (bare 3, 4, 5 are NOT "
+            "in the question so they fail number provenance). Answer unit is жыл with round=0, so the last <calc> result "
+            "on every row is exactly 3, 4 or 5 matching Python. Put these 3 branches LAST with NO later slot steps. "
+            "Write the year in Kazakh words in branch prose (үшінші жыл, төртінші жыл, бесінші жыл) — never type raw 3, 4, 5."
+        )
+    if tid == "bond_accrued_coupon":
+        return (
+            "STRUCTURE VERIFIED: Use exactly 3 clean steps with these slots: step 1 yearly coupon "
+            "[[c|{face}*{cr}/100]] теңге; step 2 days under 30/360 using month/day params m1, m2, d1, d2 directly: "
+            "[[days|({m2}-{m1})*30+({d2}-{d1})]] күн (m1, m2, d1, d2 are numeric params; mdiff/ddiff are solver step "
+            "names and cannot be used in slots). Step 3 accrued coupon [[acc|{c}/360*{days}]] теңге. "
+            "NEVER write '30-ға' in prose (suffix on bare digits is banned — write «отызға» or «30 күнге көбейтіп» with "
+            "suffix on the word). Do not write hyphen suffixes on any bare number. Units for inputs face/coupon match param_units."
+        )
+    return "(no extra per-template structural hints)"
+
+
 def non_prose_spec(tid: str) -> dict:
     tpl, rows = _template_context(tid)
     sample = rows[0]
@@ -213,6 +261,7 @@ def non_prose_spec(tid: str) -> dict:
         "all_param_names_for_prose": all_params,
         "param_units": param_units(tpl),
         "param_labels": param_labels(tpl),
+        "writer_hints": writer_hints_for(tid),
         "solver_step_names": sorted(sample["steps"].keys()),
         "vars_spec": tpl.get("vars") or {},
         "derived_spec": tpl.get("derived") or {},

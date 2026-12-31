@@ -185,6 +185,16 @@ def test_prompt_field_sets_are_exact_and_messages_build():
         ("steps_gen_v3", "user_revision"): {
             "prev_attempt", "prev_attempt_next", "must_fix", "validation_errors", "blind_notes", "consider",
         },
+        ("steps_gen_v4", "system"): {"style_31", "style_33", "style_54", "style_55", "examples"},
+        ("steps_gen_v4", "user"): {
+            "template_id", "area", "difficulty", "answer_unit", "unit_hint", "round_decimals",
+            "rounding_rule", "rounded_up", "param_units", "param_labels", "writer_hints", "all_prose_names",
+            "numeric_param_names", "constants", "vars_spec", "derived_spec", "constraints",
+            "solver_step_names", "solver_source", "terms_block",
+        },
+        ("steps_gen_v4", "user_revision"): {
+            "prev_attempt", "prev_attempt_next", "must_fix", "validation_errors", "blind_notes", "consider",
+        },
         ("steps_critic_review_v3", "system"): {"style_31", "style_54", "style_55"},
         ("steps_critic_review_v3", "user"): {
             "template_id", "difficulty", "answer_unit", "step_template_json", "items",
