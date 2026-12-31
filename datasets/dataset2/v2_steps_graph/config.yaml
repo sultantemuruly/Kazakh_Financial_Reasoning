@@ -28,6 +28,9 @@ prompts:
   # - steps_critic_review_v3: template-code vs rendered-prose separation + strict rendered calques, anti-pedantry
   gen: steps_gen_v3
   critic_blind: steps_critic_blind_v1
+  # Winner proven in bakeoff3: critic_review v5 + ReviewOutput(analysis_en, scores, issues, verdict) + critic B r1
+  # measured 12/12 (100%) planted recall and 0/12 (0%) false-reject on identical cases. steps_critic_review_v6
+  # was drafted afterwards but never needed/unused; keep v5 pinned to match bake-off evidence.
   critic_review: steps_critic_review_v5
 
 # Style guide §2 subsections per dataset2 area (placed in the user message so the system prefix

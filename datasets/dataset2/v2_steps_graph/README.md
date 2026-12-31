@@ -49,6 +49,18 @@ Configured in `config.yaml` with pinned upstream providers (`allow_fallbacks: fa
 
 Critic B bake-off challenger (`--critic-b r1`): `deepseek/deepseek-r1-0528` on `deepinfra/fp4` (MIT), with `reasoning: {max_tokens: 2500}` and `max_tokens: 6000` so reasoning cannot starve the JSON output.
 
+### Measured critic B choice and final prompt set (2026-12-31)
+
+- **Chosen critic B for main runs: `r1` (`deepseek/deepseek-r1-0528`), passed explicitly via `--critic-b r1`.**
+- **Final prompt versions:** writer `steps_gen_v3`, critic blind `steps_critic_blind_v1`, critic review `steps_critic_review_v5` (`config.yaml` defaults pin these). Critic B choice is CLI-selected (`--critic-b r1`) so `critic_b_default` in config stays unchanged for config unit tests.
+- **Structured-output finding (`analysis_en`):** on DeepInfra, strict `json_schema` decoding suppressed R1's `reasoning` channel (`reasoning_tokens: 0`, ~35-token immediate `pass` verdicts). Requiring an English per-step prose-vs-`<calc>` scratchpad field `analysis_en` FIRST in `ReviewOutput` (`analysis_en, scores, issues, verdict` field order, instead of Track A's `verdict`-first order) gave non-reasoning-mode critics a visible reasoning trace. `steps_critic_review_v5` explicitly tells critics `<calc>`/Python agreement never excuses contradictory Kazakh prose.
+- **Planted-flaw bake-off summary (identical cases from `pilot-v3-mistral`: 12 clean + 12 flawed code-invisible items, review-only calls with controlled blind answers, no blind LLM calls):**
+  - Round 1 (`v3` prompt, flaws appended as trailing sentences after `<calc>`): Mistral recall 50.0% / FR 0%; R1 recall 16.7% / FR 0% (R1 ~35-token non-reasoning answers).
+  - Round 2 (method-instruction flaws before `<calc>`, `v4` prompt + `issues` before `verdict`): Mistral recall 25.0% / FR 0%; R1 recall 16.7% / FR 8.3% — critics deferred to matching `<calc>`+Python answer over wrong Kazakh prose.
+  - Round 3 (`analysis_en` scratchpad + `v5` prompt, method-instruction flaws): **R1 recall 100% (12/12), false-reject 0% (0/12)**, 131,622 prompt / 17,544 completion tokens, **$0.0869** cost. Mistral on identical setup: recall **66.7% (8/12)**, false-reject **0% (0/12)**, 129,876 prompt / 18,383 completion tokens, **$0.0668** cost. R1's per-flaw-type recall on round 3 was 100% for every flaw code (formula, method, sign, ratio/percent, term/unit, unnatural Kazakh).
+  - `steps_critic_review_v6` (stricter prose-only extraction) was drafted offline after round 3 but was **not** needed and is unused in production, keeping production `v5` identical to the measured 100%/0% configuration.
+- **Writer prompt `steps_gen_v3` pilot result (`pilot-v3-mistral`):** 6/6 pilot templates accepted (3 on attempt 1, 3 on attempt 2), 0 gave up, $0.0622 total spend — compared to 1/6 acceptance under both `v1` pilots (writer kept spaces in slot arithmetic and lacked provenance/label guidance in v1).
+
 No Anthropic, Google or OpenAI model IDs are used anywhere in this pipeline's writer or critic roles. Prompt instructions are in English; all generated step prose is Kazakh. Internal rationales, issue explanations and suggestions are in English so critic prose never enters dataset text.
 
 ## Spend safety (built for a small balance)
