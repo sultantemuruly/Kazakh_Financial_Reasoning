@@ -8,6 +8,7 @@ constraints, solver Python source and constant names. It never receives v1 `word
 from __future__ import annotations
 
 import inspect
+import re
 from functools import lru_cache
 
 import yaml
@@ -99,11 +100,60 @@ def solver_source(tpl: dict) -> str:
     return src + ("\n\n# Helpers used:\n" + "\n\n".join(helpers) if helpers else "")
 
 
+UNIT_TOKENS = (
+    "млрд теңге", "млн теңге", "мың теңге", "теңге/дана", "теңге", "%", "жыл", "күн", "ай", "дана",
+)
+
+
+def given_placeholder_names(tpl: dict) -> set[str]:
+    return {m.group(1) for g in (tpl.get("given") or []) for m in re.finditer(r"\{(\w+)\}", g)}
+
+
+def hidden_var_names(tpl: dict) -> set[str]:
+    return {k for k, v in (tpl.get("vars") or {}).items() if isinstance(v, dict) and v.get("hidden")}
+
+
+def prose_param_names(tpl: dict, sample_row: dict) -> list[str]:
+    """Question-visible parameter names safe for prose outside slots.
+
+    Excludes hidden sampling/target helpers (marked hidden: true in vars, e.g. roe_t, cr_t)
+    and internal date components (m1, d1, ...), keeping only names shown in `given` labels.
+    """
+    visible = given_placeholder_names(tpl) - hidden_var_names(tpl)
+    return sorted(set(sample_row["params"].keys()) & visible)
+
+
+def param_units(tpl: dict) -> dict[str, str]:
+    """Structured unit tokens per question parameter (млн теңге, %, ...), extracted from `given`.
+
+    Only unit tokens are returned — never v1 label sentences. Parameters in a grouped given line
+    with an empty local suffix inherit the line's single unit (e.g. cf1; cf2; cf3 млн теңге).
+    """
+    out: dict[str, str] = {}
+    for g in tpl.get("given") or []:
+        parts = re.split(r"(\{\w+\})", g)
+        found: list[tuple[str, str | None]] = []
+        for i in range(1, len(parts), 2):
+            name = parts[i].strip("{}")
+            after = parts[i + 1] if i + 1 < len(parts) else ""
+            seg = re.split(r"[;,–—]|\{", after, maxsplit=1)[0]
+            seg = seg.split("(")[0].strip(" .,")
+            unit = seg if seg in UNIT_TOKENS else None
+            found.append((name, unit))
+        units = {u for _, u in found if u}
+        for name, u in found:
+            if u:
+                out.setdefault(name, u)
+            elif len(units) == 1:
+                out.setdefault(name, next(iter(units)))
+    return out
+
+
 def non_prose_spec(tid: str) -> dict:
     tpl, rows = _template_context(tid)
     sample = rows[0]
     numeric_params = sorted(k for k, v in sample["params"].items() if isinstance(v, (int, float)))
-    all_params = sorted(sample["params"].keys())
+    all_params = prose_param_names(tpl, sample)
     solver_name = tpl.get("solver", tpl["id"])
     return {
         "template_id": tid,
@@ -119,6 +169,7 @@ def non_prose_spec(tid: str) -> dict:
         "whole_periods_rounded_up": tid in v2gen.ROUNDED_UP,
         "numeric_param_names": numeric_params,
         "all_param_names_for_prose": all_params,
+        "param_units": param_units(tpl),
         "solver_step_names": sorted(sample["steps"].keys()),
         "vars_spec": tpl.get("vars") or {},
         "derived_spec": tpl.get("derived") or {},

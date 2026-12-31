@@ -5,11 +5,13 @@ Never touches eval/calc_test/, benchmark files, or network; runs entirely on in-
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 import test_v2_types as tvt
 from v2_steps_graph.common import v1, v2gen
-from v2_steps_graph.specs import load_v1_templates
+from v2_steps_graph.specs import build_queue, load_v1_templates
 from v2_steps_graph.validation import (
     MAX_TIE_CANDIDATES,
     classify_rounding_tie,
@@ -280,3 +282,114 @@ def test_planted_cases_are_code_invisible_and_scored_correctly(tmp_path):
     assert summary["reviews_completed"] == 12
     assert len(fc.calls) == 12 and all(role == "critic_b" for role, _, _ in fc.calls)
     assert summary["planted_recall"] > 0 and summary["false_reject_rate"] == 0
+
+
+# ---------------------------------------------------------------- v2 prompt and static format batch checks
+
+
+def test_param_units_and_prose_param_names_exclude_hidden_helpers():
+    from v2_steps_graph.specs import non_prose_spec
+
+    irr = non_prose_spec("irr_flows")
+    assert irr["param_units"]["inv"] == "млн теңге" and irr["param_units"]["cf1"] == "млн теңге"
+    assert "k_t" not in irr["all_param_names_for_prose"] and "w1" not in irr["all_param_names_for_prose"]
+    assert set(irr["all_param_names_for_prose"]) == {"inv", "cf1", "cf2", "cf3"}
+
+    npl = non_prose_spec("npl_and_coverage")
+    assert npl["param_units"]["loans"] == "млрд теңге" and npl["param_units"]["npl_share"] == "%"
+
+    roe = non_prose_spec("bank_roe_avg_equity")
+    assert "roe_t" not in roe["all_param_names_for_prose"] and "g" not in roe["all_param_names_for_prose"]
+    assert {"eq0", "eq1", "ni"} <= set(roe["all_param_names_for_prose"])
+
+    qr = non_prose_spec("quick_ratio")
+    assert "cr_t" not in qr["all_param_names_for_prose"]
+    # Spec must still contain no v1 given/wording sentences (units are 1-2 word tokens only).
+    tpl = _tpl("npl_and_coverage")
+    for g in tpl["given"]:
+        assert g not in json.dumps(npl, ensure_ascii=False)
+
+
+def test_static_validation_reports_spaces_tags_and_easy_steps_together():
+    tpl = _tpl("quick_ratio")
+    bad = [
+        {"text": "Берілгені: {cr_t} — <calc>1+1</calc> = [[qa|<calc>{ca} - {inv}</calc>]].", "when": None},
+        {"text": "Келесі: [[qr|({ca} - {inv}) / {cl}]]", "when": None},
+    ]
+    res = validate_steps(tpl, bad, check_leak=False)
+    errs = "\n".join(res["errors"])
+    assert "spaces are NOT allowed" in errs
+    assert "literal <calc>" in errs
+    assert "never put <calc> tags inside" in errs
+    assert "prose placeholder" in errs  # cr_t hidden helper blocked
+    # Two steps on an easy template: static error reported explicitly before convert() serial failures.
+    ok_syntax_two_steps = ["[[qa|{ca}-{inv}]]", "[[qr|{qa}/{cl}]]"]
+    res2 = validate_steps(tpl, ok_syntax_two_steps, check_leak=False)
+    assert any("EXACTLY ONE active step" in e for e in res2["errors"])
+
+
+def test_steps_gen_v2_messages_build_cleanly(tmp_path):
+    from v2_steps_graph.nodes.generate import first_user_message, revision_message, system_message
+    from v2_steps_graph.schemas import RevisionRequest
+
+    from v2_steps_graph.common import load_config
+
+    cfg = load_config()
+    cfg["prompts"] = {**cfg["prompts"], "gen": "steps_gen_v2"}
+    cfg["leak_check"]["against_track_b"] = False
+    from v2_steps_graph.runtime import build_runtime
+    from v2_steps_graph import mock as v2mock
+
+    rt = build_runtime(cfg, "gen-v2-test", mock_script=v2mock.MockScript(), run_dir_path=tmp_path / "genv2")
+    task = build_queue(only=["irr_flows"])[0]
+    sm = system_message(rt)["content"]
+    um = first_user_message(rt, task)["content"]
+    rm = revision_message(rt, RevisionRequest(attempt=2, validation_errors=["test err"]), None)["content"]
+    assert "NO SPACES" in sm and "EXAMPLE E" in sm
+    assert '"cf1": "млн теңге"' in um and "k_t" not in um.split("Exact units of question parameters")[1].split("\n")[2]
+    assert "{param_units}" not in um and "test err" in rm
+
+
+def test_review_export_and_compile_enforce_full_row_coverage(tmp_path):
+    from v2_steps_graph import mock as v2mock
+    from v2_steps_graph.review_export import compile_review, export_batches
+    from v2_steps_graph.schemas import to_yaml_steps
+
+    def cand(tid):
+        return {
+            "id": tid, "template_id": tid, "steps": to_yaml_steps(v2mock.KNOWN_STEPS[tid]),
+            "solver": None, "left_out_fills": [],
+            "provenance": {
+                "run_id": "fake-paid-run", "template_id": tid,
+                "models": {"writer": "w", "critic_a": "a", "critic_b": "b"},
+                "prompt_versions": {"gen": "g", "critic_blind": "b", "critic_review": "r"},
+                "attempts": 1, "code_commit": "c", "started_at": "2026-12-31T00:00:00+00:00",
+                "finished_at": "2026-12-31T00:01:00+00:00", "mock": False,
+            },
+        }
+
+    out = tmp_path / "packets"
+    m = export_batches([cand("quick_ratio"), cand("irr_flows")], out, batch_size=25, existing_v2_ids=set())
+    assert m["total_templates"] == 2 and m["total_rows"] == 60
+    assert m["batch_files"] == ["batch_01.jsonl", "batch_02.jsonl", "batch_03.jsonl"]
+
+    # Incomplete review (one row missing) must raise, never silently accept a template.
+    rows = []
+    for fn in m["batch_files"]:
+        rows.extend(json.loads(line) for line in (out / fn).read_text(encoding="utf-8").splitlines() if line.strip())
+    (out / "review_items.jsonl").write_text(
+        "".join(json.dumps({"id": r["id"], "decision": "accept"}) + "\n" for r in rows[:-1]), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="review coverage incomplete"):
+        compile_review(out)
+
+    # All reviewed; one irr row rejected -> quick_ratio accept, irr_flows reject.
+    items = [{"id": r["id"], "decision": "accept"} for r in rows]
+    irr_pos = next(i for i, r in enumerate(rows) if r["template_id"] == "irr_flows")
+    items[irr_pos] = {"id": rows[irr_pos]["id"], "decision": "reject", "reason_codes": ["SIGN_ERROR"]}
+    (out / "review_items.jsonl").write_text("".join(json.dumps(x) + "\n" for x in items), encoding="utf-8")
+    s = compile_review(out)
+    assert s["rows_total_reviewed"] == 60 and s["rows_accept"] == 59 and s["rows_reject"] == 1
+    assert s["templates_accepted"] == 1 and s["accepted_template_ids"] == ["quick_ratio"]
+    rev = {r["template_id"]: r["decision"] for r in [json.loads(l) for l in (out / "review.jsonl").read_text().splitlines()]}
+    assert rev == {"quick_ratio": "accept", "irr_flows": "reject"}

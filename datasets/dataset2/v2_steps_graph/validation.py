@@ -183,9 +183,11 @@ def validate_steps(
     if not isinstance(steps_yaml, list) or not steps_yaml:
         return _result(["steps must be a non-empty list"], [])
 
+    from .specs import prose_param_names
+
     errors: list[str] = []
     rows_in = v1.generate_template(tpl)
-    allowed_prose = set(rows_in[0]["params"].keys()) | set(CONSTANTS)
+    allowed_prose = set(prose_param_names(tpl, rows_in[0])) | set(CONSTANTS)
     allowed_cond = _cond_names(tpl, rows_in)
     slot_names: list[str] = []
 
@@ -198,12 +200,21 @@ def validate_steps(
                 errors.append(f"step {idx}: extra keys in step dict: {sorted(set(s) - {'when', 'text'})}")
             text = str(s.get("text", ""))
             when = s.get("when")
+            if "when" in s and when is None:
+                errors.append(
+                    f"step {idx}: 'when' cannot be null in a dict step; use a plain string for unconditional steps"
+                )
         else:
             errors.append(f"step {idx}: must be a string or a dict with 'when' and 'text'")
             continue
 
         if not text.strip() or "\n" in text:
             errors.append(f"step {idx}: step text must be non-empty and single-line")
+        if "<calc>" in text or "</calc>" in text or re.search(r"</?(?:em|b|strong|i|u|br|div|span)\b", text, re.I):
+            errors.append(
+                f"step {idx}: literal <calc> or HTML tags are forbidden in step text — code generates <calc> "
+                f"from [[name|expression]] slots; write only plain Kazakh prose and [[name|math]] slots"
+            )
         slots = list(v2gen.CALC_SLOT.finditer(text))
         if len(slots) > 1:
             errors.append(f"step {idx}: {len(slots)} [[...]] slots; maximum one calculation per step")
@@ -211,6 +222,25 @@ def validate_steps(
             name = m.group(1)
             slot_names.append(name)
             expr_raw = m.group(2)
+            if "<" in expr_raw or ">" in expr_raw or "<calc" in expr_raw.lower():
+                errors.append(
+                    f"step {idx}: never put <calc> tags inside [[...]]; write only the plain math expression "
+                    f"after the vertical bar (e.g. qa|expr -> [[name|math]])"
+                )
+            expr_without_irr = re.sub(r"irr\([^)]*\)", "IRRCALL", expr_raw)
+            if re.search(r"\s", expr_without_irr):
+                errors.append(
+                    f"step {idx}: spaces are NOT allowed inside arithmetic expressions — remove every space "
+                    f"around + - * / ^ and parentheses (write {{ca}}-{{inv}} and {{inv}}/{{cogs}}*365 with NO spaces; "
+                    f"only irr(a, b, c) allows a single space after each comma)"
+                )
+            # Plain-expression syntax on a placeholder-substituted sample catches bad chars early.
+            expr_sample = re.sub(r"\{\w+\}", "2", expr_raw)
+            if not v2gen.PLAIN_EXPRESSION.fullmatch(expr_sample):
+                errors.append(
+                    f"step {idx}: expression {expr_raw[:90]!r} is not a plain calculator expression "
+                    f"(allowed: numbers after substitution, . + - * / ^ parentheses, ln, sqrt, and irr(a, b, c))"
+                )
             if "," in expr_raw and "irr(" not in expr_raw:
                 errors.append(f"step {idx}: comma outside irr(...) in expression {expr_raw!r}")
             if re.search(r",\S", expr_raw) or v2gen.DIGIT_COMMA.search(expr_raw):
@@ -264,6 +294,20 @@ def validate_steps(
             errors.append(f"condition {cond!r} is true on all 30 fills (write it as a plain step without 'when')")
     if errors:
         return _result(errors, [])
+
+    # Easy templates must have exactly one active step on every fill.
+    if tpl.get("difficulty") == "easy":
+        try:
+            active_counts = [len(v2gen.choose_steps(steps_yaml, r)) for r in rows_in]
+        except Exception as e:
+            errors.append(f"step selection failed on easy template: {type(e).__name__}: {e}")
+            return _result(errors, [])
+        if min(active_counts) != 1 or max(active_counts) != 1:
+            errors.append(
+                f"easy template must have EXACTLY ONE active step on every fill (one slot with the complete "
+                f"formula), but active step count is between {min(active_counts)} and {max(active_counts)}"
+            )
+            return _result(errors, [])
 
     allowed_fills = _allowed_fill_numbers(tid, allow_left_out) | {
         fill for (left_tid, fill) in v2gen.LEFT_OUT if left_tid == tid
