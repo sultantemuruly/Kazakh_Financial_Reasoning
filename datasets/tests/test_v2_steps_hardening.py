@@ -369,6 +369,21 @@ def test_slot_reference_rules_reject_s_names_forward_and_unknown_refs():
     assert "{selfref}" in errs
 
 
+def test_select_review_rows_handles_when_branches():
+    from v2_steps_graph.validation import select_review_rows
+
+    rows = [
+        {"fill": i, "answer": 10 * (i + 1), "params": {"x": i + 1}, "steps": {"k": i + 1}}
+        for i in range(10)
+    ]
+    steps_yaml = [
+        {"text": "Оң: [[a|1]]", "when": "ans > 50"},
+        {"text": "Теріс емес: [[b|1]]", "when": "s_k <= 5"},
+    ]
+    chosen = select_review_rows(rows, steps_yaml, k=5)
+    assert len(chosen) >= 4 and all("params" in r for r in chosen)
+
+
 def test_review_output_schema_emits_issues_before_verdict():
     from v2_steps_graph.schemas import ReviewOutput, strict_schema
 

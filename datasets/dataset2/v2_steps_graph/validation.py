@@ -491,7 +491,7 @@ def select_review_rows(rows: list[dict], steps_yaml: list, k: int = 5) -> list[d
         if isinstance(s, dict) and s.get("when"):
             cond = s["when"]
             envs = [
-                {**r["params"], **{f"s_{k_}": v for k, v in r["steps"].items()}, "ans": r["answer"]}
+                {**r["params"], **{f"s_{key}": val for key, val in r["steps"].items()}, "ans": r["answer"]}
                 for r in rows
             ]
             truth = [bool(v1._eval(cond, env)) for env in envs]
