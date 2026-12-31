@@ -371,7 +371,7 @@ def test_static_suffix_check_explains_100_ge_trap():
     steps = ["Нәтижені 100-ге көбейтеміз: [[c|{prov}/{loans}*100]]%."]
     res = validate_steps(tpl, steps, check_leak=False)
     assert res["errors"] and any("жүзге" in e and "100-ге" in e for e in res["errors"])
-    ok = validate_steps(tpl, ["Нәтижені жүзге көбейтеміз: [[c|{prov}/{loans}*100]]%."], check_leak=False)
+    ok = validate_steps(tpl, ["Нәтижені жүзге көбейтеміз: [[c|{prov}/({loans}*{npl_share}/100)*100]]%."], check_leak=False)
     assert ok["errors"] == []
 
 
