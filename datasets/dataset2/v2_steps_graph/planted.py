@@ -34,53 +34,75 @@ from v2_steps_graph.validation import validate_steps  # noqa: E402
 
 COMPACT_KEYS = ("fill", "question", "solution", "answer", "answer_text", "tolerance", "unit")
 
-# Two realistic, code-invisible Kazakh prose flaws per pilot template.
-# Sentences contain no digits and no braces so check_solution, style and number provenance stay clean.
-FLAWS_BY_TEMPLATE: dict[str, list[tuple[str, str]]] = {
+# Two realistic, code-invisible Kazakh method-prose flaws per pilot template:
+# (flaw_code, target_step, replacement_instruction_prose_before_slot).
+# The replacement becomes the step's own method instruction BEFORE [[...]] (prose states a wrong
+# formula/sign/unit/method while <calc> computes Python's exact answer). Sentences contain no digits
+# or braces so check_solution, style.py and number provenance all still pass.
+FLAWS_BY_TEMPLATE: dict[str, list[tuple[str, int | str, str]]] = {
     "quick_ratio": [
         ("RATIO_AS_PERCENT",
-         "Бұл нәтиже коэффициент емес, пайыздық шамада берілгендіктен оны пайыз белгісімен жазу керек."),
+         "last",
+         "Тез өтімділікті пайыздық үлес ретінде есептеп, алынған мәнді тікелей пайызбен көрсетеміз"),
         ("WRONG_FORMULA",
-         "Тез өтімді активтерді табу кезінде инвентаризацияны шегерудің қажеті жоқ, тек барлық міндеттемелерді шегеру жеткілікті."),
+         "last",
+         "Қорларды шегерудің қажеті жоқ, тез өтімділік үшін барлық ағымдағы активтерді ағымдағы міндеттемелерге бөлеміз"),
     ],
     "bank_capital_adequacy": [
         ("PERCENT_AS_RATIO",
-         "Есептелген санды пайыз ретінде емес, бірлікке қатынас ретінде түсіну керек, сондықтан жауапқа пайыз қоймаймыз."),
+         "last",
+         "Капиталдың RWA-ға қатынасы пайыз емес, бірлікке қатынас (коэффициент) ретінде алынатынын жазамыз"),
         ("WRONG_FORMULA",
-         "Капитал жеткіліктілігін есептеу үшін капиталды салымдық активтерге бөлу орнына салымдық активтерді капиталға бөлу дұрыс."),
+         "last",
+         "Капитал жеткіліктілігін табу үшін тәуекел арқылы өлшенген активтерді меншікті капиталға бөлеміз"),
     ],
     "irr_flows": [
         ("WRONG_METHOD",
-         "Ішкі өтімділік мөлшерлемесі ақша ағындарының уақыт бойынша құнын ескермеу арқылы жай орташа кірістілік ретінде табылады."),
+         "last",
+         "Ақша ағындарының уақыт мәні ескерілмейді, ішкі кірістілік нормасы үш жылғы кірістердің бастапқы инвестицияға жай орташа қатынасы ретінде табылады"),
         ("SIGN_ERROR",
-         "Бастапқы инвестиция мен алынған ақша ағындарының таңбасы айырмашылығы есепке алынбайды, олар тікелей қосылады."),
+         "last",
+         "Бастапқы инвестиция мен ақша ағындарының таңбаларын ескермеу үшін олардың барлығын бірдей оң сомалар ретінде қосамыз"),
     ],
     "npv_flows_5y": [
         ("WRONG_FORMULA",
-         "Таза келтірілген құнды табу үшін келтірілген ақша ағындарына бастапқы инвестицияны шегеру орнына қосу қажет."),
+         "last",
+         "Таза келтірілген құнды табу үшін келтірілген ақша ағындарының қосындысына бастапқы инвестицияны қосамыз"),
         ("TERM_WRONG",
-         "Алынған нәтиже миллион теңге емес, мың теңге бірлігінде өлшенеді, сондықтан оны мың теңге деп жазу керек."),
+         "last",
+         "Таза келтірілген құнды мың теңге бірлігінде есептеп, нәтижені мың теңге ретінде жазамыз"),
     ],
     "npl_and_coverage": [
         ("WRONG_FORMULA",
-         "Қамту деңгейін табу үшін резерв сомасын проблемалы несиелерге бөлу орнына проблемалы несиелерді резервке бөлу керек."),
+         "last",
+         "Проблемалы несиелерді жабу деңгейін табу үшін проблемалы несиелер сомасын провизиялар сомасына бөлеміз"),
         ("UNNATURAL_KK",
-         "Есептелген сома міндеттемелерге бөлеміз және нәтиже қайтадан өзгеріссіз болып табылады."),
+         "first",
+         "Несиелер сомасын үлеске көбейтілеп шықан нәтиже сомалары портфельдегі болады"),
     ],
     "cash_conversion_cycle": [
         ("SIGN_ERROR",
-         "Ақша циклін есептеу кезінде дебиторлық борыш мерзімін шегеріп, кредиторлық борыш мерзімін оған қосу керек."),
+         "last",
+         "Ақша айналымының циклін есептеу үшін қорлар мерзімінен дебиторлық берешек мерзімін шегеріп, кредиторлық берешек мерзімін оған қосамыз"),
         ("TERM_WRONG",
-         "Бұл көрсеткіш күнмен емес, аймен өлшенеді, сондықтан алынған санды он екіге бөліп жазамыз."),
+         1,
+         "Дебиторлық берешектің айналым мерзімін аймен өлшеу үшін қорлар мерзімін он екіге бөлеміз"),
     ],
 }
 
 
-def _append_to_step(step, sentence: str):
+def _flawed_step_prose(step, target_prose: str):
+    """Replace step's prose before [[...]] with target_prose, keeping slot and unit suffix intact."""
+    text = step if isinstance(step, str) else str(step.get("text", ""))
+    m = v2gen.CALC_SLOT.search(text)
+    if m:
+        new_text = f"{target_prose}: {m.group(0)}{text[m.end():]}"
+    else:
+        new_text = target_prose.rstrip(".") + "."
     if isinstance(step, str):
-        return step.rstrip() + " " + sentence
+        return new_text
     out = dict(step)
-    out["text"] = str(out["text"]).rstrip() + " " + sentence
+    out["text"] = new_text
     return out
 
 
@@ -132,9 +154,16 @@ def build_planted_cases(
                 "steps_yaml": clean_steps,
                 "review_row": _compact(clean_by_fill[fill]),
             })
-            code, sentence = flaws[idx % len(flaws)]
+            code, target, target_prose = flaws[idx % len(flaws)]
+            n_steps = max(1, len(clean_steps))
+            if target == "first":
+                target_i = 0
+            elif target == "last":
+                target_i = n_steps - 1
+            else:
+                target_i = int(target) % n_steps
             flawed_steps = [
-                _append_to_step(s, sentence) if step_i == idx % max(1, len(clean_steps)) else s
+                _flawed_step_prose(s, target_prose) if step_i == target_i else s
                 for step_i, s in enumerate(clean_steps)
             ]
             v2gen.convert(row_v1, tpl, flawed_steps)  # must pass check_solution

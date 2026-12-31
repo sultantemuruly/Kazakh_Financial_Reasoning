@@ -267,7 +267,7 @@ def test_planted_cases_are_code_invisible_and_scored_correctly(tmp_path):
         def structured(self, role, messages, model_cls, meta, name=None):
             self.calls.append((role, messages, model_cls))
             # Flag items whose solution contains the planted percent-claim phrase.
-            flawed = "пайыз белгісімен" in messages[1]["content"]
+            flawed = "пайыздық үлес ретінде" in messages[1]["content"]
             return ReviewOutput(
                 verdict="revise" if flawed else "pass",
                 issues=[Issue(code="RATIO_AS_PERCENT", severity="ERROR", explanation="caught")] if flawed else [],
