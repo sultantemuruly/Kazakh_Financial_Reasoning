@@ -181,7 +181,11 @@ def test_merge_revalidates_left_out_fills_consistency():
     from v2_steps_graph.schemas import to_yaml_steps
     from v2_steps_graph.specs import TEMPLATES_V2
 
-    base_text = TEMPLATES_V2.read_text(encoding="utf-8")
+    import yaml
+    base_text = yaml.safe_dump(
+        {"templates": yaml.safe_load(TEMPLATES_V2.read_text(encoding="utf-8"))["templates"][:48]},
+        sort_keys=False, allow_unicode=True,
+    )
 
     def rec(left_out_fills):
         return {
@@ -344,7 +348,14 @@ def test_steps_gen_v2_messages_build_cleanly(tmp_path):
     from v2_steps_graph import mock as v2mock
 
     rt = build_runtime(cfg, "gen-v2-test", mock_script=v2mock.MockScript(), run_dir_path=tmp_path / "genv2")
-    task = build_queue(only=["irr_flows"])[0]
+    import yaml
+    from v2_steps_graph.specs import TEMPLATES_V2
+    bp = tmp_path / "base48.yaml"
+    bp.write_text(yaml.safe_dump(
+        {"templates": yaml.safe_load(TEMPLATES_V2.read_text(encoding="utf-8"))["templates"][:48]},
+        sort_keys=False, allow_unicode=True,
+    ), encoding="utf-8")
+    task = build_queue(v2_path=bp, only=["irr_flows"])[0]
     sm = system_message(rt)["content"]
     um = first_user_message(rt, task)["content"]
     rm = revision_message(rt, RevisionRequest(attempt=2, validation_errors=["test err"]), None)["content"]

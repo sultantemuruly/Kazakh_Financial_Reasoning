@@ -51,11 +51,31 @@ def make_cfg(**overrides) -> dict:
     return cfg
 
 
+def base48_text() -> str:
+    """Pre-merge 48-entry YAML text (first 48 production entries are the original 48, byte-append verified)."""
+    class IndentedDumper(yaml.SafeDumper):
+        def increase_indent(self, flow=False, indentless=False):
+            return super().increase_indent(flow, False)
+
+    data = yaml.safe_load(TEMPLATES_V2.read_text(encoding="utf-8"))
+    entries = data["templates"][:48]
+    assert len(entries) == 48
+    return yaml.dump({"templates": entries}, Dumper=IndentedDumper, sort_keys=False, allow_unicode=True, width=120)
+
+
+def base48_path(tmp_path: Path) -> Path:
+    p = tmp_path / "templates_v2_base48.yaml"
+    if not p.exists():
+        p.write_text(base48_text(), encoding="utf-8")
+    return p
+
+
 def make_rt(tmp_path: Path, scenario: str = "accept", run_id: str | None = None, **kw):
     cfg = kw.pop("cfg", None) or make_cfg()
     rid = run_id or f"test-{scenario}-{abs(hash(str(tmp_path))) % 100000}"
     ms = kw.pop("mock_script", None) or v2mock.MockScript(default=scenario)
     rd = kw.pop("run_dir_path", tmp_path / rid)
+    kw.setdefault("v2_path", base48_path(tmp_path))
     return build_runtime(cfg, rid, mock_script=ms, run_dir_path=rd, **kw)
 
 
@@ -65,7 +85,7 @@ def run_one(tmp_path, scenario, tid="quick_ratio"):
     rt = make_rt(tmp_path, scenario)
     g = build_graph(rt, InMemorySaver())
     cfg = {"configurable": {"thread_id": tid}, "recursion_limit": 60}
-    task = next(t for t in build_queue(only=[tid]) if t.template_id == tid)
+    task = next(t for t in build_queue(v2_path=base48_path(tmp_path), only=[tid]) if t.template_id == tid)
     g.invoke({"task": task.model_dump()}, cfg)
     st = g.get_state(cfg).values
     return rt, st
@@ -95,14 +115,21 @@ def accepted_fixture(tid: str, mock_flag: bool = False) -> dict:
 # ---------------------------------------------------------------- queue and provenance hygiene
 
 
-def test_queue_is_exactly_29_remaining_and_disjoint_from_existing():
-    rem = remaining_template_ids()
-    ex = existing_v2_ids()
+def test_queue_is_exactly_29_remaining_and_disjoint_from_existing(tmp_path):
+    bp = base48_path(tmp_path)
+    rem = remaining_template_ids(bp)
+    ex = existing_v2_ids(bp)
     assert len(ex) == 48
     assert len(rem) == 29
     assert not (set(rem) & set(ex))
     assert not (set(rem) & set(forbidden_type_ids()))
     assert set(PILOT_IDS) <= set(rem) and len(PILOT_IDS) == 6
+    # Production templates_v2_kk.yaml is now fully converted: 77 trainable, 0 remaining, none forbidden.
+    prod_ex = existing_v2_ids()
+    prod_rem = remaining_template_ids()
+    assert len(prod_ex) == 77 and len(set(prod_ex)) == 77
+    assert prod_rem == []
+    assert not (set(prod_ex) & set(forbidden_type_ids()))
 
 
 def test_build_queue_refuses_existing_held_out_and_unknown():
@@ -119,7 +146,7 @@ def test_specs_never_contain_v1_prose_fields():
     from v2_steps_graph.specs import load_v1_templates
 
     for tpl in load_v1_templates():
-        if tpl["id"] not in remaining_template_ids():
+        if tpl["id"] in forbidden_type_ids():
             continue
         spec = non_prose_spec(tpl["id"])
         for forbidden_key in ("wordings", "given", "steps", "solution"):
@@ -228,8 +255,8 @@ def test_prompt_field_sets_are_exact_and_messages_build():
 
 def test_message_builders_and_static_system_prefix(tmp_path):
     rt = make_rt(tmp_path)
-    q_task = next(t for t in build_queue(only=["quick_ratio"]))
-    i_task = next(t for t in build_queue(only=["irr_flows"]))
+    q_task = next(t for t in build_queue(v2_path=base48_path(tmp_path), only=["quick_ratio"]))
+    i_task = next(t for t in build_queue(v2_path=base48_path(tmp_path), only=["irr_flows"]))
     s1, s2 = system_message(rt), system_message(rt)
     assert s1 == s2
     assert isinstance(s1["content"], str)
@@ -420,7 +447,7 @@ def test_load_template_refuses_protected_ids(tmp_path):
 def test_crash_resume_with_sqlite_and_replay_cache(tmp_path, monkeypatch):
     rd = tmp_path / "crashrun"
     rt = make_rt(tmp_path, "accept", run_id="crash", run_dir_path=rd)
-    task = build_queue(only=["quick_ratio"])[0]
+    task = build_queue(v2_path=base48_path(tmp_path), only=["quick_ratio"])[0]
 
     orig_structured = rt.client.structured
     state = {"failed": False}
@@ -451,7 +478,7 @@ def test_crash_resume_with_sqlite_and_replay_cache(tmp_path, monkeypatch):
 
 def test_run_queue_idempotent_and_spend_cap(tmp_path):
     rt = make_rt(tmp_path, "accept", run_id="idem")
-    q = build_queue(only=["quick_ratio", "irr_flows"])
+    q = build_queue(v2_path=base48_path(tmp_path), only=["quick_ratio", "irr_flows"])
     with SqliteSaver.from_conn_string(str(rt.run_dir / "checkpoints.sqlite")) as cp:
         s1 = run_queue(rt, q, 5.0, cp)
         s2 = run_queue(rt, q, 5.0, cp)
@@ -466,7 +493,7 @@ def test_run_queue_idempotent_and_spend_cap(tmp_path):
 
 def test_hard_stop_mid_template_aborts_safely(tmp_path):
     rt = make_rt(tmp_path, "accept", run_id="hard", hard_stop=0.0025)
-    q = build_queue(only=["quick_ratio"])
+    q = build_queue(v2_path=base48_path(tmp_path), only=["quick_ratio"])
     with SqliteSaver.from_conn_string(str(rt.run_dir / "checkpoints.sqlite")) as cp:
         s = run_queue(rt, q, 0.05, cp)  # high per-run cap, tiny hard_stop
     assert s["accepted_total"] == 0
@@ -483,7 +510,8 @@ def test_cli_script_dry_run_works_despite_track_a_schemas_name(tmp_path):
     from v2_steps_graph.common import DATASETS
 
     proc = subprocess.run(
-        [sys.executable, "dataset2/v2_steps_graph/run.py", "--run", "cli-dry-test", "--pilot", "--dry-run"],
+        [sys.executable, "dataset2/v2_steps_graph/run.py", "--run", "cli-dry-test", "--pilot", "--dry-run",
+         "--v2-path", str(base48_path(tmp_path))],
         cwd=DATASETS, capture_output=True, text=True, timeout=60,
     )
     assert proc.returncode == 0, proc.stderr
@@ -494,7 +522,8 @@ def test_dry_run_makes_no_network_calls(tmp_path, capsys):
     def forbidden_credits():
         raise AssertionError("dry-run must never query OpenRouter credits")
 
-    rc = main(["--run", "dry-est", "--pilot", "--dry-run"], run_dir_path=str(tmp_path / "dry"), credits_fn=forbidden_credits)
+    rc = main(["--run", "dry-est", "--pilot", "--dry-run", "--v2-path", str(base48_path(tmp_path))],
+              run_dir_path=str(tmp_path / "dry"), credits_fn=forbidden_credits)
     out = capsys.readouterr().out
     assert rc == 0 and "queue: 6 template(s)" in out and "estimated cost" in out
     assert not (tmp_path / "dry").exists()
@@ -508,7 +537,7 @@ def test_paid_run_refuses_low_balance_before_building_client(tmp_path, monkeypat
         raise AssertionError("must not build an OpenRouter client when balance is below floor")
 
     monkeypatch.setattr("v2_steps_graph.run.build_runtime", no_client)
-    rc = main(["--run", "lowbal", "--pilot", "--min-balance", "0.75"],
+    rc = main(["--run", "lowbal", "--pilot", "--min-balance", "0.75", "--v2-path", str(base48_path(tmp_path))],
               run_dir_path=str(tmp_path / "lowbal"), credits_fn=low_credits)
     assert rc == 2
 
@@ -534,14 +563,15 @@ def test_config_models_are_allowlisted_and_pinned():
 
 
 def test_merge_appends_only_and_preserves_original_bytes(tmp_path):
-    base_text = TEMPLATES_V2.read_text(encoding="utf-8")
+    base_text = base48_text()
+    before_ids = existing_v2_ids(base48_path(tmp_path))
     records = [accepted_fixture("quick_ratio"), accepted_fixture("bank_capital_adequacy")]
     decisions = {"quick_ratio": "accept", "bank_capital_adequacy": "accept"}
     merged, summary = prepare_merged_text(base_text, records, decisions, require_review=True)
     assert merged.startswith(base_text)
     assert summary["existing_count"] == 48 and summary["added_count"] == 2 and summary["total_count"] == 50
     parsed = yaml.safe_load(merged)["templates"]
-    assert [t["id"] for t in parsed[:48]] == existing_v2_ids()
+    assert [t["id"] for t in parsed[:48]] == before_ids
     assert set(t["id"] for t in parsed[48:]) == {"quick_ratio", "bank_capital_adequacy"}
 
     # Original 48 render to identical rows from merged YAML.
@@ -549,17 +579,17 @@ def test_merge_appends_only_and_preserves_original_bytes(tmp_path):
     merged_path.write_text(merged, encoding="utf-8")
     from v2_steps_graph.common import v2gen, v1
 
-    before_steps = v2gen.load_steps(TEMPLATES_V2)
+    before_steps = v2gen.load_steps(base48_path(tmp_path))
     after_steps = v2gen.load_steps(merged_path)
     v1_t = {t["id"]: t for t in v1.load_templates()}
-    existing = existing_v2_ids()
+    existing = before_ids
     before_rows = [v2gen.convert(r, v1_t[tid], before_steps[tid]) for tid in existing for r in v1.generate_template(v1_t[tid]) if (tid, r["fill"]) not in v2gen.LEFT_OUT]
     after_rows = [v2gen.convert(r, v1_t[tid], after_steps[tid]) for tid in existing for r in v1.generate_template(v1_t[tid]) if (tid, r["fill"]) not in v2gen.LEFT_OUT]
     assert before_rows == after_rows
 
 
 def test_merge_rejects_overlap_mock_unreviewed_and_held_out():
-    base_text = TEMPLATES_V2.read_text(encoding="utf-8")
+    base_text = base48_text()
     # Overlap with existing 48
     overlap = accepted_fixture("annuity_monthly_payment")
     with pytest.raises(ValueError, match="already-converted"):

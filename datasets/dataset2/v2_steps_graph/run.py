@@ -180,6 +180,7 @@ def main(argv=None, *, run_dir_path=None, credits_fn=openrouter_credits_left) ->
     ap.add_argument("--mock-scenario", default=None)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--config", default=None)
+    ap.add_argument("--v2-path", default=None, help="override templates_v2_kk.yaml path (testing fixtures only)")
     a = ap.parse_args(argv)
 
     base_cfg = load_config(a.config)
@@ -190,7 +191,7 @@ def main(argv=None, *, run_dir_path=None, credits_fn=openrouter_credits_left) ->
         only = list(PILOT_IDS)
     elif a.only:
         only = [x.strip() for x in a.only.split(",") if x.strip()]
-    queue = build_queue(only=only, limit=a.limit)
+    queue = build_queue(v2_path=a.v2_path, only=only, limit=a.limit)
 
     max_spend = a.max_spend if a.max_spend is not None else cfg["max_spend_usd"]
     hard_stop = a.hard_stop if a.hard_stop is not None else max_spend + cfg["hard_stop_margin_usd"]
@@ -230,6 +231,7 @@ def main(argv=None, *, run_dir_path=None, credits_fn=openrouter_credits_left) ->
 
     rt = build_runtime(
         cfg, a.run, mock_script=script, hard_stop=hard_stop, run_dir_path=run_dir_path,
+        v2_path=a.v2_path,
     )
     print(f"run dir: {rt.run_dir}; hard stop ${hard_stop:.4f}; spent in this dir so far ${rt.client.log.spend():.4f}")
     (rt.run_dir / "config_snapshot.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")

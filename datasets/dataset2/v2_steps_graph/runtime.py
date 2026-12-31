@@ -92,6 +92,7 @@ def build_runtime(
     hard_stop: float | None = None,
     run_dir_path: str | Path | None = None,
     leak_index=None,
+    v2_path=None,
 ) -> Runtime:
     from .specs import existing_v2_ids, load_v1_templates
 
@@ -115,7 +116,7 @@ def build_runtime(
         client=client,
         commit=git_commit(),
         templates={t["id"]: t for t in load_v1_templates()},
-        existing_v2_ids=set(existing_v2_ids()),
+        existing_v2_ids=set(existing_v2_ids(v2_path)),
         style_guide=str(dpath(cfg, "style_guide")),
         prompts_dir=str(dpath(cfg, "prompts")),
         leak_index=leak_index,
