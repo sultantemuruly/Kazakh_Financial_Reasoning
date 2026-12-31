@@ -366,6 +366,15 @@ def test_slot_reference_rules_reject_s_names_forward_and_unknown_refs():
     assert "{selfref}" in errs
 
 
+def test_static_suffix_check_explains_100_ge_trap():
+    tpl = _tpl("npl_and_coverage")
+    steps = ["Нәтижені 100-ге көбейтеміз: [[c|{prov}/{loans}*100]]%."]
+    res = validate_steps(tpl, steps, check_leak=False)
+    assert res["errors"] and any("жүзге" in e and "100-ге" in e for e in res["errors"])
+    ok = validate_steps(tpl, ["Нәтижені жүзге көбейтеміз: [[c|{prov}/{loans}*100]]%."], check_leak=False)
+    assert ok["errors"] == []
+
+
 def test_review_export_and_compile_enforce_full_row_coverage(tmp_path):
     from v2_steps_graph import mock as v2mock
     from v2_steps_graph.review_export import compile_review, export_batches

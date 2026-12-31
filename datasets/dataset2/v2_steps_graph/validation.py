@@ -218,6 +218,15 @@ def validate_steps(
 
         if not text.strip() or "\n" in text:
             errors.append(f"step {idx}: step text must be non-empty and single-line")
+        m_suf = d2_style().NUMBER_SUFFIX.search(text)
+        if m_suf and not re.search(
+            r"\d+-(?:жыл|ай|қадам|нұсқа|күн|тоқсан)", text[max(0, m_suf.start() - 3):m_suf.end() + 6]
+        ):
+            errors.append(
+                f"step {idx}: hyphenated case suffix on a bare number ({m_suf.group(0)!r} in text; note 100-ге also "
+                f"triggers the checker as 0-ге). Write Kazakh words or put the suffix on a word instead: "
+                f"write «жүзге» instead of «100-ге», or «бөлімеге» / «пайызға» after the value."
+            )
         if "<calc>" in text or "</calc>" in text or re.search(r"</?(?:em|b|strong|i|u|br|div|span)\b", text, re.I):
             errors.append(
                 f"step {idx}: literal <calc> or HTML tags are forbidden in step text — code generates <calc> "

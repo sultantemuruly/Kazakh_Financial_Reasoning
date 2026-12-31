@@ -23,9 +23,12 @@ paths:
   runs: dataset2/v2_steps_runs
 
 prompts:
-  gen: steps_gen_v1
+  # v2 after pilot v1 failure analysis (v1 files kept untouched for reproducibility):
+  # - steps_gen_v2: no-spaces slot syntax, literal <calc> ban, param_units, hidden-var exclusions
+  # - steps_critic_review_v2: calque/code-name/term-consistency strictness + irr() context
+  gen: steps_gen_v2
   critic_blind: steps_critic_blind_v1
-  critic_review: steps_critic_review_v1
+  critic_review: steps_critic_review_v2
 
 # Style guide §2 subsections per dataset2 area (placed in the user message so the system prefix
 # stays byte-identical and cacheable).
