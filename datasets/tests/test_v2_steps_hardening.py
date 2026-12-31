@@ -350,6 +350,22 @@ def test_steps_gen_v2_messages_build_cleanly(tmp_path):
     assert "{param_units}" not in um and "test err" in rm
 
 
+def test_slot_reference_rules_reject_s_names_forward_and_unknown_refs():
+    tpl = _tpl("simple_payback")
+    bad = [
+        "Жиынтық: [[c1|{cf1}]] млн теңге.",
+        "Теріс: [[p1|{s_cum2}+{later}]] млн теңге.",
+        "Келесі: [[p2|{c1}+{later}]] млн теңге.",
+        "Соңғы: [[later|{inv}/{cf1}]] жыл.",
+        "Өзі өзі: [[selfref|{selfref}+1]]",
+    ]
+    res = validate_steps(tpl, bad, check_leak=False)
+    errs = "\n".join(res["errors"])
+    assert "{s_cum2}" in errs and "ONLY in 'when'" in errs
+    assert "{later}" in errs and "before it is computed" in errs
+    assert "{selfref}" in errs
+
+
 def test_review_export_and_compile_enforce_full_row_coverage(tmp_path):
     from v2_steps_graph import mock as v2mock
     from v2_steps_graph.review_export import compile_review, export_batches

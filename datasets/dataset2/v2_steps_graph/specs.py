@@ -152,7 +152,11 @@ def param_units(tpl: dict) -> dict[str, str]:
 def non_prose_spec(tid: str) -> dict:
     tpl, rows = _template_context(tid)
     sample = rows[0]
-    numeric_params = sorted(k for k, v in sample["params"].items() if isinstance(v, (int, float)))
+    hidden = hidden_var_names(tpl)
+    numeric_params = sorted(
+        k for k, v in sample["params"].items()
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and k not in hidden
+    )
     all_params = prose_param_names(tpl, sample)
     solver_name = tpl.get("solver", tpl["id"])
     return {

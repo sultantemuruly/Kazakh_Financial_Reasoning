@@ -190,6 +190,14 @@ def validate_steps(
     allowed_prose = set(prose_param_names(tpl, rows_in[0])) | set(CONSTANTS)
     allowed_cond = _cond_names(tpl, rows_in)
     slot_names: list[str] = []
+    seen_slot_names: set[str] = set()
+    all_slot_names = {
+        m.group(1)
+        for s in steps_yaml
+        for m in v2gen.CALC_SLOT.finditer(s if isinstance(s, str) else str(s.get("text", "")))
+    }
+    solver_step_keys = set(rows_in[0]["steps"].keys())
+    base_expr_names = set(rows_in[0]["params"].keys()) | set(CONSTANTS)
 
     for idx, s in enumerate(steps_yaml, start=1):
         when = None
@@ -248,8 +256,27 @@ def validate_steps(
                     f"step {idx}: comma without a following space in {expr_raw!r} (comma spacing rule); "
                     f"decimal point inside <calc>, and put exactly one space after every argument comma inside irr(a, b, c)"
                 )
+            for ref in re.findall(r"\{(\w+)\}", expr_raw):
+                if ref not in base_expr_names and ref not in seen_slot_names:
+                    if ref in solver_step_keys or ref.startswith("s_"):
+                        errors.append(
+                            f"step {idx}: {{{ref}}} is a solver step value — s_<name> names work ONLY in 'when' "
+                            f"conditions, never inside [[...]] slot expressions; recompute from numeric params "
+                            f"or earlier slot results inside the slot"
+                        )
+                    elif ref in all_slot_names:
+                        errors.append(
+                            f"step {idx}: slot references {{{ref}}} before it is computed (or inside its own "
+                            f"definition); a slot may only use earlier slot results and params"
+                        )
+                    else:
+                        errors.append(
+                            f"step {idx}: unknown reference {{{ref}}} in slot expression; use numeric parameter "
+                            f"names from numeric_param_names, constants, or earlier slot results"
+                        )
             if len(expr_raw) > 380:
                 errors.append(f"step {idx}: raw expression length {len(expr_raw)} is close to/over the 400-char calculator limit")
+        seen_slot_names.update(m.group(1) for m in slots)
 
         # Prose outside [[...]] is rendered by v1.render with row['params'] and CONSTANTS only.
         prose = v2gen.CALC_SLOT.sub("", text)

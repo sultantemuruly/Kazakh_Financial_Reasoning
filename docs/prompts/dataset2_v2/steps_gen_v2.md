@@ -55,11 +55,20 @@ Hard rules (checked by code on all 30 fills before any critic is called):
 7. Whole periods (months/years to repay) that the prompt says are rounded up: the last slot
    computes the exact non-integer value and a later plain text step (no slot) says the result is
    rounded UP to whole periods. Otherwise the last slot's result rounds directly to the solver answer.
-8. Conditions: a step may have "when" set to a short Python condition using variable names,
-   s_<solver step> names (from solver step values) or `ans` (e.g. "ans > 0", "m > 1").
-   Every condition MUST be true on some fills and false on others (no always-true or never-true
-   conditions). Cover both cases cleanly. Use conditions for profit vs loss sign (state the sign
-   AFTER computing the difference, in text-only steps with no slots after the final calc).
+8. Conditions and piecewise branches: a step may have "when" set to a short Python condition using
+   variable names, s_<solver step> names (from solver step values) or `ans` (e.g. "ans > 0", "m > 1",
+   "s_cum2 >= 0"). Every condition MUST be true on some fills and false on others (no always-true
+   or never-true conditions). Cover every case so EVERY row still gets a last <calc> equal to the answer.
+   - CRITICAL: `s_<solver step>` names work ONLY inside "when" strings. Inside [[...]] slot expressions
+     you may use ONLY numeric_param_names (plain params/constants) and earlier slot results — NEVER
+     {s_...} or forward/self slot names.
+   - For piecewise payback / threshold formulas where different cases use different formulas (e.g.
+     which year pays back), write ONE step per case with MUTUALLY EXCLUSIVE `when` conditions so
+     exactly ONE branch is active per row, and put that case's final answer formula in a [[...]] slot
+     using params/earlier slots (see EXAMPLE F). Then the single active branch's slot is the last
+     <calc> and lands on the answer.
+   - For profit vs loss sign only, state the sign AFTER computing the difference, in text-only
+     steps with no slots after the final calc (EXAMPLE D).
 9. Ratios vs percentages and units:
    - Multiply by 100 (or divide by 100) ONLY when the requested answer unit is "%" (percent).
      A plain "ratio" answer is a decimal coefficient and is NOT multiplied by 100.
@@ -129,6 +138,13 @@ EXAMPLE D — profit or loss from the sign (conditional text-only steps AFTER th
   step 2: {"text": "Айырма оң, сондықтан бұл – пайда.", "when": "ans > 0"}
   step 3: {"text": "Айырма теріс, сондықтан бұл – залал.", "when": "ans < 0"}
   (Steps 2 and 3 have no slots, so step 1's slot `diff` remains the LAST <calc> in every rendered row.)
+
+EXAMPLE F — piecewise case branches each carrying the final calculation (mutually exclusive `when`):
+  step 1: {"text": "Бірінші жылдағы таза ақша ағыны: [[c1|{cf1}]] млн теңге.", "when": null}
+  step 2: {"text": "Инвестиция алғашқы ағынмен толық өтелсе, өтелу мерзімі = [[pb1|{inv}/{cf1}]] жыл.", "when": "cf1 >= inv"}
+  step 3: {"text": "Ал өтелу екінші жылға ауысса, өтелу мерзімі = [[pb2|1+({inv}-{c1})/{cf2}]] жыл.", "when": "(cf1 < inv) and (s_cum2 >= inv)"}
+  (In "when" strings write Python names WITHOUT curly braces: cf1 < inv. Inside [[...]] slots use curly braces
+   for params and earlier slot results: {inv}, {c1}, {cf2}. Each row satisfies exactly ONE branch.)
 ```
 
 ## user
@@ -142,9 +158,13 @@ Template to write steps for:
 - rounding: {round_decimals} decimal places; rounding sentence used in question: {rounding_rule}
 - whole periods rounded up by generator: {rounded_up}
 
-Exact units of question parameters in `param_units` (match these units in Kazakh step prose;
-parameters absent from `param_units` are hidden sampling helpers or dates — never cite hidden helpers in prose):
+Exact units of question parameters in `param_units` (match these units in Kazakh step prose):
 {param_units}
+
+Use ONLY question-visible names from numeric_param_names in slots and all_prose_names in prose.
+Hidden sampling weights/targets (vars entries with hidden: true, e.g. k_t, w1, target ratios) are
+internal Python sampling helpers — their values are NOT printed in the question, so using them in
+[[...]] slots fails number provenance. Never use them in slots or prose.
 
 Prose placeholders allowed outside [[...]] (variable and derived names shown in the question):
 {all_prose_names}
