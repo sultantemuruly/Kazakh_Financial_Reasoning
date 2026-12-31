@@ -420,6 +420,21 @@ def test_hard_stop_mid_template_aborts_safely(tmp_path):
     assert rt.read_jsonl("accepted_steps.jsonl") == []
 
 
+def test_cli_script_dry_run_works_despite_track_a_schemas_name(tmp_path):
+    """Documented CLI `python dataset2/v2_steps_graph/run.py ... --dry-run` must not import local schemas.py."""
+    import subprocess
+    import sys
+
+    from v2_steps_graph.common import DATASETS
+
+    proc = subprocess.run(
+        [sys.executable, "dataset2/v2_steps_graph/run.py", "--run", "cli-dry-test", "--pilot", "--dry-run"],
+        cwd=DATASETS, capture_output=True, text=True, timeout=60,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert "queue: 6 template(s)" in proc.stdout
+
+
 def test_dry_run_makes_no_network_calls(tmp_path, capsys):
     def forbidden_credits():
         raise AssertionError("dry-run must never query OpenRouter credits")

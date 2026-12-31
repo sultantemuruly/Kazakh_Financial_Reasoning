@@ -26,7 +26,9 @@ The graph topology (`graph.py`), `RevisionRequest` loop, `max_attempts` handling
   - Enforces number provenance inside `<calc>` (same rule as `test_dataset2_v2.py`), ≤1 `[[...]]` slot per step, globally unique slot names, prose placeholders restricted to real variable/constant names (prior slot results only usable inside later slots).
   - Special `irr(...)` check: argument commas must be followed by a space (`irr(a, b, c)`); a comma touching a digit fails as a decimal comma. Expression length kept well under the calculator's 400-character cap.
   - AST-validates every `when` condition (params, `s_<solver step>`, `ans`, safe arithmetic/comparison ops only) and requires each condition to be true on some fills and false on others (no dead or redundant branches).
+  - Enforces **forbidden-type markers** from all 8 `held_out` and all 20 `new_test` entries in `v2_types.yaml` (exact `tests/test_v2_types.py::forbidden_in` logic over `template_id`, `solver` and `question + "\n" + solution`). Writer feedback names only the forbidden type ID, never marker terms.
   - Optional Track B leak check via `dataset2/leak_check.py`'s `TrackBIndex` (shared non-boilerplate 8-grams or char 6-gram Jaccard ≥ 0.30). Leak errors fed back to the writer contain **scores and counts only, never benchmark n-grams or text**.
+  - **10-significant-digit rounding ties (`LEFT_OUT`):** rows whose `convert()` raises `does not round to` are excluded from writer retry feedback **only** when they are `split == "train"`, their last `<calc>` result is within relative error `1e-7` of `v1.solve()`'s unrounded answer, and the rounded value differs from the v1 answer by at most one unit of the last required digit. Hard cap: **at most 3** such excluded rows per template (more fails validation as a formula/scale error). Accumulated fills are passed via `allow_left_out` on retries, recorded on `AcceptedSteps.left_out_fills`, and re-verified at merge time (`merge.py` passes `rec.left_out_fills` and checks `v2gen.LEFT_OUT` membership/exactness before Phase 4 adds verified tuples to `generate_v2.LEFT_OUT`).
   - Failed code checks loop straight back to the writer without paying for critic calls.
 - **Critic reviews (2 calls per critic per attempt):** each critic first blind-solves a small deterministic set of rendered fills (default ~5–7, covering parameter extremes and both sides of every `when` branch) in **one batched call**, then reviews the rendered items, step templates, Python answers and its own blind answers in **one review call**.
   - **Blind mismatches with fixed v1 questions:** v1 question text is fixed, so a critic's blind-solve prompt is identical across attempts and `CallLog` replays identical requests. Therefore a blind mismatch is not used as an automatic retry trigger (which could loop forever). Instead:
@@ -84,12 +86,13 @@ uv run python dataset2/v2_steps_graph/run.py --run est-full --dry-run
 uv run python dataset2/v2_steps_graph/run.py --run mock-smoke --only quick_ratio,irr_flows --mock --max-spend 0.5
 
 # Pilot bake-off: SAME 6 pilot templates, two critic-B choices in separate run dirs.
-# Cap $1.00 and hard stop $1.05 each; owner approval required.
-uv run python dataset2/v2_steps_graph/run.py --run pilot-mistral --pilot --critic-b mistral --max-spend 1.0 --hard-stop 1.05
-uv run python dataset2/v2_steps_graph/run.py --run pilot-r1 --pilot --critic-b r1 --max-spend 1.0 --hard-stop 1.05
+# Owner approval required; run sequentially with live balance check after each.
+uv run python dataset2/v2_steps_graph/run.py --run pilot-mistral --pilot --critic-b mistral --max-spend 0.60 --hard-stop 0.65
+uv run python dataset2/v2_steps_graph/run.py --run pilot-r1 --pilot --critic-b r1 --max-spend 0.80 --hard-stop 0.85
 
-# Full 29 (only after owner approves pilot outcome; excludes already-merged templates automatically)
-uv run python dataset2/v2_steps_graph/run.py --run v2-steps-full --critic-b mistral --max-spend 2.0 --hard-stop 2.05
+# Planted-flaw review-only critic bake-off: strict hard cap <= $0.40 (owner approval required).
+# Full remaining 29 (only after pilot/bake-off and owner budget check; conservative caps preserving >= $1.00 balance)
+uv run python dataset2/v2_steps_graph/run.py --run v2-steps-main --critic-b <winner> --max-spend 1.50 --hard-stop 1.55
 ```
 
 The 6 pilot templates (`PILOT_IDS` in `specs.py`): `quick_ratio` (easy non-% ratio), `bank_capital_adequacy` (easy % ratio), `irr_flows` (`irr`), `npv_flows_5y` (5 discounted flows under the expression-length limit), `npl_and_coverage` (linked % steps), `cash_conversion_cycle` (hard multi-step chain).

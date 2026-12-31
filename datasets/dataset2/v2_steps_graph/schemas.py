@@ -153,6 +153,7 @@ class AcceptedSteps(Strict):
     solver: str | None = None  # only set when template overrides solver name
     provenance: Provenance
     blind_mismatches: dict[str, list[int]] = Field(default_factory=dict)  # role -> item_numbers flagged for agent review
+    left_out_fills: list[int] = Field(default_factory=list)  # verified 10-digit rounding-tie fills (train only)
 
 
 class GaveUpRecord(Strict):

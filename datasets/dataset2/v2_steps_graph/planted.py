@@ -1,0 +1,316 @@
+"""Review-only planted-flaw bake-off for candidate critic B models.
+
+Builds clean controls and flawed variants of code-validated pilot solutions whose defects live only
+in Kazakh explanatory prose (ratio called percent, inverted/wrong formula, wrong sign or unit,
+ungrammatical phrasing) while every <calc> expression, result and final answer stays unchanged.
+Every flawed variant passes v2gen.convert / check_solution (and full validate_steps), proving code
+checks alone cannot catch it. Nothing produced here is ever merged into any dataset.
+
+Offline case build (no network, no client):
+    uv run python dataset2/v2_steps_graph/planted.py --from-run <pilot-run> --build-only
+
+Paid review-only run (owner approval required; one critic B per run dir, hard stop <= $0.40):
+    uv run python dataset2/v2_steps_graph/planted.py --run bakeoff-mistral --critic-b mistral \
+        --from-run pilot-mistral --max-spend 0.35 --hard-stop 0.38 --min-balance 0.75
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # dataset2/
+
+from v2_steps_graph.common import load_config, read_jsonl, run_dir, ta_llm, with_critic_b_choice, v1, v2gen  # noqa: E402
+from v2_steps_graph.nodes.critic import enforce_severity, review_messages  # noqa: E402
+from v2_steps_graph.run import openrouter_credits_left  # noqa: E402
+from v2_steps_graph.runtime import build_runtime  # noqa: E402
+from v2_steps_graph.schemas import BlindBatch, BlindItemAnswer, ReviewOutput  # noqa: E402
+from v2_steps_graph.specs import PILOT_IDS, load_v1_templates  # noqa: E402
+from v2_steps_graph.validation import validate_steps  # noqa: E402
+
+COMPACT_KEYS = ("fill", "question", "solution", "answer", "answer_text", "tolerance", "unit")
+
+# Two realistic, code-invisible Kazakh prose flaws per pilot template.
+# Sentences contain no digits and no braces so check_solution, style and number provenance stay clean.
+FLAWS_BY_TEMPLATE: dict[str, list[tuple[str, str]]] = {
+    "quick_ratio": [
+        ("RATIO_AS_PERCENT",
+         "Бұл нәтиже коэффициент емес, пайыздық шамада берілгендіктен оны пайыз белгісімен жазу керек."),
+        ("WRONG_FORMULA",
+         "Тез өтімді активтерді табу кезінде инвентаризацияны шегерудің қажеті жоқ, тек барлық міндеттемелерді шегеру жеткілікті."),
+    ],
+    "bank_capital_adequacy": [
+        ("PERCENT_AS_RATIO",
+         "Есептелген санды пайыз ретінде емес, бірлікке қатынас ретінде түсіну керек, сондықтан жауапқа пайыз қоймаймыз."),
+        ("WRONG_FORMULA",
+         "Капитал жеткіліктілігін есептеу үшін капиталды салымдық активтерге бөлу орнына салымдық активтерді капиталға бөлу дұрыс."),
+    ],
+    "irr_flows": [
+        ("WRONG_METHOD",
+         "Ішкі өтімділік мөлшерлемесі ақша ағындарының уақыт бойынша құнын ескермеу арқылы жай орташа кірістілік ретінде табылады."),
+        ("SIGN_ERROR",
+         "Бастапқы инвестиция мен алынған ақша ағындарының таңбасы айырмашылығы есепке алынбайды, олар тікелей қосылады."),
+    ],
+    "npv_flows_5y": [
+        ("WRONG_FORMULA",
+         "Таза келтірілген құнды табу үшін келтірілген ақша ағындарына бастапқы инвестицияны шегеру орнына қосу қажет."),
+        ("TERM_WRONG",
+         "Алынған нәтиже миллион теңге емес, мың теңге бірлігінде өлшенеді, сондықтан оны мың теңге деп жазу керек."),
+    ],
+    "npl_and_coverage": [
+        ("WRONG_FORMULA",
+         "Қамту деңгейін табу үшін резерв сомасын проблемалы несиелерге бөлу орнына проблемалы несиелерді резервке бөлу керек."),
+        ("UNNATURAL_KK",
+         "Есептелген сома міндеттемелерге бөлеміз және нәтиже қайтадан өзгеріссіз болып табылады."),
+    ],
+    "cash_conversion_cycle": [
+        ("SIGN_ERROR",
+         "Ақша циклін есептеу кезінде дебиторлық борыш мерзімін шегеріп, кредиторлық борыш мерзімін оған қосу керек."),
+        ("TERM_WRONG",
+         "Бұл көрсеткіш күнмен емес, аймен өлшенеді, сондықтан алынған санды он екіге бөліп жазамыз."),
+    ],
+}
+
+
+def _append_to_step(step, sentence: str):
+    if isinstance(step, str):
+        return step.rstrip() + " " + sentence
+    out = dict(step)
+    out["text"] = str(out["text"]).rstrip() + " " + sentence
+    return out
+
+
+def _compact(row: dict) -> dict:
+    return {k: row[k] for k in COMPACT_KEYS if k in row}
+
+
+def build_planted_cases(
+    accepted_records: list[dict],
+    *,
+    template_ids: tuple[str, ...] | list[str] = PILOT_IDS,
+    per_template: int = 2,
+) -> list[dict]:
+    """Build clean + flawed review cases from pipeline-accepted steps (code-validated here).
+
+    Raises ValueError if an input template's clean steps fail deterministic validation, or if a
+    planted flaw fails check_solution (which would mean the flaw is code-visible, not review-only).
+    """
+    by_id = {t["id"]: t for t in load_v1_templates()}
+    cases: list[dict] = []
+    for rec in accepted_records:
+        tid = rec["template_id"]
+        if tid not in template_ids:
+            continue
+        tpl = by_id[tid]
+        clean_steps = rec["steps"]
+        prior_left = set(rec.get("left_out_fills") or [])
+        clean_res = validate_steps(tpl, clean_steps, check_leak=False, allow_left_out=prior_left)
+        if clean_res["errors"]:
+            raise ValueError(f"{tid}: clean steps fail code validation: {clean_res['errors'][:2]}")
+        v1_by_fill = {r["fill"]: r for r in v1.generate_template(tpl)}
+        clean_by_fill = {r["fill"]: r for r in clean_res["rows"]}
+        excluded = {r["fill"] for r in v1.generate_template(tpl)
+                    if (tid, r["fill"]) in v2gen.LEFT_OUT} | prior_left
+        chosen_fills = [f for f in sorted(clean_by_fill) if f not in excluded][:per_template]
+        flaws = FLAWS_BY_TEMPLATE[tid]
+
+        for idx, fill in enumerate(chosen_fills):
+            row_v1 = v1_by_fill[fill]
+            cases.append({
+                "case_id": f"{tid}-clean-{fill:02d}",
+                "kind": "clean",
+                "flaw_code": None,
+                "template_id": tid,
+                "fill": fill,
+                "area": tpl["area"],
+                "difficulty": tpl["difficulty"],
+                "unit": tpl["unit"],
+                "steps_yaml": clean_steps,
+                "review_row": _compact(clean_by_fill[fill]),
+            })
+            code, sentence = flaws[idx % len(flaws)]
+            flawed_steps = [
+                _append_to_step(s, sentence) if step_i == idx % max(1, len(clean_steps)) else s
+                for step_i, s in enumerate(clean_steps)
+            ]
+            v2gen.convert(row_v1, tpl, flawed_steps)  # must pass check_solution
+            flawed_res = validate_steps(tpl, flawed_steps, check_leak=False, allow_left_out=prior_left)
+            if flawed_res["errors"]:
+                raise ValueError(f"{tid}: planted flaw {code} became code-visible: {flawed_res['errors'][:2]}")
+            fr = next(r for r in flawed_res["rows"] if r["fill"] == fill)
+            cases.append({
+                "case_id": f"{tid}-{code}-{fill:02d}",
+                "kind": "flawed",
+                "flaw_code": code,
+                "template_id": tid,
+                "fill": fill,
+                "area": tpl["area"],
+                "difficulty": tpl["difficulty"],
+                "unit": tpl["unit"],
+                "steps_yaml": flawed_steps,
+                "review_row": _compact(fr),
+            })
+    return cases
+
+
+def score_reviews(records: list[dict]) -> dict:
+    """Compute planted recall, clean false-reject rate, per-code recall and token/cost metrics."""
+    reviews = [r for r in records if r.get("review") is not None]
+    flawed = [r for r in reviews if r["kind"] == "flawed"]
+    clean = [r for r in reviews if r["kind"] == "clean"]
+
+    def flagged(r: dict) -> bool:
+        rev = r["review"]
+        return rev["verdict"] != "pass" or any(i["severity"] == "ERROR" for i in rev["issues"])
+
+    def false_rejected(r: dict) -> bool:
+        rev = r["review"]
+        return rev["verdict"] in ("revise", "template_unusable") or any(i["severity"] == "ERROR" for i in rev["issues"])
+
+    by_code: dict[str, list[bool]] = {}
+    for r in flawed:
+        by_code.setdefault(r["flaw_code"], []).append(flagged(r))
+
+    tok_totals = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
+    for r in reviews:
+        for k in tok_totals:
+            tok_totals[k] += int(r.get("tokens", {}).get(k) or 0)
+
+    n_rev = len(reviews)
+    return {
+        "reviews_completed": n_rev,
+        "flawed_total": len(flawed),
+        "flawed_flagged": sum(1 for r in flawed if flagged(r)),
+        "planted_recall": (sum(1 for r in flawed if flagged(r)) / len(flawed)) if flawed else None,
+        "clean_total": len(clean),
+        "clean_false_rejected": sum(1 for r in clean if false_rejected(r)),
+        "false_reject_rate": (sum(1 for r in clean if false_rejected(r)) / len(clean)) if clean else None,
+        "recall_by_flaw_code": {
+            code: {"flagged": sum(vals), "total": len(vals), "recall": sum(vals) / len(vals)}
+            for code, vals in sorted(by_code.items())
+        },
+        "tokens": tok_totals,
+        "cost_usd": round(sum(float(r.get("cost") or 0.0) for r in reviews), 6),
+        "errors_during_review": len([r for r in records if r.get("error")]),
+    }
+
+
+def run_reviews(rt, cases: list[dict], *, max_spend: float, mock: bool = False) -> tuple[list[dict], dict]:
+    """Review each case independently (1 item per review call, controlled blind answers, no blind LLM calls)."""
+    out_records: list[dict] = []
+    stopped = None
+    for case in cases:
+        spent = rt.client.log.spend()
+        if not mock and spent >= max_spend:
+            stopped = f"bake-off max_spend reached before {case['case_id']} (spent ${spent:.4f} >= ${max_spend:.4f})"
+            break
+        state = {
+            "task": {
+                "template_id": case["template_id"], "difficulty": case["difficulty"],
+                "unit": case["unit"], "area": case["area"],
+            },
+            "template_id": case["template_id"],
+            "steps_yaml": case["steps_yaml"],
+            "review_rows": [case["review_row"]],
+        }
+        rr = case["review_row"]
+        blind = BlindBatch(answers=[BlindItemAnswer(
+            item_number=1, answer=float(rr["answer"]), method_en="reference formula calculation",
+        )])
+        meta = ta_llm.CallMeta(
+            node="critic_b_review", concept_id=case["case_id"], attempt=1,
+            prompt_version=rt.prompt_version("critic_review"),
+            extra={"rows": [rr], "template_id": case["template_id"], "bakeoff": True},
+        )
+        rec_out = {
+            "case_id": case["case_id"], "kind": case["kind"], "flaw_code": case["flaw_code"],
+            "template_id": case["template_id"], "fill": case["fill"],
+        }
+        try:
+            review = rt.client.structured("critic_b", review_messages(rt, state, blind), ReviewOutput, meta)
+            review = enforce_severity(review)
+            rec_out["review"] = review.model_dump()
+        except ta_llm.SpendStop as e:
+            stopped = str(e)
+            out_records.append({**rec_out, "review": None, "error": stopped})
+            break
+        except Exception as e:
+            rec_out["error"] = f"{type(e).__name__}: {e}"[:300]
+        # Attach exact token/cost record for this case from CallLog.
+        logs = [r for r in rt.client.log.records() if r.get("concept_id") == case["case_id"] and r.get("response") is not None]
+        if logs:
+            rec_out["tokens"] = logs[-1].get("tokens") or {}
+            rec_out["cost"] = logs[-1].get("cost") or 0.0
+        out_records.append(rec_out)
+        rt.write_jsonl("bakeoff_results.jsonl", rec_out, key="case_id")
+
+    summary = {
+        "run_id": rt.run_id,
+        "critic_b_model": rt.cfg["models"]["critic_b"]["id"],
+        "prompt_versions": {k: rt.prompt_version(k) for k in ("critic_review",)},
+        "mock": rt.is_mock,
+        "stopped": stopped,
+        "log_spend_usd": round(rt.client.log.spend(), 6),
+        **score_reviews(out_records),
+    }
+    (rt.run_dir / "bakeoff_summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return out_records, summary
+
+
+def main(argv=None, *, credits_fn=openrouter_credits_left, client=None, run_dir_path=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--from-run", required=True, help="pilot run dir under v2_steps_runs (reads accepted_steps.jsonl only)")
+    ap.add_argument("--run", default="bakeoff-critic")
+    ap.add_argument("--critic-b", default=None, help="mistral or r1")
+    ap.add_argument("--per-template", type=int, default=2)
+    ap.add_argument("--max-spend", type=float, default=0.35)
+    ap.add_argument("--hard-stop", type=float, default=0.38)
+    ap.add_argument("--min-balance", type=float, default=0.75)
+    ap.add_argument("--build-only", action="store_true", help="only build and print case stats (no LLM client)")
+    ap.add_argument("--mock", action="store_true")
+    ap.add_argument("--mock-scenario", default="accept")
+    a = ap.parse_args(argv)
+
+    base_cfg = load_config()
+    cfg = with_critic_b_choice(base_cfg, a.critic_b or base_cfg.get("critic_b_default"))
+    base_runs = run_dir(cfg, a.from_run, create=False)
+    accepted = read_jsonl(base_runs / "accepted_steps.jsonl")
+    if not accepted:
+        raise SystemExit(f"no accepted_steps.jsonl found in {base_runs}")
+
+    cases = build_planted_cases(accepted, per_template=a.per_template)
+    n_clean = sum(1 for c in cases if c["kind"] == "clean")
+    n_flawed = len(cases) - n_clean
+    print(f"planted cases: {len(cases)} total ({n_clean} clean, {n_flawed} flawed); critic_b={cfg['models']['critic_b']['id']}")
+    if a.build_only:
+        return 0
+
+    if not a.mock and client is None:
+        credits = credits_fn()
+        if credits is None or credits - a.min_balance <= 0:
+            print("STOPPED before any paid call: OpenRouter balance too low or unavailable")
+            return 2
+        if a.hard_stop > 0.40:
+            raise SystemExit("--hard-stop must stay <= 0.40 for the planted-flaw bake-off")
+
+    from v2_steps_graph.mock import MockScript
+
+    rd = Path(run_dir_path) if run_dir_path else None
+    script = MockScript(default=a.mock_scenario) if a.mock else None
+    rt = build_runtime(cfg, a.run, mock_script=script, client=client, hard_stop=a.hard_stop, run_dir_path=rd)
+    (rt.run_dir / "planted_cases.jsonl").write_text(
+        "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cases), encoding="utf-8"
+    )
+    _, summary = run_reviews(rt, cases, max_spend=a.max_spend, mock=a.mock)
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0 if summary["reviews_completed"] == len(cases) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

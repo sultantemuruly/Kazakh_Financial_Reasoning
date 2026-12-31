@@ -94,9 +94,19 @@ def prepare_merged_text(
         if rec.provenance.mock:
             raise ValueError(f"{rec.template_id}: mock-generated steps cannot be merged into real dataset files")
         tpl = v1_by_id[rec.template_id]
-        res = validate_steps(tpl, rec.steps, leak_index=leak_index, check_leak=leak_index is not None)
+        if rec.solver and rec.solver in forbidden_type_ids():
+            raise ValueError(f"{rec.template_id}: solver {rec.solver} is a held-out or new-test type")
+        res = validate_steps(
+            tpl, rec.steps, leak_index=leak_index, check_leak=leak_index is not None,
+            allow_left_out=set(rec.left_out_fills),
+        )
         if res["errors"]:
             raise ValueError(f"{rec.template_id}: failed deterministic validation at merge time: {res['errors'][:3]}")
+        if set(res.get("left_out_fills") or []) != set(rec.left_out_fills):
+            raise ValueError(
+                f"{rec.template_id}: recorded left_out_fills {rec.left_out_fills} do not match verified "
+                f"rounding-tie exclusions {res.get('left_out_fills')}"
+            )
         entry = {"id": rec.template_id}
         if rec.solver:
             entry["solver"] = rec.solver
@@ -162,3 +172,7 @@ def main(argv=None) -> int:
     else:
         print("dry check only (pass --write to save)")
     return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

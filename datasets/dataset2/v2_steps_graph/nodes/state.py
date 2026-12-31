@@ -16,6 +16,7 @@ class TemplateState(TypedDict, total=False):
     gen_messages: list               # writer conversation for revision continuity
     steps_yaml: list | None          # templates_v2_kk.yaml steps representation
     validation: dict | None          # errors, warnings, max_jaccard, n_rows
+    left_out_fills: list[int]        # verified rounding-tie fills excluded on this template
     review_rows: list[dict]          # compact rendered items shown to critics
     critiques: Annotated[list, operator.add]
     revision_request: dict | None

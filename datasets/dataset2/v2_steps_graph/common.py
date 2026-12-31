@@ -28,9 +28,14 @@ REPO = DATASETS.parent
 BENCH = REPO / "benchmark"
 TRACK_A = BENCH / "track_a"
 
+# Put dataset2 and benchmark/track_a ahead of the package's own directory on sys.path. Without this,
+# running `python dataset2/v2_steps_graph/run.py` puts v2_steps_graph/ at sys.path[0] and Track A's
+# `import schemas` inside llm.py resolves to v2_steps_graph/schemas.py (relative-import crash).
 for p in (DATASET2, TRACK_A):
-    if str(p) not in sys.path:
-        sys.path.append(str(p))
+    sp = str(p)
+    if sp in sys.path:
+        sys.path.remove(sp)
+    sys.path.insert(0, sp)
 
 # Never send prompt text to LangSmith tracing unless the owner explicitly opts in.
 if "LANGSMITH_TRACING" not in os.environ and "LANGCHAIN_TRACING_V2" not in os.environ:

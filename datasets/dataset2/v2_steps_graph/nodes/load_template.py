@@ -25,6 +25,7 @@ def load_template(state: dict, rt: Runtime) -> dict:
         "writer_error": None,
         "steps_yaml": None,
         "validation": None,
+        "left_out_fills": [],
         "review_rows": [],
         "revision_request": None,
         "status": None,

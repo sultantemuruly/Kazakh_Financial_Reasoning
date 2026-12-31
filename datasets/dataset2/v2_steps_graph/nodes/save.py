@@ -39,6 +39,7 @@ def save_accepted(state: dict, rt: Runtime) -> dict:
         solver=tpl.get("solver") if tpl.get("solver") != tid else None,
         provenance=prov,
         blind_mismatches={c.critic: c.blind_mismatches for c in critiques if c.blind_mismatches},
+        left_out_fills=sorted(state.get("left_out_fills") or []),
     )
     rt.write_jsonl("accepted_steps.jsonl", rec.model_dump(), key="id")
     _write_attempts(rt, state.get("history", []))

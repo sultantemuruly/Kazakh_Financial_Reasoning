@@ -2,14 +2,21 @@
 
 Runs before any LLM critic call. Checks that all 30 v1 fills render through generate_v2.convert and
 satisfy check_solution, style.py with zero errors AND zero warnings (as tests/test_dataset2_v2.py
-requires), number provenance inside <calc>, condition AST safety and branch coverage, and optional
-Track B leak checks. Leak error messages never include benchmark text or n-grams.
+requires), number provenance inside <calc>, condition AST safety and branch coverage, forbidden-type
+markers (all held_out and new_test markers in v2_types.yaml, same logic as test_v2_types.forbidden_in),
+and optional Track B leak checks. Verified 10-digit rounding ties (train split, <=3 per template) are
+excluded and reported in left_out_fills. Error messages never include benchmark text or marker terms.
 """
 
 from __future__ import annotations
 
 import ast
+import math
 import re
+from functools import lru_cache
+
+import yaml
+from numfmt import rounded_float
 
 from .common import CONSTANTS, d2_style, v1, v2gen
 
@@ -17,6 +24,10 @@ NUMBER = re.compile(r"\d+(?:\.\d+)?")
 FORMULA_NUMBERS = {"1", "12", "100"}
 AVERAGE = re.compile(r"(\([0-9.]+\+[0-9.]+\))/2")
 DATE = re.compile(r"\b(\d\d)\.(\d\d)\.\d{4}\b")
+
+# Unavoidable 10-significant-digit display ties (never excluded on dev rows, capped per template).
+TIE_REL_TOL = 1e-7
+MAX_TIE_CANDIDATES = 3
 
 ALLOWED_COND_FUNCS = {"abs", "min", "max", "ceil", "floor", "int"}
 ALLOWED_AST_NODES = (
@@ -65,24 +76,112 @@ def _dedupe_errors(errors: list[str]) -> list[str]:
     return out
 
 
+@lru_cache(maxsize=1)
+def forbidden_markers() -> dict[str, re.Pattern]:
+    """Exact marker regexes from v2_types.yaml (all held_out and new_test types), case-insensitive."""
+    types = yaml.safe_load(v2gen.TYPES.read_text(encoding="utf-8"))
+    return {
+        t["id"]: re.compile("|".join(t["markers"]), re.I)
+        for t in types["held_out"] + types["new_test"]
+    }
+
+
+def forbidden_type_hits(row: dict) -> set[str]:
+    """Same logic as tests/test_v2_types.py::forbidden_in (template, solver, question + solution)."""
+    markers = forbidden_markers()
+    named = {row["template_id"], row["solver"]} & set(markers)
+    text = row["question"] + "\n" + row["solution"]
+    return named | {tid for tid, marker in markers.items() if marker.search(text)}
+
+
+def _unchecked_solution(row: dict, tpl: dict, steps_yaml: list) -> str:
+    """Render a row's v2 solution exactly as v2gen.convert does, without check_solution."""
+    given = row["solution"].split(v2gen.STEPS_HEADER)[0]
+    lines = "\n".join(v2gen.render_steps(tpl, v2gen.choose_steps(steps_yaml, row), row["params"]))
+    answer_text = re.sub(r"(?<=\d) (?=\d)", "", row["answer_text"])
+    return f"{given}{v2gen.STEPS_HEADER}{lines}\n\n**Жауабы:** {answer_text}."
+
+
+def classify_rounding_tie(row: dict, tpl: dict, steps_yaml: list, exc: Exception) -> dict | None:
+    """Verify a `does not round to` failure is an unavoidable 10-digit display tie on a train row.
+
+    Returns a tie-candidate record only if: split == 'train', the last <calc> result is within
+    relative error 1e-7 of the unrounded solver answer, and its rounded value differs from the
+    v1 answer by at most one unit of the last required digit. Otherwise returns None.
+    """
+    if row.get("split") != "train" or "does not round to" not in str(exc):
+        return None
+    try:
+        sol = _unchecked_solution(row, tpl, steps_yaml)
+        calcs = v2gen.CALC.findall(sol)
+        if not calcs:
+            return None
+        last = float(calcs[-1][1])
+        raw = float(v1.solve(tpl, row["params"])[0])
+    except Exception:
+        return None
+    if abs(last - raw) > TIE_REL_TOL * max(1.0, abs(raw)):
+        return None
+    rounded = math.ceil(last) if row["template_id"] in v2gen.ROUNDED_UP else rounded_float(last, row["round"])
+    unit = 10 ** (-row["round"])
+    if abs(rounded - row["answer"]) > unit + 1e-9:
+        return None
+    return {
+        "template_id": row["template_id"], "fill": row["fill"], "split": row["split"],
+        "last": last, "rounded": rounded, "answer": row["answer"], "raw": raw,
+    }
+
+
+def _allowed_fill_numbers(tid: str, allow_left_out) -> set[int]:
+    out: set[int] = set()
+    for item in allow_left_out or ():
+        if isinstance(item, int) and not isinstance(item, bool):
+            out.add(item)
+        elif isinstance(item, (tuple, list)) and len(item) == 2 and item[0] == tid and isinstance(item[1], int):
+            out.add(item[1])
+    return out
+
+
+def _result(
+    errors: list[str],
+    rows: list[dict],
+    max_jaccard: float = 0.0,
+    shared_8gram_flagged: int = 0,
+    tie_candidates: list[dict] | None = None,
+    left_out_fills: list[int] | None = None,
+) -> dict:
+    return {
+        "errors": _dedupe_errors(errors) if errors else [],
+        "warnings": [],
+        "rows": rows,
+        "max_jaccard": max_jaccard,
+        "shared_8gram_flagged": shared_8gram_flagged,
+        "tie_candidates": tie_candidates or [],
+        "left_out_fills": sorted(left_out_fills or []),
+    }
+
+
 def validate_steps(
     tpl: dict,
     steps_yaml: list,
     *,
     leak_index=None,
     check_leak: bool = True,
+    allow_left_out=None,
 ) -> dict:
-    """Validate steps against all 30 v1 fills. Returns errors, warnings, rows and leak stats."""
+    """Validate steps against all 30 v1 fills. Returns errors, rows, tie_candidates and left_out_fills.
+
+    `allow_left_out` carries fill numbers (or (template_id, fill) pairs) confirmed as rounding ties
+    on an earlier attempt; such rows are skipped only while they are train rows that still genuinely
+    fail check_solution with 'does not round'. Rows already in v2gen.LEFT_OUT are verified likewise.
+    """
     from .specs import forbidden_type_ids
 
     tid = tpl["id"]
     if tid in forbidden_type_ids():
-        return {
-            "errors": [f"{tid} is a held-out or new-test type and must never be trained on"],
-            "warnings": [], "rows": [], "max_jaccard": 0.0, "shared_8gram_flagged": 0,
-        }
+        return _result([f"{tid} is a held-out or new-test type and must never be trained on"], [])
     if not isinstance(steps_yaml, list) or not steps_yaml:
-        return {"errors": ["steps must be a non-empty list"], "warnings": [], "rows": [], "max_jaccard": 0.0, "shared_8gram_flagged": 0}
+        return _result(["steps must be a non-empty list"], [])
 
     errors: list[str] = []
     rows_in = v1.generate_template(tpl)
@@ -146,7 +245,7 @@ def validate_steps(
         errors.append(f"calculation slot names repeated (keep every slot name unique): {duplicates}")
 
     if errors:
-        return {"errors": _dedupe_errors(errors), "warnings": [], "rows": [], "max_jaccard": 0.0, "shared_8gram_flagged": 0}
+        return _result(errors, [])
 
     # Branch coverage: each condition must be true on some fills and false on others.
     conds = [s["when"] for s in steps_yaml if isinstance(s, dict) and s.get("when")]
@@ -164,16 +263,46 @@ def validate_steps(
         elif all(truth):
             errors.append(f"condition {cond!r} is true on all 30 fills (write it as a plain step without 'when')")
     if errors:
-        return {"errors": _dedupe_errors(errors), "warnings": [], "rows": [], "max_jaccard": 0.0, "shared_8gram_flagged": 0}
+        return _result(errors, [])
 
+    allowed_fills = _allowed_fill_numbers(tid, allow_left_out) | {
+        fill for (left_tid, fill) in v2gen.LEFT_OUT if left_tid == tid
+    }
     converted: list[dict] = []
+    skipped_rows: list[dict] = []
+    skipped_fills: list[int] = []
+    tie_candidates: list[dict] = []
     render_errors: list[str] = []
     for row in rows_in:
         try:
             converted.append(v2gen.convert(row, tpl, steps_yaml))
+            continue
         except Exception as e:
-            msg = f"{type(e).__name__}: {str(e)[:220]}"
-            render_errors.append(msg)
+            if row["fill"] in allowed_fills:
+                # Pre-approved / already listed LEFT_OUT row: must be train split and genuinely
+                # fail with 'does not round' (if the writer fixed it, it converts above and is kept).
+                if row["split"] == "train" and "does not round" in str(e):
+                    skipped_rows.append(row)
+                    skipped_fills.append(row["fill"])
+                    continue
+                render_errors.append(
+                    f"{type(e).__name__}: LEFT_OUT-allowed row failed check for a non-rounding reason "
+                    f"or is not train split: {str(e)[:180]}"
+                )
+                continue
+            tie = classify_rounding_tie(row, tpl, steps_yaml, e)
+            if tie is not None:
+                tie_candidates.append(tie)
+            else:
+                render_errors.append(f"{type(e).__name__}: {str(e)[:220]}")
+
+    excluded_count = len(skipped_fills) + len(tie_candidates)
+    if excluded_count > MAX_TIE_CANDIDATES:
+        errors.append(
+            f"{excluded_count} fills fail final rounding ('does not round to'), exceeding the cap of "
+            f"{MAX_TIE_CANDIDATES} rounding-tie exclusions per template. This indicates a formula/scale "
+            "error: fix the calculation expressions rather than excluding rows."
+        )
     if render_errors:
         # Deduplicate by message text, report how many fills failed.
         from collections import Counter
@@ -181,10 +310,29 @@ def validate_steps(
         counts = Counter(render_errors)
         for msg, n in list(counts.items())[:MAX_ERRORS]:
             errors.append(f"render/check_solution failed on {n} of 30 fills: {msg}")
-        return {
-            "errors": _dedupe_errors(errors), "warnings": [], "rows": [],
-            "max_jaccard": 0.0, "shared_8gram_flagged": 0,
-        }
+
+    # Forbidden held_out / new_test type markers (exact test_v2_types.forbidden_in logic).
+    # Feedback names ONLY the forbidden type ID, never the marker words or benchmark text.
+    marker_hits: dict[str, int] = {}
+    solver_name = tpl.get("solver", tid)
+    check_items = list(converted) + [
+        {"template_id": r["template_id"], "solver": solver_name, "question": r["question"], "solution": ""}
+        for r in skipped_rows
+    ]
+    for r in check_items:
+        for ftid in forbidden_type_hits(r):
+            marker_hits[ftid] = marker_hits.get(ftid, 0) + 1
+    for ftid, n in sorted(marker_hits.items()):
+        errors.append(
+            f"forbidden type marker for type ID '{ftid}' fired on {n} fill(s); step wording must "
+            f"avoid the concept of {ftid} and never mention its terms"
+        )
+
+    all_left_out = sorted(set(skipped_fills) | {t["fill"] for t in tie_candidates})
+    if errors:
+        return _result(errors, [])
+
+    new_tie_fills = {t["fill"] for t in tie_candidates}
 
     # Style: test_dataset2_v2.py::test_style requires zero errors AND zero warnings.
     style_msgs: list[str] = []
@@ -238,10 +386,13 @@ def validate_steps(
                 "Rewrite the step phrasing from scratch with different sentence structures and verbs."
             )
 
-    return {
-        "errors": _dedupe_errors(errors), "warnings": [], "rows": converted,
-        "max_jaccard": max_jaccard, "shared_8gram_flagged": shared_flagged,
-    }
+    # Only report as new tie candidates those not already in the caller's allow_left_out set.
+    prior_fills = _allowed_fill_numbers(tid, allow_left_out)
+    new_ties = [t for t in tie_candidates if t["fill"] not in prior_fills]
+    return _result(
+        errors, converted, max_jaccard, shared_flagged,
+        tie_candidates=new_ties, left_out_fills=all_left_out,
+    )
 
 
 def select_review_rows(rows: list[dict], steps_yaml: list, k: int = 5) -> list[dict]:

@@ -87,7 +87,7 @@ def openrouter_credits_left() -> float | None:
         return None
     r = httpx.get(
         "https://openrouter.ai/api/v1/credits",
-        headers={"Authorization": f"Bearer {key}"}, timeout=20,
+        headers={"Authorization": f"Bearer {key}"}, timeout=60,
     )
     r.raise_for_status()
     d = r.json().get("data", {})
@@ -242,3 +242,7 @@ def main(argv=None, *, run_dir_path=None, credits_fn=openrouter_credits_left) ->
         return 1
     print(json.dumps(summary, ensure_ascii=False))
     return 1 if summary["stopped"] and "spend cap" in summary["stopped"] and a.mock is False else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
