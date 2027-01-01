@@ -237,6 +237,13 @@ def check_upload_cell():
             (ns["DATA_DIR"] / "dev.jsonl").unlink()
             fake_uploads.append({"train.jsonl": (DATASETS / "dataset2/out/v2/train.jsonl").read_bytes()})
             assert "['dev']" in raises(FileNotFoundError, lambda: exec(CELLS["upload_data"], ns))
+            # If files.upload raises (non-colab.google.com frontend), clear FileNotFoundError with manual steps
+            def boom_upload():
+                raise RuntimeError("widget unsupported")
+            FakeFiles.upload = staticmethod(boom_upload)
+            (ns["DATA_DIR"] / "train.jsonl").unlink()
+            msg = raises(FileNotFoundError, lambda: exec(CELLS["upload_data"], ns))
+            assert "drive.google.com" in msg and "widget is unavailable" in msg
         finally:
             for mod_name, prev in saved_modules.items():
                 if prev is None:
