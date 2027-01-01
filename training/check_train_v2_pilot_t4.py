@@ -198,6 +198,54 @@ def capture(fn):
     return out if isinstance(out, str) else buf.getvalue() + str(out)
 
 
+def check_upload_cell():
+    """upload_data saves matching-hash files under the right names, skips v1, skips picker when done."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ns = {"__name__": "nb"}
+        exec(CELLS["settings"], ns)
+        ns.update(DRIVE_ROOT=Path(tmp) / "drive", DATA_DIR=Path(tmp) / "drive/dataset2_v2")
+        calls = []
+        fake_uploads = [
+            {
+                "weird-name (1).jsonl": (DATASETS / "dataset2/out/v2/train.jsonl").read_bytes(),
+                "old_v1_copy.jsonl": b'{"wrong": "file"}\n',
+                "dev_from_mac.jsonl": (DATASETS / "dataset2/out/v2/dev.jsonl").read_bytes(),
+            }
+        ]
+
+        class FakeFiles:
+            @staticmethod
+            def upload():
+                calls.append(1)
+                return fake_uploads.pop(0)
+
+        fake_google_colab = SimpleNamespace(files=FakeFiles)
+        saved_modules = {}
+        for mod_name, mod_obj in {"google.colab": fake_google_colab, "google": SimpleNamespace(colab=fake_google_colab)}.items():
+            saved_modules[mod_name] = sys.modules.get(mod_name)
+            sys.modules[mod_name] = mod_obj
+        try:
+            out = capture(lambda: exec(CELLS["upload_data"], ns))
+            assert len(calls) == 1 and not fake_uploads
+            assert (ns["DATA_DIR"] / "train.jsonl").exists() and (ns["DATA_DIR"] / "dev.jsonl").exists()
+            assert "train" in out and "SKIPPED" in out
+            # Second run: both hashes already OK, picker must NOT open again.
+            out2 = capture(lambda: exec(CELLS["upload_data"], ns))
+            assert len(calls) == 1 and "already on Drive" in out2
+
+            # Only one file valid in picker -> other still missing -> clear FileNotFoundError, wrong file not saved.
+            (ns["DATA_DIR"] / "dev.jsonl").unlink()
+            fake_uploads.append({"train.jsonl": (DATASETS / "dataset2/out/v2/train.jsonl").read_bytes()})
+            assert "['dev']" in raises(FileNotFoundError, lambda: exec(CELLS["upload_data"], ns))
+        finally:
+            for mod_name, prev in saved_modules.items():
+                if prev is None:
+                    sys.modules.pop(mod_name, None)
+                else:
+                    sys.modules[mod_name] = prev
+        ok("upload_data: hash-based naming, v1/wrong file skipped, skips picker when files verified")
+
+
 def set_up_training_ns(tmp, name):
     """Small fast namespace with 12 short real rows (8 -> steps of 4 at accumulation 4? use accum 4)."""
     ns = make_ns(tmp, name, for_training=True)
@@ -425,8 +473,8 @@ def check_memorize():
 
 if __name__ == "__main__":
     torch.set_num_threads(2)
-    parts = sys.argv[1:] or ["static", "data", "train", "dev", "memorize"]
+    parts = sys.argv[1:] or ["static", "data", "upload", "train", "dev", "memorize"]
     for part in parts:
-        {"static": check_static, "data": check_data, "train": check_training,
-         "dev": check_dev, "memorize": check_memorize}[part]()
+        {"static": check_static, "data": check_data, "upload": check_upload_cell,
+         "train": check_training, "dev": check_dev, "memorize": check_memorize}[part]()
     print("All checks passed:", ", ".join(parts))
