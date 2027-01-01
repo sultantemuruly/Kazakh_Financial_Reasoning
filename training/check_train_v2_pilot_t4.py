@@ -452,10 +452,31 @@ def check_dev():
         assert len(saved2) == 16
         # pilot_results writes dev_results.json and computes vs_raw comparisons without error
         ns2["pilot_results"]()
+        summary_before = (ns2["RUN_DIR"] / "dev_results.json").read_text(encoding="utf-8")
+
+        # OOM-split recovery: simulate OOM whenever a batch has >2 prompts -> safe_answer halves it
+        # and finishes all remaining answers; CFG["eval_batch_size"] (and config.json) stay untouched.
+        cfg_eval_bs = ns2["CFG"]["eval_batch_size"]
+        cfg_json_before = (ns2["RUN_DIR"] / "config.json").read_text(encoding="utf-8")
+        real_ab = ns2["answer_batch"]
+        def flaky_ab(prompts, calculator):
+            if len(prompts) > 2:
+                raise torch.cuda.OutOfMemoryError("simulated CUDA OOM")
+            return real_ab(prompts, calculator)
+        ns2["answer_batch"] = flaky_ab
+        raw_before, _ = ns2["read_answers"](ns2["RUN_DIR"] / "dev_answers/raw.jsonl")
+        raw_path.unlink()
+        ns2["dev_answer"](step=None, batch_size=4)
+        raw_after, _ = ns2["read_answers"](raw_path)
+        assert len(raw_after) == 16
+        assert (ns2["RUN_DIR"] / "config.json").read_text(encoding="utf-8") == cfg_json_before
+        assert ns2["CFG"]["eval_batch_size"] == cfg_eval_bs
+        assert (ns2["RUN_DIR"] / "dev_results.json").read_text(encoding="utf-8") == summary_before
+        ns2["answer_batch"] = real_ab
         summary = json.loads((ns2["RUN_DIR"] / "dev_results.json").read_text(encoding="utf-8"))
         assert set(summary["labels"]) == {"raw", "step_0002"}
         assert any("step_0002 minus raw" in k for k in summary["vs_raw"])
-        ok("dev_answer(step) loads saved adapter and pilot_results writes summary + bootstrap CIs")
+        ok("dev_answer(step) loads saved adapter and pilot_results writes summary + bootstrap CIs; OOM-split retry works")
 
 
 def check_memorize():
