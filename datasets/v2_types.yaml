@@ -1,0 +1,74 @@
+# Question types that must never appear in the v2 training data (contrast pairs included).
+# Both lists were approved by the project owner on 2026-12-28. tests/test_v2_types.py checks them.
+# Background: V2_CHANGES.md section 2, IMPROVEMENT_PLAN.md "New calculation test set".
+#
+# markers: regular expressions (case ignored) that give the type away in a question or solution,
+#   to catch a type that comes back under another name. They are a second net, not proof: a type
+#   described without its usual words is found only by reading. The new_test markers were written
+#   before the questions; check them against the questions when the test is frozen.
+
+held_out:   # dataset2 v1 templates, used only to choose between versions (about 15 fresh questions each)
+  - id: fx_round_trip_loss
+    difficulty: easy
+    area: personal_finance
+    reason: The only type with buy and sell exchange rates.
+    markers: ['айырбастау пункт', 'сату бағамы', 'доллар']
+  - id: cost_to_income
+    difficulty: easy
+    area: banking_insurance
+    reason: >-
+      The only type that divides expenses by the sum of several incomes. Weakest choice:
+      insurance_combined_ratio trains a similar expense ratio as one step.
+    markers: ['cost/income', 'өзге операциялық кіріс']
+  - id: bond_current_yield
+    difficulty: easy
+    area: securities
+    reason: Yearly income divided by market price; its relative, dividend yield, is held out too.
+    markers: ['ағымдағы кірістілі']
+  - id: pe_and_dividend_yield
+    difficulty: medium
+    area: company
+    reason: The only other yield on a price, and the only P/E.
+    markers: ['\bP/E\b', 'дивидендтік кірістілі']
+  - id: eps_and_payout
+    difficulty: medium
+    area: company
+    reason: Shares the earnings-per-share step with pe_and_dividend_yield, so both are held out.
+    markers: ['\bEPS\b', 'дивидендтік төлем коэффициент']
+  - id: wacc
+    difficulty: medium
+    area: investment
+    reason: The only weighted average cost of capital.
+    markers: ['\bWACC\b', 'орташа өлшенген құн']
+  - id: sum_of_years_dep
+    difficulty: medium
+    area: depreciation
+    reason: The only type that weights years by (years left / sum of years).
+    markers: ['жылдар сан\w* қосындысы']
+  - id: property_tax_avg_value
+    difficulty: hard
+    area: taxes
+    reason: The only average of 13 monthly values; the other averages use two.
+    markers: ['мүлік салығ']
+
+new_test:   # the new 100-question test, for the final result only
+  - {id: capm_required_return, difficulty: easy, questions: 5, what: 'Required return from the risk-free rate, beta and market return', markers: ['\bCAPM\b', '\bбета\b']}
+  - {id: sharpe_ratio, difficulty: easy, questions: 5, what: 'Return above the risk-free rate / standard deviation', markers: ['шарп', 'sharpe']}
+  - {id: expected_credit_loss, difficulty: easy, questions: 5, what: 'Default probability x loss share x exposure', markers: ['\b(PD|LGD|EAD|ECL)\b', 'дефолт ықтималдығ', 'күтілетін (кредиттік|несиелік) шығын']}
+  - {id: cross_rate, difficulty: easy, questions: 5, what: 'Rate between two currencies from their tenge rates', markers: ['кросс-?\s?(бағам|курс)']}
+  - {id: bond_price_change_duration, difficulty: easy, questions: 5, what: 'Bond price change from a given modified duration and yield change', markers: ['дюрация']}
+  - {id: alcohol_excise, difficulty: easy, questions: 5, what: 'Litres x strength x rate, with the rate given in the question', markers: ['акциз']}
+  - {id: forward_exchange_rate, difficulty: medium, questions: 5, what: 'Spot rate adjusted for two interest rates', markers: ['форвард']}
+  - {id: economic_order_quantity, difficulty: medium, questions: 5, what: 'Square root of 2 x demand x order cost / holding cost', markers: ['\bEOQ\b', 'оңтайлы тапсырыс', 'тапсырыстың оңтайлы']}
+  - {id: underinsurance_payout, difficulty: medium, questions: 5, what: 'Loss x insured sum / property value, minus the deductible', markers: ['франшиза']}
+  - {id: max_extra_loan_payment, difficulty: medium, questions: 5, what: 'Income x debt-burden limit, minus current payments', markers: ['борыштық жүктеме', '\bDTI\b']}
+  - {id: fifo_cogs, difficulty: medium, questions: 5, what: 'Cost of goods sold when the oldest batches are used first', markers: ['\b(FIFO|ФИФО)\b']}
+  - {id: rights_issue_price, difficulty: medium, questions: 5, what: 'Average price of old and new shares after a rights issue', markers: ['\bTERP\b', 'сатып алудың? басым құқығ', 'басым сатып алу құқығ']}
+  - {id: basket_price_index, difficulty: medium, questions: 5, what: 'The same basket at new and old prices', markers: ['баға(лар)? индекс', 'тұтыну (себет|қоржын)']}
+  - {id: impairment_loss, difficulty: medium, questions: 5, what: 'Book value minus the higher of value in use and net sale value', markers: ['құнсыздан']}
+  - {id: macaulay_duration, difficulty: hard, questions: 5, what: 'Discounted payments, then their weighted average time', markers: ['маколей', 'macaulay', 'дюрация']}
+  - {id: two_asset_portfolio_risk, difficulty: hard, questions: 5, what: 'Weights from amounts, then standard deviation with correlation', markers: ['корреляция', 'стандартты ауытқу']}
+  - {id: economic_value_added, difficulty: hard, questions: 5, what: 'After-tax operating profit minus the capital charge', markers: ['\bEVA\b', 'экономикалық қосылған құн']}
+  - {id: operating_cash_flow, difficulty: hard, questions: 5, what: 'Profit plus depreciation, adjusted for balance changes', markers: ['операциялық (қызметтен|ақша ағын)']}
+  - {id: liquidity_coverage_ratio, difficulty: hard, questions: 5, what: 'Inflows capped at 75% of outflows, then the ratio', markers: ['\bLCR\b', 'өтімділікті (өтеу|жабу)']}
+  - {id: margin_call_price, difficulty: hard, questions: 5, what: 'Loan per share, then the price that triggers the call', markers: ['маржин-?\s?колл', 'margin call']}

@@ -1,6 +1,6 @@
 # Training data plan
 
-This folder holds the code and documentation for the two training datasets used to build the LoRA adapters. It is separate from [`benchmark/`](../benchmark/), which was frozen on 2026-12-14 and does not change. No adapter has been trained yet. This file records the approach agreed for the data; the build details are in each dataset's DESIGN.md.
+This folder holds the code and documentation for the two training datasets used to build the LoRA adapters. It is separate from [`benchmark/`](../benchmark/), which was frozen on 2026-12-14 and does not change. The first adapter (A2, Qwen3-8B) was trained and tested in December 2026; [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md) has the results and the plan for version 2 of the data. This file records the approach agreed for the data; the build details are in each dataset's DESIGN.md.
 
 ## Datasets and adapters
 

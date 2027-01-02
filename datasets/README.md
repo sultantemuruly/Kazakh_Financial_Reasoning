@@ -1,6 +1,6 @@
 # Training data
 
-Code and documentation for dataset1 (terminology) and dataset2 (worked reasoning). [PLAN.md](PLAN.md) records the approach and how the data stays separate from the frozen benchmark.
+Code and documentation for dataset1 (terminology) and dataset2 (worked reasoning). [PLAN.md](PLAN.md) records the approach and how the data stays separate from the frozen benchmark. [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md) has the results of the first fine-tuning and the next steps for both datasets.
 
 ## Pipeline
 
